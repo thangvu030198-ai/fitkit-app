@@ -45,11 +45,11 @@ module.exports = {
     t.test("Thi đua: tham gia → đẩy tiến độ → có tên trong bảng xếp hạng (cùng bot demo)", async ()=>{
       await run(`if(!cloud.isLoggedIn()) await cloud.signUp("ev.tester@tapeasy.vn", "matkhau1", "Ev Tester");`);
       const r = await J(`const td = todayStr(); const ch = (await cloudEvents.listChallenges()).find(c=> c.start <= td && c.end >= td && c.metric === "sessions") || (await cloudEvents.listChallenges())[0];
-        await cloudEvents.joinChallenge(ch.id, {}); await cloudEvents.pushProgress(ch.id, { value: 3, week: "", weekValue: 1, done:false });
+        await cloudEvents.joinChallenge(ch.id, {}); await cloudEvents.pushProgress(ch.id, { value: 1, week: "", weekValue: 1, done:false });   /* 01/12: ngày 1 của tháng trần tiến độ (QC-01) < 3 buổi → dùng 1 */
         const list = await cloudEvents.listEntries(ch.id); const me = await cloudEvents.me();
         return { n: list.length, mine: list.filter(e=> (e.uid || e.id) === (me && me.uid || me)).map(e=> e.value) };`);
       assert.ok(r.n >= 2, "bảng xếp hạng trống: " + JSON.stringify(r));
-      assert.deepEqual(r.mine, [3]);
+      assert.deepEqual(r.mine, [1]);
     });
 
     t.test("Sự kiện offline: đăng ký → vé có mã → huỷ; check-in sai mã bị từ chối (tiếng Việt)", async ()=>{

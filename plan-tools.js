@@ -190,7 +190,7 @@ const metaOf = item=>{ try{ return typeof getExerciseMeta === "function" ? getEx
 function familyOf(item){
   if(!item) return null;
   if(item.exerciseId && BY_CORE[item.exerciseId]) return BY_CORE[item.exerciseId];
-  const x = item.custom && item.custom.exDbId;
+  const x = item.custom && (typeof G.fkItemExdbId === "function" ? G.fkItemExdbId(item) : item.custom.exDbId);   // 30/11: bài chỉ còn tên → id giải từ tên
   if(x && BY_X[x]) return BY_X[x];
   const name = String(metaOf(item).name || "").toLowerCase();
   if(!name || NOT_STRENGTH.test(name)) return null;
@@ -202,6 +202,7 @@ const optionsOf = f=> f ? f.opts.slice() : [];
 const currentOf = item=>{ const m = familyOf(item); return m ? m.o : null; };
 function exdbRow(x){ try{ if(typeof _exdbCache !== "undefined" && Array.isArray(_exdbCache)) return _exdbCache.find(e=> e.id === x) || null; }catch(e){} return null; }
 function imgOf(o){
+  try{ if(typeof fkThumbFor === "function"){ const t = fkThumbFor(o.core && typeof EXERCISES !== "undefined" && EXERCISES[o.core] ? { exerciseId: o.core } : { custom: { exDbId: o.x, name: o.n } }); return t.src; } }catch(e){}   // 30/11: cùng hàm ảnh (bài không có ảnh gốc → ô trung tính, không URL 404)
   try{ if(o.core && typeof EXERCISES !== "undefined" && EXERCISES[o.core]) return EXERCISES[o.core].img; }catch(e){}
   const r = exdbRow(o.x);
   try{ if(r && typeof exdbImg === "function"){ const u = exdbImg(r, 0); if(u) return u; } }catch(e){}

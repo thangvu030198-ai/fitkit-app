@@ -350,7 +350,9 @@ function routineFromPlan(plan, meta){
     const ex = (d.items||[]).slice(0, 20).map(it=>{
       const known = it.exerciseId && typeof EXERCISES !== "undefined" && EXERCISES[it.exerciseId];
       const o = { id: known ? it.exerciseId : null, sets: Math.max(1, Math.min(10, Number(it.sets)||3)), reps: String(it.reps||"10").slice(0,60), rest: Math.max(0, Math.min(600, Number(it.restSec)||0)) };
-      if(!known){ const c = it.custom || {}; o.name = String(c.name || "Bài tự tạo").slice(0,80); if(c.muscle) o.muscle = String(c.muscle).slice(0,40); if(c.guide) o.guide = String(c.guide).slice(0,500); if(c.equipment) o.equip = String(c.equipment).slice(0,40); }
+      if(!known){ const c = it.custom || {}; o.name = String(c.name || "Bài tự tạo").slice(0,80); if(c.muscle) o.muscle = String(c.muscle).slice(0,40); if(c.guide) o.guide = String(c.guide).slice(0,500); if(c.equipment) o.equip = String(c.equipment).slice(0,40);
+        /* 30/11 (v110): giữ id bài thư viện (free-exercise-db) → người chép giáo án vẫn có ảnh đúng bài + video (trước đây mất → ô trung tính) */
+        const x = typeof fkItemExdbId === "function" ? fkItemExdbId(it) : c.exDbId; if(x && /^[\w().,'-]{2,90}$/.test(String(x))) o.x = String(x); }
       return o;
     });
     if(ex.length){ per++; durSum += Number(d.duration)||0; }
@@ -385,7 +387,8 @@ function planFromRoutine(r, uidFn){
         e = e || {};
         const known = e.id && typeof EXERCISES !== "undefined" && Object.prototype.hasOwnProperty.call(EXERCISES, e.id) && EXERCISES[e.id];
         return { uid: (known ? e.id + "_" : "") + mkUid(), exerciseId: known ? e.id : null,
-          custom: known ? null : { name: plain(e.name, 80) || "Bài tập", muscle: plain(e.muscle, 40) || "Tuỳ chỉnh", equipment: plain(e.equip, 40) || "—", guide: plain(e.guide, 500) },
+          custom: known ? null : Object.assign({ name: plain(e.name, 80) || "Bài tập", muscle: plain(e.muscle, 40) || "Tuỳ chỉnh", equipment: plain(e.equip, 40) || "—", guide: plain(e.guide, 500) },
+            (typeof fkExdbKnown === "function" ? fkExdbKnown(e.x) : /^[\w().,'-]{2,90}$/.test(String(e.x || ""))) ? { exDbId: String(e.x) } : {}),   // 30/11: id thư viện (chỉ id có thật)
           sets: clampN(e.sets, 1, 10, 3), reps: plain(e.reps, 20) || "10", restSec: clampN(e.rest, 0, 600, 60), clipId: null };
       }) };
   });

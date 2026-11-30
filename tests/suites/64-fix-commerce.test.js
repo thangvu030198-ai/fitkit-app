@@ -191,7 +191,12 @@ module.exports = {
         await cloudEvents.joinChallenge(ch.id, {}); const res = await cloudEvents.pushProgress(ch.id, { value:999, weekValue:999, manual:0 });
         const me = (await cloudEvents.listEntries(ch.id)).find(e=> e.uid === cloudEvents.me().uid); return { v: me.value, cap: cloudEvents.policy.progressCap(ch, me, "2026-11-11") };`);
       assert.ok(r.v <= r.cap && r.v < 999, JSON.stringify(r));
-      assert.match(await errOf(`await cloudEvents.joinChallenge("ch_202610_sessions", {});`) || "", /đã kết thúc/);
+      /* 01/12: không cố định "ch_202610_sessions" (thử thách mẫu sinh theo tháng THẬT lúc chạy) → lấy thử thách "sessions" cũ nhất, đưa đồng hồ qua ngày kết thúc */
+      const old = await J(`const L = await cloudEvents.listChallenges(); return L.filter(c=> c.metric === "sessions").sort((a, b)=> a.end < b.end ? -1 : 1)[0].id;`);
+      app.setNow("2028-01-15T09:00");
+      const msg = await errOf(`await cloudEvents.joinChallenge(${JSON.stringify(old)}, {});`);
+      app.setNow("2026-11-11T09:00");
+      assert.match(msg || "", /đã kết thúc/);
     }, { bug:"QC-01", severity:"Cao" });
 
     t.test("QC-09: mốc cân khai cao hơn hồ sơ > 5% → cảnh báo, bảng xếp hạng dùng mốc ≤ 105%", async ()=>{

@@ -421,7 +421,8 @@ function openLibDetail(key){
   }
   $("#ld-add").addEventListener("click", ()=> openAddToPlan(key));
   libBindDetailTabs();
-  const vMeta = { name:x.name, guide:x.guide, equipment: x.src==="fitkit" ? ((EXERCISES[x.id]||{}).equipment || "") : (x.ex && x.ex.equipment || x.equip || "") };   // có dụng cụ → lọc đúng video (BUG-07)
+  const vMeta = { name:x.name, guide:x.guide, equipment: x.src==="fitkit" ? ((EXERCISES[x.id]||{}).equipment || "") : (x.ex && x.ex.equipment || x.equip || ""),   // có dụng cụ → lọc đúng video (BUG-07)
+    exDbId: x.src === "exdb" && x.ex ? x.ex.id : null };   // 30/11: id bài → clip 3D gắn đúng id (trước đây chỉ so tên)
   mountVideoBlock(vb.id, videoQueryFor({ name:x.name, muscle:x.muscleVi }), { name:x.name, meta:vMeta });
 }
 

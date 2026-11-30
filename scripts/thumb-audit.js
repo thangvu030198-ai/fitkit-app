@@ -77,7 +77,7 @@ function audit(G){
   /* 4) toàn thư viện: bài chuẩn + mọi bài exdb */
   const all = {};
   rows.filter(r=> r.kind !== "neutral").forEach(r=> (all[r.src] = all[r.src] || []).push("fk:" + r.key + (r.exdb ? "=" + r.exdb : "")));
-  const exRows = [...exdbIds].map(id=>{ const t = T.forExdb(id); (all[t.src] = all[t.src] || []).push("db:" + id); return { id, kind: t.kind, src: t.src }; });
+  const exRows = [...exdbIds].map(id=>{ const t = T.forExdb(id); if(t.kind !== "neutral") (all[t.src] = all[t.src] || []).push("db:" + id); return { id, kind: t.kind, src: t.src }; });   // 30/11: ô trung tính (bài gốc không có ảnh) không tính là "ảnh dùng chung"
   const dupAll = Object.entries(all).filter(([, v])=> v.length > 1).map(([src, v])=> ({ src, who: v }));
   dupAll.forEach(d=>{
     const ids = new Set(d.who.map(w=> w.replace(/^fk:[^=]*=?/, "").replace(/^db:/, "")).filter(Boolean));

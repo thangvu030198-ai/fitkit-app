@@ -24,7 +24,7 @@ function query(name){
 function url(name){ const q = query(name); return q ? "https://www.youtube.com/results?search_query=" + encodeURIComponent(q) : ""; }
 function button(name, cls){
   const u = url(name); if(!u) return "";
-  return `<button type="button" class="btn btn-outline btn-sm yt-btn ${cls || ""}" data-yt="${esc(u)}"><span class="material-symbols-rounded">play_circle</span>Xem video hướng dẫn trên YouTube</button>`;
+  return `<button type="button" class="btn btn-outline btn-sm yt-btn ${cls || ""}" data-yt="${esc(u)}"><span class="material-symbols-rounded">play_circle</span>Xem video trên YouTube</button>`;
 }
 
 /* ---- VIDEO HƯỚNG DẪN CỤ THỂ (19/11): 2 video YouTube / bài (68 bài của app), đã kiểm bằng oEmbed: còn tồn tại + cho phép nhúng.
@@ -72,6 +72,38 @@ const EXDB_ALIAS = {
   Inverted_Row:"invertedrow", "One-Arm_Dumbbell_Row":"dbrow", Skull_Crusher:"skullcrusher", "EZ-Bar_Skullcrusher":"skullcrusher",
   Bench_Dips:"tricepdip", Leg_Extensions:"legext", Dumbbell_Step_Ups:"stepup", Butterfly:"pecdeck", "Straight-Arm_Dumbbell_Pullover":"pullover",
 };
+/* 30/11 (v110): rà 1552 ID YouTube bằng oEmbed (tất cả còn tồn tại + nhúng được) và đọc tiêu đề: các video TỰ TÌM (media/yt) dưới đây
+   SAI bài theo luật khớp chặt (một tay ↔ hai tay, ngồi ↔ đứng ↔ nằm, sai động tác / dụng cụ, video chung chung) → không dùng cho bài đó.
+   Bài hết video sau khi gỡ → nút "Xem video trên YouTube" (tìm theo tên tiếng Anh). Báo cáo: E:\khovideogym\clips\_library_fix\ */
+const YT_DENY = {
+  "Adductor":["GmRSV_n2E_0"], "Alternate_Leg_Diagonal_Bound":["uTcApM3dC6I"], "Alternating_Deltoid_Raise":["mRfJZsn5DYY", "eaM8JxEn6Ig"], 
+  "Alternating_Kettlebell_Press":["OHo4GZHem7U"], "Bench_Sprint":["zyO45IPmGeY"], "Bent-Knee_Hip_Raise":["V-5_KVKyPmk"], 
+  "Bent_Over_One-Arm_Long_Bar_Row":["dpYI8K6e-jE"], "Bent_Press":["_FkbD0FhgVE"], "Bicycling":["Iwyvozckjak", "VaL7XWK3MVE"], 
+  "Board_Press":["PTzUJkPrrDw"], "Body-Up":["lbEl3yg4YWA", "l6-aIZTbAR0"], "Box_Jump_Multiple_Response":["X3UYUjHNSvc"], "Box_Skip":["2K8UnggcF0M"], 
+  "Brachialis-SMR":["yBssV1Vrmjc", "gyHsdmSo5qY"], "Butt-Ups":["AziObn0EXPA"], "Cable_One_Arm_Tricep_Extension":["7lYeoKRXO-0"], 
+  "Car_Drivers":["wli4lWq8jVA"], "Chain_Press":["_FkbD0FhgVE", "5aZ0IhJS8O8"], "Clean_Deadlift":["HrXR9MxcU8g", "ZaTM37cfiDs"], 
+  "Clock_Push-Up":["SG-w3jv88ec", "mECzqUIDWfU"], "Crossover_Reverse_Lunge":["mzPFverp8tM"], "Dancers_Stretch":["FI51zRzgIe4"], 
+  "Dumbbell_Lying_Supination":["U2IxKQ-K_1Y"], "Dumbbell_Raise":["JMt_uxE8bBc"], "Dumbbell_Seated_One-Leg_Calf_Raise":["BxfKOyI8sUg", "ar8nav0jGoE"], 
+  "Elbows_Back":["NM_FDASE4Pc"], "Extended_Range_One-Arm_Kettlebell_Floor_Press":["B340QckIfJM"], "Fast_Skipping":["GQlebWZpErk", "VLC6YO9w5iU"], 
+  "Foot-SMR":["MPKVX6BYy2w"], "Frog_Hops":["fCc9UB0LuHk", "e9ZTJFHJDSk"], "Glute_Kickback":["A9aN_L4vexk"], 
+  "IT_Band_and_Glute_Stretch":["1l8GPdtVX0M", "yntoiRjuZ0k"], "Isometric_Wipers":["X59_4RrU_aA"], "Keg_Load":["PTFvXBvIr9I"], 
+  "Kettlebell_Thruster":["2qRbPR72N4Y"], "Kipping_Muscle_Up":["lbEl3yg4YWA"], "Landmine_Linear_Jammer":["XkvwvOje1DM", "4ijzH47Z7iA"], 
+  "Lateral_Cone_Hops":["IjDguatdRKw"], "Leg_Lift":["JB2oyawG9KI", "PpZxg66ftYc"], "London_Bridges":["Q_Bpj91Yiis"], "Lying_Crossover":["PkLYH3uRtSs"], 
+  "Lying_Glute":["LORVjN2bg5o", "wPM8icPu6H8"], "Neck_Press":["zoN5EH50Dro"], "On-Your-Back_Quad_Stretch":["ywgDXzYD6v8"], 
+  "One-Arm_Kettlebell_Clean_and_Jerk":["DGql83eyHRE"], "One-Arm_Kettlebell_Para_Press":["B340QckIfJM"], "One-Arm_Kettlebell_Push_Press":["B340QckIfJM"], 
+  "One-Arm_Kettlebell_Split_Snatch":["-xF3wm_-_9o"], "One-Arm_Overhead_Kettlebell_Squats":["AS8HBiHOUcM"], 
+  "One_Arm_Pronated_Dumbbell_Triceps_Extension":["ekEo-BSg0_U"], "One_Leg_Barbell_Squat":["Jl1cxp0Iwv0"], "Overhead_Lat":["z-lxcsIN4T4", "diBoTD4-uG8"], 
+  "Peroneals-SMR":["_M29fhv3LoI"], "Physioball_Hip_Bridge":["PhTDzR0TpZs"], "Platform_Hamstring_Slides":["4aKoYTkfKi4"], "Power_Jerk":["J2YH8S6-Pss"], 
+  "Power_Stairs":["bJMM4nLGE4E", "C_PD737206s"], "Press_Sit-Up":["018EClOtVTM", "UMaZGY6CbC4"], "Push-Up_Wide":["pKZ-lkKKMws", "wD1M-f69Yy8"], 
+  "Quick_Leap":["-3MsjiDqsKo"], "Rhomboids-SMR":["qFb25umy-2o"], "Rickshaw_Deadlift":["ggDbjddtEuY", "wxCVafxaEcQ"], "Runners_Stretch":["O1QHR3MxJa0"], 
+  "Sandbag_Load":["nTbRZwp7OF4"], "Seated_Bent-Over_One-Arm_Dumbbell_Triceps_Extension":["jpsP3D4N4UY"], "Seated_Calf_Stretch":["7SO6QzfBRaE"], 
+  "Seated_Glute":["gB-xwUdFtgk"], "Seated_Hamstring_and_Calf_Stretch":["7SO6QzfBRaE"], "Seated_One-Arm_Dumbbell_Palms-Down_Wrist_Curl":["cRLJ86m00cU"], 
+  "Shoulder_Raise":["mRfJZsn5DYY", "eaM8JxEn6Ig"], "Single-Cone_Sprint_Drill":["WDi9ug9TN3Q"], "Single-Leg_Stride_Jump":["LzqXh1l0eFk"], 
+  "Single_Dumbbell_Raise":["JMt_uxE8bBc"], "Single_Leg_Butt_Kick":["oMW59TKZvaI", "ShhQ7uV9gT8"], "Sit_Squats":["uBSoEWZu07k"], 
+  "Speed_Squats":["MLoZuAkIyZI", "eFEVKmp3M4g"], "Spinal_Stretch":["IEgfCEjiyIw", "xzdvuM4iy4A"], "Standing_Leg_Curl":["vl5nUdE9mWM"], 
+  "Thigh_Abductor":["-rDiQXjeXO0", "g9FtnmsIYgI"], "Upward_Stretch":["ktgtEWGhFd8"]
+};
+const ytOk = (exId, id)=> !(YT_DENY[exId] && YT_DENY[exId].indexOf(id) >= 0);
 /* Video tìm tự động cho Thư viện 800+ (workflow media-yt-guides.yml → media/yt/index.json), nạp nền khi mở app */
 let YT_EXDB = {};
 try{ const c = G.localStorage && localStorage.getItem("fk_yt_exdb"); if(c){ const j = JSON.parse(c); if(j && typeof j === "object") YT_EXDB = j; } }catch(e){}
@@ -92,21 +124,25 @@ function loadExdbIndex(){
 loadExdbIndex();
 function idsFor(exId){
   exId = String(exId || "");
-  if(exId.indexOf("x:") === 0){ const a = YT_EXDB[exId.slice(2)]; return Array.isArray(a) ? a.filter(x=> YT_ID.test(x)) : []; }
+  if(exId.indexOf("x:") === 0){ const k = exId.slice(2), a = YT_EXDB[k]; return Array.isArray(a) ? a.filter(x=> YT_ID.test(x) && ytOk(k, x)) : []; }
   const a = EX_YT[exId]; return Array.isArray(a) ? a.filter(x=> YT_ID.test(x)) : [];
 }
 /** khoá bài của item (bài app / bài thư viện qua bảng FV_CORE_EXDB / theo tên tiếng Anh trong ngoặc) */
 function exKeyOf(item, name){
   try{
     if(item && item.exerciseId && EX_YT[item.exerciseId]) return item.exerciseId;
-    const xid = item && item.custom && item.custom.exDbId;
+    /* 30/11 (v110): bài chỉ còn tên (giáo án chia sẻ / PT / kho mẫu / bản cũ) → giải id thư viện từ tên (exdb.js fkItemExdbId / fkExdbIdByName) */
+    const xid = (item && item.custom && (typeof fkItemExdbId === "function" ? fkItemExdbId(item) : item.custom.exDbId))
+      || (!item && name && typeof fkExdbIdByName === "function" ? fkExdbIdByName(name) : "");
     if(xid && EXDB_ALIAS[xid] && EX_YT[EXDB_ALIAS[xid]]) return EXDB_ALIAS[xid];             // cùng động tác + dụng cụ với bài của app (video đã kiểm tay — ưu tiên)
-    if(xid && Array.isArray(YT_EXDB[xid]) && YT_EXDB[xid].length) return "x:" + xid;          // video tìm tự động cho đúng bài thư viện
+    if(xid && Array.isArray(YT_EXDB[xid]) && YT_EXDB[xid].some(v=> YT_ID.test(v) && ytOk(xid, v))) return "x:" + xid;   // video tìm tự động cho đúng bài thư viện (trừ video đã gỡ)
     if(xid && typeof FV_CORE_EXDB !== "undefined"){ const k = Object.keys(FV_CORE_EXDB).find(k=> FV_CORE_EXDB[k] === xid); if(k && EX_YT[k]) return k; }
     const n = String(name || (item && item.custom && item.custom.name) || "").toLowerCase().trim();
     if(n && typeof EXERCISES !== "undefined"){
       const en = (/\(([^()]+)\)\s*$/.exec(n) || [])[1] || "";
-      const k = Object.keys(EXERCISES).find(k=>{ const nm = String(EXERCISES[k].name || "").toLowerCase(); const e2 = (/\(([^()]+)\)\s*$/.exec(nm) || [])[1] || ""; return nm === n || (en && e2 && en === e2); });
+      /* 30/11: đã biết bài thư viện (xid) mà chưa có video riêng → KHÔNG mượn video bài lõi chỉ vì trùng tên tiếng Anh ngắn
+         (vd "Kéo xô xuống tay hẹp (Lat Pulldown)" tay hẹp ≠ bài lõi kéo xô tay rộng) — chỉ nhận khi trùng TRỌN tên */
+      const k = Object.keys(EXERCISES).find(k=>{ const nm = String(EXERCISES[k].name || "").toLowerCase(); const e2 = (/\(([^()]+)\)\s*$/.exec(nm) || [])[1] || ""; return nm === n || (!xid && en && e2 && en === e2); });
       if(k && EX_YT[k]) return k;
     }
   }catch(e){}
@@ -182,7 +218,7 @@ function install(){
   if(typeof renderSessionStep === "function" && !renderSessionStep.__yt){ const f = renderSessionStep; renderSessionStep = function(){ const o = f.apply(this, arguments); try{ addToSession(); }catch(e){} return o; }; renderSessionStep.__yt = true; }
   if(typeof openExerciseDetail === "function" && !openExerciseDetail.__yt){ const f = openExerciseDetail; openExerciseDetail = function(uid){ const o = f.apply(this, arguments); try{ addToDetail(uid); }catch(e){} return o; }; openExerciseDetail.__yt = true; }
 }
-G.FKYT = { query, url, button, open, install, idsFor, exKeyOf, stripHTML, playIn, EX_YT, EXDB_ALIAS, loadExdbIndex, get exdbCount(){ return Object.keys(YT_EXDB).length; } };
+G.FKYT = { query, url, button, open, install, idsFor, exKeyOf, stripHTML, playIn, EX_YT, EXDB_ALIAS, YT_DENY, loadExdbIndex, get exdbCount(){ return Object.keys(YT_EXDB).length; } };
 install();
 if(D) D.addEventListener("DOMContentLoaded", install, { once: true });
 })(typeof window !== "undefined" ? window : globalThis);

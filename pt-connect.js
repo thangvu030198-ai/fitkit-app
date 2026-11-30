@@ -726,7 +726,9 @@ function toPlanItem(e, i){
   /* 26/11 (G2): mục tiêu độ dốc / tốc độ / thời gian PT đặt cho bài máy chạy bộ — ép số + kẹp khoảng (cardio-machine.js) */
   try{ const cm = W.FKCardio && W.FKCardio.cleanCm ? W.FKCardio.cleanCm(e.cm) : null; if(cm) base.cm = cm; }catch(_){}
   if(exId) return Object.assign(base, { exerciseId: exId, custom:null });
-  return Object.assign(base, { exerciseId:null, custom:{ name: name || "Bài tập", muscle: pTxt(e.muscle, 40) || "Tuỳ chỉnh", equipment: "—", guide: pTxt(e.guide, 500), img: pUrl(e.img) } });
+  /* 30/11 (v110): giữ id bài thư viện (PT chọn từ 800+ bài) — hoặc giải từ tên — để học viên có ảnh đúng bài + video */
+  const xid = (typeof fkExdbKnown === "function" && fkExdbKnown(e.exDbId)) ? String(e.exDbId) : (typeof fkExdbIdByName === "function" ? fkExdbIdByName(name) : "");
+  return Object.assign(base, { exerciseId:null, custom: Object.assign({ name: name || "Bài tập", muscle: pTxt(e.muscle, 40) || "Tuỳ chỉnh", equipment: "—", guide: pTxt(e.guide, 500), img: pUrl(e.img) }, xid ? { exDbId: xid } : {}) });
 }
 function startPTSession(cid, sid){
   const s = sessOf(cid).find(x=> x.id === sid);
@@ -1113,7 +1115,7 @@ function lastFor(c, key){ const e = c && c.trainingSync && c.trainingSync.ex && 
 function exFromSession(e){
   const exId = (e.exId && typeof EXERCISES !== "undefined" && EXERCISES[e.exId]) ? e.exId : exIdByName(e.name || "");
   const meta = exId ? EXERCISES[exId] : null;
-  return { key: exId || ("c:" + (e.name||"")), exerciseId: exId, name: meta ? meta.name : (e.name || "Bài tập"), img: e.img || (meta && meta.img) || "", muscle: e.muscle || (meta && meta.muscle) || "",
+  return { key: exId || ("c:" + (e.name||"")), exerciseId: exId, name: meta ? meta.name : (e.name || "Bài tập"), img: e.img || (meta && meta.img) || (typeof fkThumbExactSrc === "function" ? fkThumbExactSrc({ custom: { name: e.name || "", exDbId: e.exDbId } }) : "") || "", muscle: e.muscle || (meta && meta.muscle) || "",
     reps: String(e.reps || (meta && meta.reps) || "10"), restSec: Number(e.restSec || (meta && meta.restSec)) || 90, target: Number(e.sets || (meta && meta.sets)) || 3 };
 }
 function buildRows(c, it){

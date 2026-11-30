@@ -279,11 +279,23 @@ async function mountVideoBlock(id, query, opts={}){
     }
   }catch(e){ if(!list.length){ host.innerHTML = `<div class="vb-msg"><span class="material-symbols-rounded">videocam</span>${escapeHtml(e.message==="NO_KEY" ? "Chưa kết nối nguồn video." : e.message)}</div>`; return; } }
   if(!document.getElementById(id)) return;
-  /* 21/11: chưa có clip ĐÚNG động tác → không hiện clip gần đúng; mời xem video hướng dẫn YouTube đúng tên bài (guide-links.js) */
+  /* 21/11: chưa có clip ĐÚNG động tác → không hiện clip gần đúng; mời xem video hướng dẫn YouTube đúng tên bài (guide-links.js)
+     30/11 (v110): bài có video YouTube ĐÃ KIỂM → hiện ngay 2 góc quay ở khung này (không còn dòng "Chưa có clip…" làm người dùng tưởng mất video);
+     dải video đã có sẵn ở mục Hướng dẫn (Thư viện) → bỏ khung trống; chỉ có link tìm kiếm → nút rõ "Xem video trên YouTube". */
   if(!list.length && typeof FKYT === "object" && FKYT && FKYT.button){
     const nm = opts.name || (opts.meta && opts.meta.name) || (Array.isArray(query) ? query[0] : query) || "";
+    try{
+      const it = opts.item || (opts.meta && opts.meta.exDbId ? { custom: { name: nm, exDbId: opts.meta.exDbId } } : null);
+      const k = FKYT.exKeyOf ? FKYT.exKeyOf(it, nm) : "", strip = k && FKYT.stripHTML ? FKYT.stripHTML(k, nm) : "";
+      if(strip){
+        const sc = host.closest ? host.closest("#sheet-content") : null;
+        const had = sc && sc.querySelector(".ytg");
+        if(had){ host.replaceWith(had); return; }   // dải video đã chèn ở mục Hướng dẫn → đưa lên khung video trên cùng (không để khung trống)
+        host.innerHTML = strip; return;
+      }
+    }catch(e){}
     const yb = FKYT.button(nm, "in-vblock");
-    if(yb){ host.innerHTML = `<div class="vb-msg vb-yt"><span class="material-symbols-rounded">videocam</span>Chưa có clip mẫu đúng động tác này trong app.${yb}</div>`; return; }
+    if(yb){ host.innerHTML = `<div class="vb-msg vb-yt"><span class="material-symbols-rounded">videocam</span>Video hướng dẫn bài này có trên YouTube — mở trang tìm theo đúng tên bài (tiếng Anh).${yb}</div>`; return; }
   }
   if(!list.length){ host.innerHTML = hasVideoSource() ? `<div class="vb-msg"><span class="material-symbols-rounded">videocam</span>Chưa tìm thấy video cho bài này.</div>` : `<div class="vb-msg"><span class="material-symbols-rounded">videocam</span>Chưa kết nối nguồn video.</div>`; return; }
   let cur = 0;
@@ -333,7 +345,7 @@ openExerciseDetail = function(itemUid, isToday){
   const wrap = document.createElement("div"); wrap.innerHTML = vb.html;
   if(!item.clipId){ const img = sheet.querySelector("img"); if(img) img.replaceWith(wrap.firstElementChild); else sheet.prepend(wrap.firstElementChild); }
   else { const after = $("#btn-fit-toggle-detail") || sheet.querySelector("video"); (after||sheet.firstElementChild).after(wrap.firstElementChild); }
-  mountVideoBlock(vb.id, videoQueryFor(meta), { name:meta.name, meta, stock:item.stock, onSave: st=>{ item.stock = st; saveState(); renderWorkoutScreen(); } });
+  mountVideoBlock(vb.id, videoQueryFor(meta), { name:meta.name, meta, item, stock:item.stock, onSave: st=>{ item.stock = st; saveState(); renderWorkoutScreen(); } });
 };
 const _renderSessionStepV1 = renderSessionStep;
 renderSessionStep = function(){
@@ -346,7 +358,7 @@ renderSessionStep = function(){
     const img = $("#sheet-content img"); if(!img) return;
     const vb = videoBlockHTML(); const w = document.createElement("div"); w.innerHTML = vb.html; img.replaceWith(w.firstElementChild);
     const sm = getExerciseMeta(item);
-    mountVideoBlock(vb.id, videoQueryFor(sm), { name:sm.name, meta:sm, stock:item.stock, onSave: st=>{ item.stock = st; saveState(); } });
+    mountVideoBlock(vb.id, videoQueryFor(sm), { name:sm.name, meta:sm, item, stock:item.stock, onSave: st=>{ item.stock = st; saveState(); } });
   }
 };
 
@@ -357,7 +369,7 @@ openExDbDetail = function(ex, onBack){
   const anim = $("#exdb-anim"); if(!anim) return;
   const vb = videoBlockHTML(); anim.insertAdjacentHTML("beforebegin", vb.html);
   anim.classList.add("exdb-anim-small");
-  mountVideoBlock(vb.id, ex.name + " exercise", { name:ex.name, meta:{ name:ex.name, equipment:ex.equipment||"" } });
+  mountVideoBlock(vb.id, ex.name + " exercise", { name:ex.name, meta:{ name:ex.name, equipment:ex.equipment||"", exDbId: ex.id || null } });   // 30/11: + id → clip 3D / YouTube đúng bài
 };
 
 /* 3. Màn mở app: video nền

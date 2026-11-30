@@ -90,8 +90,9 @@ function html(meta, reps, opts){
 function itemMeta(item){
   if(!item) return null;
   if(item.custom){
-    const vi = item.custom.exDbId && G.EXDB_VI && EXDB_VI[item.custom.exDbId];   // bài thư viện: ưu tiên bản tiếng Việt
-    return { name: item.custom.name, equipment: item.custom.equipment, guide: (vi && vi.g) || item.custom.guide, muscle: item.custom.muscle, exDbId: item.custom.exDbId || null };
+    const xid = (typeof G.fkItemExdbId === "function" ? G.fkItemExdbId(item) : item.custom.exDbId) || null;   // 30/11: bài chỉ còn tên → giải id từ tên
+    const vi = xid && G.EXDB_VI && EXDB_VI[xid];   // bài thư viện: ưu tiên bản tiếng Việt
+    return { name: item.custom.name, equipment: item.custom.equipment, guide: (vi && vi.g) || item.custom.guide, muscle: item.custom.muscle, exDbId: xid };
   }
   const ex = typeof EXERCISES !== "undefined" ? EXERCISES[item.exerciseId] : null;
   return ex ? Object.assign({ _id: item.exerciseId }, ex) : null;

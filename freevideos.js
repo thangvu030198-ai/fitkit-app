@@ -102,6 +102,36 @@ let _wgerIdx = null, _wgerLoading = null;
    → ưu tiên tuyệt đối khi khớp id; không khớp id thì vẫn so tên như nguồn khác. */
 let _ex3dIdx = null, _ex3dLoading = null;
 FV_IDX_FAIL.ex3d = { at:0, n:0 };
+/* 30/11 (v110): media/ex3d/index.json đang chạy trên tapeasy.app (301 clip) vẫn là bản TRƯỚC đợt rà 21/11 (thư mục media/ không đi theo gói
+   deploy; workflow media-ex3d chỉ nối thêm mục "hv" — và gán id cho mục "hv" bằng tên đã BỎ các từ một tay/ngồi/đứng/nằm).
+   → gỡ ngay trong app các id / bài lõi sai tư thế, một–hai tay, dụng cụ (luật khớp chặt §5 DEV-NOTES). drop: id free-exercise-db; dropCore: bài lõi. */
+const FV_EX3D_FIX = {
+  "cable-seated-high-row-v-bar": { drop:["Kneeling_High_Pulley_Row"] },                              // clip NGỒI ≠ bài QUỲ
+  "cable-standing-one-arm-triceps-extension": { drop:["Standing_Low-Pulley_One-Arm_Triceps_Extension"] }, // cáp cao ≠ cáp thấp
+  "classic-barbell-squat": { drop:["Weighted_Squat"] },                                              // back squat ≠ belt squat
+  "lever-leg-extension": { drop:["Single-Leg_Leg_Extension"] },                                      // 2 chân ≠ 1 chân
+  "treadmill-running": { drop:["Walking_Treadmill"] },                                               // chạy ≠ đi bộ
+  "military-press": { dropCore:["overheadpress"] },                                                  // NGỒI ≠ đẩy vai ĐỨNG
+  "dumbbell-bent-over-row": { name:"One-Arm Dumbbell Row" },                                          // clip thực tế 1 tay tì ghế
+  "dumbbell-close-grip-press": { name:"Dumbbell Close-Grip Bench Press" },
+  "barbell-seated-behind-head-military-press": { drop:["Standing_Barbell_Press_Behind_Neck"] },      // ngồi ≠ đứng
+  "cable-standing-crunch": { drop:["Cable_Crunch", "Cable_Seated_Crunch"] },                         // đứng ≠ quỳ / ngồi
+  "dumbbell-bench-seated-press": { drop:["Dumbbell_One-Arm_Shoulder_Press"] },                       // 2 tay ≠ 1 tay
+  "dumbbell-seated-calf-raise": { drop:["Calf_Raise_On_A_Dumbbell", "Standing_Dumbbell_Calf_Raise"] }, // ngồi ≠ đứng
+  "dumbbell-single-leg-calf-raise": { drop:["Dumbbell_Seated_One-Leg_Calf_Raise"] },                 // đứng ≠ ngồi
+  "dumbbell-seated-preacher-curl": { drop:["One_Arm_Dumbbell_Preacher_Curl"] },                      // 2 tay ≠ 1 tay
+  "dumbbell-upright-row": { drop:["Dumbbell_One-Arm_Upright_Row"] },                                 // 2 tay ≠ 1 tay
+  "push-ups": { drop:["Single-Arm_Push-Up"] },                                                       // 2 tay ≠ 1 tay
+  "stretching-hamstring-stretch": { drop:["Hamstring_Stretch"] },                                    // đứng ≠ nằm ngửa dùng dây
+};
+function fvEx3dFix(x){
+  const f = FV_EX3D_FIX[x && x.slug]; if(!f) return x;
+  const y = Object.assign({}, x);
+  if(f.drop) y.ids = (x.ids || []).filter(id=> f.drop.indexOf(String(id)) < 0);
+  if(f.dropCore) y.core = (x.core || []).filter(k=> f.dropCore.indexOf(String(k)) < 0);
+  if(f.name) y.name = f.name;
+  return y;
+}
 async function loadEx3dIndex(){
   if(_ex3dIdx) return _ex3dIdx;
   if(_ex3dLoading) return _ex3dLoading;
@@ -110,7 +140,7 @@ async function loadEx3dIndex(){
     try{
       const r = await fetch(FV_REPO_CDN + "media/ex3d/index.json");
       if(!r.ok) throw new Error("HTTP " + r.status);
-      _ex3dIdx = (await r.json()).filter(x=> x && x.file && /^[\w.-]+$/.test(x.file)).map(x=>({
+      _ex3dIdx = (await r.json()).filter(x=> x && x.file && /^[\w.-]+$/.test(x.file)).map(fvEx3dFix).map(x=>({
         provider:"TapEasy 3D", name:x.name, equip:x.equip || "", ids:(x.ids||[]).map(String), core:(x.core||[]).map(String), ex3d:true,
         url:FV_REPO_CDN+"media/ex3d/"+x.file, thumb:FV_REPO_CDN+"media/ex3d/"+(x.thumb||""), author:"TapEasy", authorUrl:"", pageUrl:"", license:"", duration:x.duration||0, tags:"",
       }));

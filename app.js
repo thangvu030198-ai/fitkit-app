@@ -597,21 +597,27 @@ function getExerciseMeta(item){
     name: item.custom.name, muscle: item.custom.muscle || "Tuỳ chỉnh",
     equipment: item.custom.equipment || "—",
     guide: item.custom.guide || "Chưa có hướng dẫn kỹ thuật — hãy xem lại video bạn đã tải lên để nhớ đúng form thực hiện.",
-    /* 22/11: không còn ảnh người tập chung nhóm cơ (ảnh muscle_core cũ) — ảnh đúng bài (exdb) hoặc ô minh hoạ trung tính (exdb.js · fkThumb) */
-    img: (typeof fkThumbForItem === "function" ? fkThumbForItem(item).src : "") || item.custom.img || "",
+    /* 22/11: không còn ảnh người tập chung nhóm cơ (ảnh muscle_core cũ) — ảnh đúng bài (exdb) hoặc ô minh hoạ trung tính (exdb.js · fkThumb)
+       30/11 (v110): MỘT hàm ảnh cho mọi màn (fkThumbFor) + id bài thư viện giải từ tên khi thiếu exDbId (giáo án chia sẻ / PT / kho mẫu) */
+    img: (typeof fkThumbFor === "function" ? fkThumbFor(item).src : "") || item.custom.img || "",
+    exDbId: (typeof fkItemExdbId === "function" ? fkItemExdbId(item) : item.custom.exDbId) || null,
   };
   const ex = EXERCISES[item.exerciseId] || { name:"Bài tập đã bị xoá", muscle:"—", equipment:"—", guide:"", img: (typeof fkThumbNeutral === "function" ? fkThumbNeutral({}).src : "") };
   return { name: ex.name, muscle: ex.muscle, equipment: ex.equipment, guide: ex.guide, img: ex.img };
 }
-/* 22/11 — ảnh bìa thẻ bài (giáo án / buổi tập): ảnh minh hoạ đã duyệt (fkExArt, đang tắt) → khung 3D / ảnh free-exercise-db ĐÚNG bài
-   (fkThumb, exdb.js) → ảnh bìa clip hướng dẫn đã gắn (item.stock.thumb) → "" = dùng ô minh hoạ trung tính (fkThumbHTML) */
+/* 22/11 → 30/11 (v110): ảnh bìa thẻ bài = fkThumbFor (exdb.js) — CÙNG một hàm với thư viện, chi tiết bài, màn tập, superset, PT, kho mẫu:
+   ảnh minh hoạ đã duyệt (fkExArt, đang tắt) → khung 3D / ảnh free-exercise-db ĐÚNG bài (kể cả bài chỉ còn tên) → ảnh tự gắn → ảnh bìa clip
+   hướng dẫn đã gắn → "" = ô minh hoạ trung tính (fkThumbHTML(fkThumbFor(item))). */
 function fkPlanThumbSrc(item){
   if(!item) return "";
-  const art = window.fkExArt && fkExArt.thumb(item);
-  if(art) return art;
-  const exact = typeof fkThumbExactSrc === "function" ? fkThumbExactSrc(item) : "";
-  if(exact) return exact;
-  return (item.stock && item.stock.thumb) || (typeof fkThumbForItem === "function" ? "" : getExerciseMeta(item).img) || "";
+  if(typeof fkThumbFor === "function"){ const t = fkThumbFor(item); return t.kind === "neutral" ? "" : t.src; }
+  return (item.stock && item.stock.thumb) || "";
+}
+/* nút ▶ trên ảnh bìa: CHỈ khi bài có video thật (clip đã gắn / 3D / YouTube đã kiểm) — bài chỉ có link tìm kiếm thì không */
+function fkPlayBadge(item){
+  if(!item || item.clipId) return "";
+  const v = (item.stock && item.stock.url) ? "clip" : (typeof fkHasGuideVideo === "function" ? fkHasGuideVideo(item) : "");
+  return v ? `<div class="cam-badge play" data-vid="${v}"><span class="material-symbols-rounded">play_arrow</span></div>` : "";
 }
 
 /* ---------------------------------------------------------------------
@@ -1518,8 +1524,8 @@ function renderWorkoutScreen(){
     return `
     <div class="list-item ${done?'done':''}" data-ex="${escapeHtml(item.uid)}">
       <div class="thumb-wrap">
-        ${item.clipId ? `<video muted preload="metadata" data-thumb-clip="${escapeHtml(item.clipId)}"></video>` : (fkPlanThumbSrc(item) ? `<img src="${attrUrl((window.fkExArt && fkExArt.thumb(item)) || fkPlanThumbSrc(item))}" data-exart="${escapeHtml(item.custom ? "" : String(item.exerciseId || ""))}" alt="${escapeHtml(meta.name)}" loading="lazy" decoding="async" data-fallback="${attrUrl(meta.img)}" onerror="this.onerror=null;if(this.dataset.fallback)this.src=this.dataset.fallback">` : fkThumbHTML(fkThumbForItem(item), { alt: meta.name }))}
-        ${item.clipId ? `<div class="cam-badge"><span class="material-symbols-rounded">videocam</span></div>` : (item.stock && item.stock.url ? `<div class="cam-badge play"><span class="material-symbols-rounded">play_arrow</span></div>` : "")}
+        ${item.clipId ? `<video muted preload="metadata" data-thumb-clip="${escapeHtml(item.clipId)}"></video>` : (fkPlanThumbSrc(item) ? `<img src="${attrUrl((window.fkExArt && fkExArt.thumb(item)) || fkPlanThumbSrc(item))}" data-exart="${escapeHtml(item.custom ? "" : String(item.exerciseId || ""))}" alt="${escapeHtml(meta.name)}" loading="lazy" decoding="async" data-fallback="${attrUrl(meta.img)}" onerror="this.onerror=null;if(this.dataset.fallback)this.src=this.dataset.fallback">` : fkThumbHTML(fkThumbFor(item), { alt: meta.name }))}
+        ${item.clipId ? `<div class="cam-badge"><span class="material-symbols-rounded">videocam</span></div>` : fkPlayBadge(item)}
       </div>
       <div class="info">
         <div class="name">${escapeHtml(meta.name)}</div>
@@ -1552,7 +1558,7 @@ function openExerciseDetail(itemUid, isToday){
   const done = isToday && log && (log.completedExerciseIds || []).includes(itemUid);
   const mediaHtml = item.clipId
     ? mediaVideoHTML(item.clipId, "ex-detail-video")
-    : (fkPlanThumbSrc(item) ? `<img src="${attrUrl(fkPlanThumbSrc(item))}" alt="${escapeHtml(meta.name)}" style="width:100%;height:170px;object-fit:contain;background:#fff;border-radius:16px;margin-bottom:14px;">` : fkThumbHTML(fkThumbForItem(item), { alt: meta.name, cls: "lg", style: "width:100%;height:170px;margin-bottom:14px" }));
+    : (fkPlanThumbSrc(item) ? `<img src="${attrUrl(fkPlanThumbSrc(item))}" alt="${escapeHtml(meta.name)}" style="width:100%;height:170px;object-fit:contain;background:#fff;border-radius:16px;margin-bottom:14px;">` : fkThumbHTML(fkThumbFor(item), { alt: meta.name, cls: "lg", style: "width:100%;height:170px;margin-bottom:14px" }));
   openSheet(`
     ${mediaHtml}
     ${item.clipId ? `<button class="btn btn-outline btn-block" id="btn-fit-toggle-detail" style="margin-bottom:14px;">${fitToggleLabel(getClipFit(item.clipId))}</button>` : ""}
@@ -1923,7 +1929,7 @@ function renderSessionStep(){
     ? `Chưa biết mức tạ? Chọn mức <b>nhẹ</b> làm được khoảng ${(top || 10) + 3} lần mà vẫn đúng kỹ thuật, gõ kg ở hiệp 1 — các hiệp sau tự điền theo.` : "";
   const mediaHtml = item.clipId
     ? mediaVideoHTML(item.clipId, "session-video", { maxHeight: "34vh" })
-    : (fkPlanThumbSrc(item) ? `<img src="${attrUrl(fkPlanThumbSrc(item))}" alt="${escapeHtml(meta.name)}" style="width:100%;height:150px;object-fit:contain;background:#fff;border-radius:16px;margin-bottom:12px;" onerror="this.style.display='none'">` : fkThumbHTML(fkThumbForItem(item), { alt: meta.name, cls: "lg", style: "width:100%;height:150px" }));
+    : (fkPlanThumbSrc(item) ? `<img src="${attrUrl(fkPlanThumbSrc(item))}" alt="${escapeHtml(meta.name)}" style="width:100%;height:150px;object-fit:contain;background:#fff;border-radius:16px;margin-bottom:12px;" onerror="this.style.display='none'">` : fkThumbHTML(fkThumbFor(item), { alt: meta.name, cls: "lg", style: "width:100%;height:150px" }));
   const kgLabel = eqc === "db" ? "Kg/quả" : "Kg";                  // QT-16: tạ đơn ghi kg của 1 quả
   const rpeOpts = r=> `<option value="">–</option>${[6,7,7.5,8,8.5,9,9.5,10].map(v=>`<option ${String(r.rpe)===String(v)?'selected':''}>${v}</option>`).join("")}`;
   const tagTxt = session.makeup ? "Tập bù · lưu hôm nay" : session.isToday ? "Hôm nay" : "Xem trước";
@@ -2674,8 +2680,8 @@ function renderPlanEditorHTML(plan){
         const meta = getExerciseMeta(it);
         return `<div class="list-item" data-item="${escapeHtml(String(it.uid))}">
           <div class="thumb-wrap">
-            ${it.clipId ? `<video muted preload="metadata" data-thumb-clip="${escapeHtml(String(it.clipId))}"></video>` : (fkPlanThumbSrc(it) ? `<img src="${attrUrl((window.fkExArt && fkExArt.thumb(it)) || fkPlanThumbSrc(it))}" data-exart="${escapeHtml(it.custom ? "" : String(it.exerciseId || ""))}" alt="${escapeHtml(meta.name)}" loading="lazy">` : fkThumbHTML(fkThumbForItem(it), { alt: meta.name }))}
-            ${it.clipId ? `<div class="cam-badge"><span class="material-symbols-rounded">videocam</span></div>` : ""}
+            ${it.clipId ? `<video muted preload="metadata" data-thumb-clip="${escapeHtml(String(it.clipId))}"></video>` : (fkPlanThumbSrc(it) ? `<img src="${attrUrl((window.fkExArt && fkExArt.thumb(it)) || fkPlanThumbSrc(it))}" data-exart="${escapeHtml(it.custom ? "" : String(it.exerciseId || ""))}" alt="${escapeHtml(meta.name)}" loading="lazy">` : fkThumbHTML(fkThumbFor(it), { alt: meta.name }))}
+            ${it.clipId ? `<div class="cam-badge"><span class="material-symbols-rounded">videocam</span></div>` : fkPlayBadge(it)}
           </div>
           <div class="info"><div class="name">${escapeHtml(meta.name)}</div><div class="meta">${escapeHtml(meta.muscle||"")} · ${escapeHtml(String(it.sets))} hiệp ${window.FKCardio && FKCardio.planMetaTxt(it, meta) ? "· " + escapeHtml(FKCardio.planMetaTxt(it, meta)) : "× " + escapeHtml(String(it.reps))}</div></div>
           <span class="material-symbols-rounded" style="color:var(--text-dim);">chevron_right</span>
@@ -2813,7 +2819,7 @@ function openPlanItemEditor(plan, dayKey, itemUid){
       attachFitToggle($("#pie-fit-toggle"), "#pie-video", item.clipId);
     } else {
       const pieSrc = (window.fkExArt && fkExArt.full(item.custom ? "" : item.exerciseId)) || fkPlanThumbSrc(item);
-      mediaEl.innerHTML = pieSrc ? `<img src="${attrUrl(pieSrc)}" alt="${escapeHtml(meta.name)}" style="width:100%;height:150px;object-fit:contain;background:#fff;border-radius:14px;">` : fkThumbHTML(fkThumbForItem(item), { alt: meta.name, cls: "lg", style: "width:100%;height:150px;margin-bottom:0" });   // QS-04
+      mediaEl.innerHTML = pieSrc ? `<img src="${attrUrl(pieSrc)}" alt="${escapeHtml(meta.name)}" style="width:100%;height:150px;object-fit:contain;background:#fff;border-radius:14px;">` : fkThumbHTML(fkThumbFor(item), { alt: meta.name, cls: "lg", style: "width:100%;height:150px;margin-bottom:0" });   // QS-04
     }
     try{ if(window.FKEquip) FKEquip.mount({ plan, dayKey, item, host: $("#pie-media"), reopen: ()=>{ renderPlansScreen(); openPlanItemEditor(plan, dayKey, itemUid); } }); }catch(e){}   // 16/11: chọn dụng cụ
     $$("#sheet-content [data-plan-side]").forEach(b=> b.addEventListener("click", ()=>{   // 22/11: đặt sẵn kiểu tập cho bài này trong giáo án

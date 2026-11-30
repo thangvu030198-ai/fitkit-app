@@ -760,11 +760,12 @@ function renderGroupStep(s, gi){
       const hint = num(tp.hint[it.uid]);
       const cmk = cmks[k], cmLast = cmk ? FKCardio.lastTxt(c.last) : "";
       const lastTxt = cmLast || (c.last && c.last.sets && c.last.sets.length ? `Lần trước: ${c.last.sets.map(x=> c.timed ? "✓" : `${x.kg||0}×${x.reps}`).join(" · ")}` : "");
-      const thumb = (it.stock && it.stock.thumb) || c.meta.img || "";
+      const tt = typeof fkThumbFor === "function" ? fkThumbFor(it) : null;   // 30/11 (v110): cùng 1 hàm ảnh với giáo án / buổi tập
+      const thumb = tt ? (tt.kind === "neutral" ? "" : tt.src) : ((it.stock && it.stock.thumb) || c.meta.img || "");
       return `
       <section class="tp-ss-ex${cmk ? " tp-ss-cm" : ""}" data-k="${k}">
         <div class="tp-ss-exh">
-          ${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="tp-ss-ph"></span>`}
+          ${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : (tt && typeof fkThumbHTML === "function" ? fkThumbHTML(tt, { cls: "tp-ss-ph", alt: c.meta.name }) : `<span class="tp-ss-ph"></span>`)}
           <div class="tp-ss-nm"><b><i>${letter}${k+1}</i>${esc(c.meta.name)}</b><small>${esc(it.sets)} hiệp ${cmk && FKCardio.planMetaTxt(it, c.meta) ? "· " + esc(FKCardio.planMetaTxt(it, c.meta)) : "× " + esc(String(it.reps))}${it._tpOrigSets ? ` (tuần giảm tải, gốc ${esc(it._tpOrigSets)})` : ""}${lastTxt ? " · " + esc(lastTxt) : ""}</small></div>
           ${!c.timed ? `<button type="button" class="icon-btn tp-ss-hist" data-hist="${k}" aria-label="Lịch sử ${esc(c.meta.name)}"><span class="material-symbols-rounded">show_chart</span></button>` : ""}
         </div>

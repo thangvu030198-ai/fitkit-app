@@ -115,7 +115,9 @@ function sanitizePlan(plan, r){
       const known = it.exerciseId && typeof EXERCISES !== "undefined" && Object.prototype.hasOwnProperty.call(EXERCISES, it.exerciseId) ? String(it.exerciseId) : null;
       const c = it.custom || {};
       return { uid: safeId(it.uid) || ((known ? known + "_" : "") + mk()), exerciseId: known,
-        custom: known ? null : { name: MOD.clean(clipT(c.name || "Bài tập", 80)) || "Bài tập", muscle: clipT(c.muscle || "Tuỳ chỉnh", 40), equipment: clipT(c.equipment || "—", 40), guide: MOD.clean(clipT(c.guide, 500)) },
+        custom: known ? null : Object.assign({ name: MOD.clean(clipT(c.name || "Bài tập", 80)) || "Bài tập", muscle: clipT(c.muscle || "Tuỳ chỉnh", 40), equipment: clipT(c.equipment || "—", 40), guide: MOD.clean(clipT(c.guide, 500)) },
+          /* 30/11 (v110): giữ id bài thư viện (chỉ id CÓ THẬT trong free-exercise-db) → ảnh đúng bài + video sau khi chép giáo án */
+          c.exDbId && typeof W.fkExdbKnown === "function" && W.fkExdbKnown(c.exDbId) ? { exDbId: String(c.exDbId) } : {}),
         sets: intIn(it.sets, 1, 10, 3), reps: clipT(it.reps || "10", 60) || "10", restSec: intIn(it.restSec, 0, 600, 60), clipId: null };
     });
     days[k] = { title: MOD.clean(clipT(d.title || (items.length ? "Buổi tập" : "Nghỉ ngơi"), 60)), intensity: PLAN_INT.includes(d.intensity) ? d.intensity : (items.length ? "Vừa" : "Nghỉ"),
@@ -592,7 +594,7 @@ function openDetail(id){
   qa("[data-cm-ex]").forEach(b=> b.addEventListener("click", ()=>{
     const [k, i] = b.dataset.cmEx.split(":"); const e = r.days[k].ex[Number(i)], m = exMeta(e) || {};
     if(typeof openSessionExerciseDetail !== "function") return;
-    openSessionExerciseDetail({ name: exName(e), sets: e.sets, reps: e.reps, restSec: e.rest, img: m.img || "", guide: m.guide || e.guide || "", muscle: m.muscle || e.muscle || "", equipment: m.equipment || "" });
+    openSessionExerciseDetail({ name: exName(e), sets: e.sets, reps: e.reps, restSec: e.rest, img: m.img || (typeof fkThumbExactSrc === "function" ? fkThumbExactSrc({ custom: { name: exName(e), exDbId: e.x } }) : "") || "", guide: m.guide || e.guide || "", muscle: m.muscle || e.muscle || "", equipment: m.equipment || "" });
     const h = q("#sheet-content .sheet-header");
     if(h && !q("#cm-ex-back", h)){ h.insertAdjacentHTML("afterbegin", `<button class="icon-btn" id="cm-ex-back" aria-label="Quay lại giáo án chia sẻ">${ic("arrow_back")}</button>`); q("#cm-ex-back").addEventListener("click", ()=> openDetail(r.id)); }
   }));
