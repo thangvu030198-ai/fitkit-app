@@ -61,7 +61,9 @@ module.exports = {
       expectNone(NEW_JS.concat(NEW_CSS).filter(f=> !sw.includes(`"./${f}"`)), "sw.js thiếu");
       const assets = [...sw.matchAll(/"\.\/([^"]+)"/g)].map(m=> m[1]);
       assert.ok(!assets.some(a=> /assets\/shop\/|pexels|firebasestorage/.test(a)), "không đưa ảnh sản phẩm/Pexels vào ASSETS");
-      expectNone(assets.filter(f=> !fs.existsSync(path.join(APP_DIR, f))), "sw.js trỏ tới file không tồn tại");
+      // 30/11 (v109): bản "chỉ Gym" — cờ HYROX_LIVE = false + không có thư mục hyrox/ → HX_ASSETS (không tải lúc cài) được phép vắng mặt (docs/DEV-NOTES.md §1b)
+      const hxOff = /^const HYROX_LIVE = false;/m.test(read("sport-picker.js")) && !fs.existsSync(path.join(APP_DIR, "hyrox"));
+      expectNone(assets.filter(f=> !(hxOff && /^hyrox\//.test(f)) && !fs.existsSync(path.join(APP_DIR, f))), "sw.js trỏ tới file không tồn tại");
     });
     t.test("prepare-www.sh: chép mọi file mới + assets/shop/*.webp (không _build/), kiểm ảnh sản phẩm", ()=>{
       const sh = read("scripts/prepare-www.sh");

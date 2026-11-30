@@ -683,6 +683,8 @@ function planStats(p){
   const days = DK.map(k=> p.days && p.days[k]).filter(d=> d && (d.items||[]).length);
   return { days: days.length, ex: days.reduce((a, d)=> a + d.items.length, 0) };
 }
+/* 23/11 (Hyrox): giáo án của bộ môn Hyrox (plan.sport = "hyrox") đăng lên cộng đồng LUÔN có thẻ "Hyrox" (kể cả khi người dùng xoá ô thẻ). Giáo án Gym: không đổi. */
+function fkSportTags(plan, tags){ tags = Array.isArray(tags) ? tags : []; return plan && plan.sport === "hyrox" && !tags.some(t=> /^hyrox$/i.test(t)) ? ["Hyrox"].concat(tags) : tags; }
 function openShare(planId){
   if(!cloud.isLoggedIn()){
     openSheet(`<div class="sheet-header"><h3>Chia sẻ giáo án</h3><button class="icon-btn" onclick="closeSheet()" aria-label="Đóng">${ic("close")}</button></div>
@@ -716,7 +718,7 @@ function openShare(planId){
       <div class="field"><label for="sh-gender">Dành cho</label><select id="sh-gender">${opt(L.GENDERS, gd0)}</select></div>
       <div class="field"><label for="sh-eq">Dụng cụ</label><select id="sh-eq">${opt(L.EQUIP, "gym")}</select></div>
       <div class="field"><label for="sh-weeks">Số tuần</label><input id="sh-weeks" type="number" inputmode="numeric" min="1" max="52" value="${esc(tplL ? tplL.weeks : 8)}"></div>
-      <div class="field"><label for="sh-tags">Thẻ (cách nhau dấu phẩy)</label><input id="sh-tags" maxlength="120" placeholder="VD: tại nhà, 45 phút"></div>
+      <div class="field"><label for="sh-tags">Thẻ (cách nhau dấu phẩy)</label><input id="sh-tags" maxlength="120" placeholder="VD: tại nhà, 45 phút" value="${p.sport === "hyrox" ? "Hyrox" : ""}"></div>
     </div>
     <div class="cm-sub">Xem trước</div>
     <div class="cm-preview" id="sh-prev"></div>
@@ -726,7 +728,7 @@ function openShare(planId){
     <p class="small-note" style="text-align:center;">Bằng việc đăng, bạn đồng ý với tiêu chuẩn cộng đồng TapEasy. Bạn có thể gỡ bất kỳ lúc nào.</p>
   </div>`);
   const meta = ()=> ({ title: q("#sh-title").value, desc: q("#sh-desc").value, goal: q("#sh-goal").value, level: q("#sh-level").value, gender: q("#sh-gender").value,
-    equipment: q("#sh-eq").value, weeks: Number(q("#sh-weeks").value)||8, tags: q("#sh-tags").value.split(",").map(x=> x.trim()).filter(Boolean) });
+    equipment: q("#sh-eq").value, weeks: Number(q("#sh-weeks").value)||8, tags: fkSportTags(p, q("#sh-tags").value.split(",").map(x=> x.trim()).filter(Boolean)) });
   const pr = cloud.profile || {}, u = cloud.user || {};
   const preview = ()=>{
     const r = Object.assign(L.routineFromPlan(p, meta()), { id:"preview", authorName: (pr.isPT && pr.brandName) || u.name || "Bạn", authorRole: pr.isPT ? "pt" : "member", authorPhoto: pr.photo || null, likes:0, copies:0 });
@@ -897,7 +899,7 @@ function install(){
   return true;
 }
 
-Object.assign(TC, { termsOK, acceptTerms, openTerms, TERMS, open: ()=> goto("community"), render, load, openDetail, openShare, openCopy, copyRoutine, openAuthor, openReport, buildSeeds, muscleVolume, cardHTML, homeCardHTML, _C: C, state: st,
+Object.assign(TC, { sportTags: fkSportTags, termsOK, acceptTerms, openTerms, TERMS, open: ()=> goto("community"), render, load, openDetail, openShare, openCopy, copyRoutine, openAuthor, openReport, buildSeeds, muscleVolume, cardHTML, homeCardHTML, _C: C, state: st,
   blockAuthor, openBlocked, loadBlocks, isBlockedAuthor, currentList });
 try{ TC.installed = install(); }catch(e){ warn("không cài được", e); }
 })();

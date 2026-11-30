@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- 13/11 analytics.js (docs/ANALYTICS.md): + googletagmanager/google-analytics (Firebase Analytics) + eu(-assets).i.posthog.com — chỉ dùng SAU khi người dùng đồng ý -->
 <!-- QS-22 (vòng sửa UX): CSP. 'unsafe-inline' TẠM cho onclick nội tuyến của module — lộ trình bỏ: docs/qa/FIX-ux.md §CSP -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://accounts.google.com https://apis.google.com https://cdnjs.cloudflare.com https://www.googletagmanager.com https://eu-assets.i.posthog.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.cloudfunctions.net https://*.run.app https://*.firebaseapp.com https://*.web.app https://accounts.google.com https://www.gstatic.com https://pixabay.com https://api.pexels.com https://api.openai.com https://api.x.ai https://tapeasy.app https://thangvu030198-ai.github.io https://raw.githubusercontent.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://eu.i.posthog.com; frame-src 'self' https://accounts.google.com https://*.firebaseapp.com https://*.web.app https://www.youtube-nocookie.com https://player.vimeo.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com https://accounts.google.com https://apis.google.com https://cdnjs.cloudflare.com https://www.googletagmanager.com https://eu-assets.i.posthog.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.cloudfunctions.net https://*.run.app https://*.firebaseapp.com https://*.web.app https://accounts.google.com https://www.gstatic.com https://pixabay.com https://api.pexels.com https://api.openai.com https://api.x.ai https://tapeasy.app https://thangvu030198-ai.github.io https://raw.githubusercontent.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://eu.i.posthog.com; frame-src 'self' https://accounts.google.com https://*.firebaseapp.com https://*.web.app https://www.youtube-nocookie.com https://player.vimeo.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TapEasy — Huấn luyện & Dinh dưỡng thông minh</title>
 <meta name="description" content="TapEasy — app tập luyện & dinh dưỡng tiếng Việt: giáo án cá nhân, thực đơn theo mục tiêu, kết nối PT với học viên.">
@@ -515,7 +515,7 @@
           <div class="toggle" id="fk-compact-toggle"></div>
         </div>
         <div class="link-row" onclick="window.FKSport && FKSport.open()" style="cursor:pointer;">
-          <div class="left"><span class="material-symbols-rounded">sports</span><div><div class="name">Bộ môn</div><div class="sub">Fitness · Hyrox, Running, Cycling sắp ra mắt</div></div></div>
+          <div class="left"><span class="material-symbols-rounded">sports</span><div><div class="name">Bộ môn</div><div class="sub">Fitness · Hyrox — Running, Cycling sắp ra mắt</div></div></div>
           <span class="material-symbols-rounded">chevron_right</span>
         </div>
       </div>
@@ -605,10 +605,11 @@
 <script src="admin-analytics.js"></script> <!-- 15/11: Bảng quản trị → mục "Phân tích" (quyền analytics.view) -->
 <script src="admin-ai.js"></script>        <!-- 16/11: Bảng quản trị → mục "Trợ lý AI" (URL, khoá, quét model, giới hạn) -->
 <script src="plan-tools.js"></script>      <!-- 16/11: giữ & kéo đổi thứ tự bài tập + chọn dụng cụ (thanh đòn / tạ đơn / Smith / máy / cáp) -->
+<script src="cardio-machine.js"></script>  <!-- 26/11: bài máy chạy bộ (đi bộ dốc / chạy máy) — mỗi hiệp ghi độ dốc % · km/h · phút; trước session-plus / session-focus -->
 <script src="food-scan.js"></script>       <!-- 16/11: chụp ảnh món ăn → AI ước lượng khẩu phần → app tính calo -->
 <script src="session-plus.js"></script>    <!-- 16/11: ghi buổi tập nâng cao — loại hiệp, "lần trước" từng hiệp, thêm/xoá hiệp, kỷ lục tức thì, đổi thứ tự bài -->
 <script src="session-focus.js"></script>
-<script src="sport-picker.js"></script>   <!-- 21/11: chọn bộ môn khi vào app (Fitness · Coming soon: Hyrox, Running, Cycling) -->   <!-- 18/11: thanh hiệp hiện tại ở đáy màn tập (−/+ kg, lần, XONG HIỆP) -->
+<script src="sport-picker.js"></script>   <!-- 21/11: chọn bộ môn khi vào app (Fitness · Hyrox [23/11: nạp lười thư mục hyrox/ khi chọn] · Coming soon: Running, Cycling) -->   <!-- 18/11: thanh hiệp hiện tại ở đáy màn tập (−/+ kg, lần, XONG HIỆP) -->
 <script src="session-live.js"></script>   <!-- 19/11: thẻ "Đang tập" im lặng ở màn hình khoá (Android) -->
 <script src="session-review.js"></script>   <!-- 19/11: sửa bài đã xong, Buổi hôm nay, sửa nhật ký đã lưu -->
 <script src="recovery.js"></script>   <!-- 19/11: bản đồ phục hồi cơ (màn Tập) -->

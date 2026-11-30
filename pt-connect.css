@@ -331,3 +331,8 @@ html.lowfx .sc-bub{ background:var(--glass-solid, rgba(20,44,56,.96)); }
 .fk-brow .btn{ flex:0 0 auto; min-height:44px; }
 .fk-blocked-entry{ min-height:44px; opacity:.85; }
 .pp-blockbtn{ min-height:44px; margin-top:4px; opacity:.85; }
+
+/* 26/11 (G2): kết quả bài máy chạy bộ ("12 % · 4,8 km/h · 30 phút ≈ 2,4 km") dài hơn "50×8" → tên bài một dòng, số liệu dòng dưới */
+.tb-row.sc-cm{ flex-wrap:wrap; row-gap:2px; }
+.tb-row.sc-cm span{ flex:1 0 100%; }
+.tb-row.sc-cm b{ flex:1 1 0; min-width:0; line-height:1.35; }

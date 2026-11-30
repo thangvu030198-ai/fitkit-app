@@ -3,14 +3,21 @@
    Mỗi lần mở app (1 lần / phiên), sau màn chào/đăng nhập: màn tối toàn khung, vòng cung sáng phía sau,
    băng chuyền icon 3D vuốt ngang (bài giữa to + sáng, 2 bên nhỏ, nghiêng, mờ), tên bộ môn + chấm trang + mô tả,
    nút "Vào <bộ môn>". Bộ môn chưa có → vẫn có icon, dòng "COMING SOON" dưới icon, nút khoá "Sắp ra mắt".
-   API: window.FKSport = { open(), close(), current(), SPORTS }
+   API: window.FKSport = { open(), close(), current(), set(id), apply(), loadHyrox(), SPORTS }
+   23/11: Hyrox đã mở. Mã + dữ liệu Hyrox nằm trong thư mục hyrox/ và CHỈ nạp (chèn <script>/<link>) khi bộ môn = hyrox
+   (docs/HYROX-INTEGRATION.md) — người chỉ tập Fitness không tải thêm file nào, không có timer/listener nền.
    Thiết kế riêng của TapEasy (icon vẽ bằng SVG + CSS) — không dùng logo/thương hiệu của bên thứ ba.
+   30/11: CỜ PHÁT HÀNH `HYROX_LIVE` (ngay dưới) — false = Hyrox "coming soon" như bản v98: không chọn được, không nạp file hyrox/ nào,
+   máy đang lưu fk_sport=hyrox tự về Fitness. Repo làm việc để true; gói deploy "chỉ Gym" đặt false (docs/DEV-NOTES.md §1b).
    ========================================================================= */
 (function(G){
 "use strict";
 if(G.FKSport) return;
 const D = document;
 const KEY_SEL = "fk_sport", KEY_SEEN = "fk_sport_seen";
+/* CỜ PHÁT HÀNH HYROX — dòng DUY NHẤT khác nhau giữa repo làm việc (true) và bản đưa lên tapeasy.app khi Hyrox chưa phát hành (false).
+   Khi phát hành Hyrox: đặt true + đưa thư mục hyrox/ lên (docs/DEV-NOTES.md §1b). */
+const HYROX_LIVE = false;
 
 /* glyph nét (24×24), stroke = currentColor */
 const GL = {
@@ -23,7 +30,7 @@ const GL = {
 };
 const SPORTS = [   /* logo bộ môn: thiết kế của TapEasy (anh Thắng gửi 21/11) — assets/sports/*.png */
   { id:"fitness", name:"Fitness", sub:"Giáo án phòng gym · ghi hiệp · dinh dưỡng · PT", ready:true,  img:"assets/sports/fitness.png", c1:"#2FD6C8" },
-  { id:"hyrox",   name:"Hyrox",   sub:"8 trạm thể lực xen kẽ 8 × 1 km chạy",           ready:false, img:"assets/sports/hyrox.png",   c1:"#2FD6C8" },
+  { id:"hyrox",   name:"Hyrox",   sub:"8 trạm thể lực xen kẽ 8 × 1 km chạy",           ready:HYROX_LIVE,  img:"assets/sports/hyrox.png",   c1:"#2FD6C8" },
   { id:"run",     name:"Running", sub:"Chạy bộ · lộ trình 5K, 10K, bán marathon",       ready:false, img:"assets/sports/run.png",     c1:"#2FD6C8" },
   { id:"cycle",   name:"Cycling", sub:"Đạp xe trong nhà & ngoài trời theo vùng tim",    ready:false, img:"assets/sports/cycle.png",   c1:"#2FD6C8" }
 ];
@@ -175,8 +182,63 @@ function open(){
 }
 function go(){
   const s = SPORTS[idx]; if(!s || !s.ready) return;
-  store.set(KEY_SEL, s.id); buzz(); close();
+  store.set(KEY_SEL, s.id); buzz(); close(); apply();
 }
+/* ---- 23/11: chuyển bộ môn. Hyrox = nạp lười hyrox/*.js + hyrox.css rồi FKHyrox.activate(); Fitness = FKHyrox.deactivate() (nếu đã nạp) ---- */
+const HX_FILES = ["hyrox/hyrox-core.js", "hyrox/hyrox-exercises.js", "hyrox/hyrox-sessions.js", "hyrox/hyrox-plans.js", "hyrox/hyrox-home.js"];   // T2 24/11: + kho buổi tập (giáo án trỏ tới buổi)
+let hxP = null;
+function inject(src){
+  return new Promise((res, rej)=>{
+    const css = /\.css$/.test(src), n = D.createElement(css ? "link" : "script");
+    n.setAttribute("data-fk-hx", "1");
+    n.onload = ()=> res(); n.onerror = ()=>{ try{ n.remove(); }catch(e){} rej(new Error("Không tải được " + src)); };
+    if(css){ n.rel = "stylesheet"; n.href = src; } else { n.async = false; n.src = src; }
+    D.head.appendChild(n);
+  });
+}
+function loadHyrox(){
+  if(!HYROX_LIVE) return Promise.reject(new Error("Hyrox chưa phát hành"));   // cờ tắt: không bao giờ chèn file hyrox/
+  if(G.FKHyrox && G.FKHyrox.ready) return Promise.resolve(G.FKHyrox);
+  if(hxP) return hxP;
+  hxP = Promise.all([api._inject("hyrox/hyrox.css")].concat(HX_FILES.map(f=> api._inject(f))))   // async=false → chạy đúng thứ tự chèn
+    .then(()=>{ if(!(G.FKHyrox && G.FKHyrox.ready)) throw new Error("Hyrox chưa sẵn sàng"); return G.FKHyrox; })
+    .catch(e=>{ hxP = null; throw e; });
+  return hxP;
+}
+/* Giáo án đang dùng phải thuộc bộ môn đang chọn (giáo án Hyrox có plan.sport = "hyrox"). Ở Fitness mà giáo án đang dùng là của Hyrox
+   (đổi bộ môn khi mất mạng, đồng bộ từ máy khác…) → trả lại giáo án Fitness đã nhớ. Không đụng gì khi mọi thứ đã khớp. */
+function fixPlan(){
+  try{
+    if(typeof state === "undefined" || !state || !state.plans) return;
+    const cur = state.plans[state.activePlanId];
+    if(!cur || cur.sport !== "hyrox") return;
+    const hx = state.hyrox || {}, ids = Object.keys(state.plans).filter(id=> state.plans[id] && state.plans[id].sport !== "hyrox");
+    const back = hx.gymPlanId && state.plans[hx.gymPlanId] && state.plans[hx.gymPlanId].sport !== "hyrox" ? hx.gymPlanId : ids[0];
+    if(back){ state.activePlanId = back; } else { state.activePlanId = null; if(typeof ensurePlans === "function") ensurePlans(); }
+    if(typeof saveState === "function") saveState();
+  }catch(e){}
+}
+function repaint(){ try{ if(typeof state !== "undefined" && state && state.onboarded && D.querySelector(".screen.active") && typeof renderAll === "function") renderAll(); }catch(e){} }
+function apply(){
+  const id = current(), root = D.documentElement, t0 = Date.now();
+  const done = ()=>{ api.lastSwitchMs = Date.now() - t0; };
+  if(id === "hyrox"){
+    root.setAttribute("data-sport", "hyrox");
+    if(!(G.FKHyrox && G.FKHyrox.ready) && !D.getElementById("fk-hx-wait")){ const st = D.createElement("style"); st.id = "fk-hx-wait"; st.textContent = 'html[data-sport="hyrox"]:not([data-hx-on]) #home-content{visibility:hidden}'; D.head.appendChild(st); }   // không nháy trang chủ Fitness lúc đang nạp Hyrox
+    return loadHyrox().then(H=>{ if(current() === "hyrox") H.activate(); done(); return true; }, e=>{
+      root.removeAttribute("data-sport"); store.set(KEY_SEL, "fitness"); fixPlan(); repaint(); done();
+      try{ if(typeof toast === "function") toast("Chưa tải được bộ môn Hyrox — kiểm tra mạng rồi thử lại.", "error"); }catch(_){}
+      return false;
+    });
+  }
+  const was = root.getAttribute("data-sport") === "hyrox";
+  root.removeAttribute("data-sport");
+  if(G.FKHyrox && G.FKHyrox.deactivate) G.FKHyrox.deactivate(); else fixPlan();
+  if(was) repaint();
+  done();
+  return Promise.resolve(true);
+}
+function set(id){ const s = SPORTS.find(x=> x.id === id); if(!s || !s.ready) return Promise.resolve(false); store.set(KEY_SEL, id); return apply(); }
 function close(){
   if(!el) return; const x = el; el = null; store.sset(KEY_SEEN, "1");
   x.classList.add("out");
@@ -200,6 +262,13 @@ function auto(){
   const tick = ()=>{ if(store.sget(KEY_SEEN) || el) return; if(ready()) open(); else if(++tries < 600) setTimeout(tick, 500); };   // chờ tối đa ~5 phút (đang đăng nhập / onboarding)
   setTimeout(tick, 700);
 }
-G.FKSport = { open, close, current: ()=> store.get(KEY_SEL) || "fitness", SPORTS };
+const current = ()=>{ const v = store.get(KEY_SEL) || "fitness"; const s = SPORTS.find(x=> x.id === v); return s && s.ready ? v : "fitness"; };
+const api = G.FKSport = { HYROX_LIVE, open, close, current, set, apply, loadHyrox, fixPlan, _inject: inject, _reset(){ hxP = null; }, lastSwitchMs: 0, SPORTS };   // _inject / _reset: điểm thay thế cho bộ test
+if(!HYROX_LIVE){   // Hyrox chưa phát hành: máy từng chọn Hyrox (bản xem thử) → về Fitness; dòng "Bộ môn" ở Hồ sơ ghi đúng trạng thái
+  if(store.get(KEY_SEL) === "hyrox") store.set(KEY_SEL, "fitness");
+  const soonNote = ()=>{ try{ const r = D.querySelector('.link-row[onclick*="FKSport.open"] .sub'); if(r) r.textContent = "Fitness — Hyrox, Running, Cycling sắp ra mắt"; }catch(e){} };
+  soonNote(); if(D.readyState === "loading") D.addEventListener("DOMContentLoaded", soonNote);
+}
+if(current() === "hyrox") apply(); else fixPlan();   // khởi động: Hyrox → nạp lười ngay; Fitness → không tải gì thêm
 if(D.readyState === "complete") auto(); else G.addEventListener("load", auto);
 })(typeof window !== "undefined" ? window : globalThis);

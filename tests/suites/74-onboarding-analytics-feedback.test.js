@@ -431,7 +431,7 @@ module.exports = {
       m[1].split(";").map(s=> s.trim()).filter(Boolean).forEach(d=>{ const [k, ...v] = d.split(/\s+/); assert.ok(/^[a-z-]+$/.test(k), "chỉ thị lạ: " + k); assert.ok(!(k in dirs), "lặp chỉ thị " + k); dirs[k] = v; });
       for(const k of ["default-src","script-src","connect-src","object-src","base-uri","frame-src","img-src"]) assert.ok(dirs[k], "thiếu " + k);
       assert.deepEqual(dirs["object-src"], ["'none'"]); assert.deepEqual(dirs["base-uri"], ["'self'"]);
-      assert.ok(!m[1].includes("unsafe-eval"));
+      assert.ok(!m[1].includes("'unsafe-eval'"));   // 23/11: 'wasm-unsafe-eval' được phép (WebAssembly cho glb Hyrox), eval JS vẫn cấm
       const all = Object.values(dirs).flat();
       expectNone(all.filter(v=> v === "*" || /^http:/.test(v)), "nguồn quá rộng / không HTTPS");
       expectNone(all.filter(v=> !/^('[\w-]+'|https:|data:|blob:|https:\/\/[\w*.-]+(\/[\w./-]*)?|wss:\/\/[\w*.-]+)$/.test(v)), "nguồn sai cú pháp");

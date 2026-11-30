@@ -200,6 +200,7 @@ function profileText(){
   if(it) lines.push(intakeText(it));
   try{ const h = st.health || {}; const inj = (it && it.inj) || []; if(inj.length) lines.push("VÙNG CẦN TRÁNH QUÁ TẢI: " + inj.join(", ")); if(h.under18) lines.push("LƯU Ý: người dùng dưới 18 tuổi."); }catch(e){}
   try{ const t = trainingLogText(); if(t) lines.push(t); }catch(e){}
+  try{ const hx = G.FKHyrox && G.FKHyrox.active && G.FKHyrox.active() && G.FKHyrox.aiContext ? G.FKHyrox.aiContext() : ""; if(hx) lines.push(hx); }catch(e){}   // 23/11: đang ở bộ môn Hyrox → thêm ngữ cảnh (hạng thi, ngày đua, PB trạm)
   return lines.join("\n");
 }
 

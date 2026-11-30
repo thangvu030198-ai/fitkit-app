@@ -40,7 +40,7 @@ cp ui-kit.js exdb-vi-1.js exdb-vi-2.js exdb-vi-3.js exdb-vi.js nutrition-pro.js 
    cloud-events.js events-media.js events.js shop-data.js shop.js \
    kb-data-1.js kb-data-2.js kb-data-3.js kb-data-4.js kb-data-5.js kb-data-6.js kb.js \
    cloud-admin.js admin.js \
-   feedback.js pulse.js admin-analytics.js plan-tools.js food-scan.js session-plus.js session-focus.js sport-picker.js session-live.js session-review.js recovery.js coach-tips.js gyms.js guide-links.js stretch.js ex-guide-data.js ex-guide.js inbody-scan.js ai-coach.js admin-ai.js \
+   feedback.js pulse.js admin-analytics.js plan-tools.js food-scan.js cardio-machine.js session-plus.js session-focus.js sport-picker.js session-live.js session-review.js recovery.js coach-tips.js gyms.js guide-links.js stretch.js ex-guide-data.js ex-guide.js inbody-scan.js ai-coach.js admin-ai.js \
    press-feel.js \
    morph-icons.js \
    health-safety.js \
@@ -62,6 +62,13 @@ curl -fsSL https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/
 
 # Ảnh: nền, icon app, favicon, lối tắt PWA, ảnh chia sẻ, logo thương hiệu TapEasy (assets/brand/ — không chép source/)
 mkdir -p www/assets/brand
+mkdir -p www/hyrox && cp hyrox/*.js hyrox/*.css www/hyrox/ 2>/dev/null || true   # 23/11: bộ môn Hyrox — nạp lười lúc chạy (không có trong index.html)
+# 23/11 (H3): màn mô phỏng race 3D — three.js tự host (hyrox/vendor) + engine chạy vô tận & glb/webp (hyrox/run3d) nạp lười bằng import().
+#   Phải nằm trong www/ để bản native chạy được (thư mục media/ không vào bản build). Không precache trong sw.js (cache runtime HX3D_CACHE).
+if [ -d hyrox/vendor ] && [ -d hyrox/run3d ]; then
+  cp -R hyrox/vendor www/hyrox/ && cp -R hyrox/run3d www/hyrox/
+  [ -f www/hyrox/vendor/three/three.module.min.js ] && [ -f www/hyrox/run3d/hyrox-run3d.js ] && [ -f www/hyrox/run3d/athlete_m.glb ] || { echo "❌ Thiếu file 3D Hyrox trong www/hyrox (vendor/three, run3d)"; exit 1; }
+else echo "⚠️ Chưa có hyrox/vendor hoặc hyrox/run3d — màn mô phỏng race Hyrox sẽ chạy không có khung 3D"; fi
 mkdir -p www/assets/sports && cp assets/sports/*.png www/assets/sports/   # 21/11: logo bộ môn (màn chọn bộ môn)
 mkdir -p www/assets/ex-thumbs && cp assets/ex-thumbs/*.svg www/assets/ex-thumbs/   # 22/11: ô minh hoạ trung tính khi bài chưa có ảnh đúng (exdb.js · fkThumb)
 cp assets/bg-storm.jpg www/assets/
@@ -268,11 +275,13 @@ const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1].replace
 const old = (sw.match(/const ASSETS = \[([\s\S]*?)\];/) || [, ""])[1];
 const oldAssets = [...old.matchAll(/"\.\/([^"]+)"/g)].map(m => m[1]).filter(h => /^assets\//.test(h));
 const extra = ["manifest.json", "theme-packs.js", "theme-accent.js", "ui-signature.js", "vendor/morphicons.min.js"];      // + icon biến hình (nạp lười, nếu đã vendor) · tài nguyên phụ luôn có
+const hxList = []; try{ for(const f of fs.readdirSync(path.join(W, "hyrox")).sort()) if(/\.(js|css)$/.test(f)) hxList.push("hyrox/" + f); }catch(e){}   // 23/11 (H3): bộ môn Hyrox — KHÔNG vào ASSETS (người chỉ tập Fitness không tải), sinh HX_ASSETS (tải sẵn khi máy dùng Hyrox) + vẫn tính vào băm phiên bản
 for(const f of fs.readdirSync(W)) if(/^i18n[\w.-]*\.js$/.test(f) && !extra.includes(f)) extra.push(f);                 // R3-store: từ điển dịch nạp theo tên lúc chạy → precache để đổi ngôn ngữ khi offline
 const all = [...new Set(["index.html", ...refs, ...extra, ...oldAssets])].filter(f => fs.existsSync(path.join(W, f)));
-const ver = hash(all.map(f => f + ":" + crypto.createHash("sha1").update(fs.readFileSync(path.join(W, f))).digest("hex")).join("|"));
+const ver = hash(all.concat(hxList).map(f => f + ":" + crypto.createHash("sha1").update(fs.readFileSync(path.join(W, f))).digest("hex")).join("|"));
 sw = sw.replace(/const ASSETS = \[[\s\S]*?\];/, "const ASSETS = [  // SINH TỰ ĐỘNG bởi scripts/prepare-www.sh từ www/index.html\n  " +
   all.map(f => JSON.stringify("./" + f)).join(", ") + ",\n];")
+  .replace(/const HX_ASSETS = \[[\s\S]*?\];/, () => "const HX_ASSETS = [  // SINH TỰ ĐỘNG từ www/hyrox (H3)\n  " + hxList.map(f => JSON.stringify("./" + f)).join(", ") + ",\n];")
   .replace(/const CACHE = "(fitkit-v\d+)[^"]*";/, (m, v) => `const CACHE = "${v}-${ver}";`);
 wr("sw.js", sw);
 try{ new Function(sw); }catch(e){ console.log("❌ www/sw.js sau khi sinh không hợp lệ: " + e.message); process.exit(1); }

@@ -691,7 +691,7 @@ function cfToday(body, c){
         <div class="list-item ${e.done?'done':''}">
           ${(e.img||(e.stock&&e.stock.thumb)) ? `<img class="thumb" src="${attrUrl(e.img||e.stock.thumb)}" alt="" style="object-fit:cover;background:#fff;" data-exi="${i}" onerror="this.style.visibility='hidden'">` : `<div class="thumb ex-num" data-exi="${i}">${i+1}</div>`}
           <div class="info" data-exi="${i}" style="cursor:pointer;"><div class="name">${escapeHtml(e.name)}</div>
-            <div class="meta">${escapeHtml(String(e.sets ?? "-"))} hiệp × ${escapeHtml(String(e.reps||"-"))} · nghỉ ${escapeHtml(String(e.restSec ?? 0))}s${e.videoUrl||e.stock?' · <span style="color:var(--mint-2);">▶ có video</span>':""}</div></div>
+            <div class="meta">${escapeHtml(String(e.sets ?? "-"))} hiệp ${fkSessCmTxt(e) ? "· " + escapeHtml(fkSessCmTxt(e)) : "× " + escapeHtml(String(e.reps||"-"))} · nghỉ ${escapeHtml(String(e.restSec ?? 0))}s${e.videoUrl||e.stock?' · <span style="color:var(--mint-2);">▶ có video</span>':""}</div></div>
           ${canTick ? `<div class="check ${e.done?'checked':''}" data-tick="${i}" role="checkbox" aria-checked="${!!e.done}" aria-label="Đánh dấu xong bài ${i+1}" tabindex="0"><span class="material-symbols-rounded">check</span></div>` : ""}
         </div>`).join("") : `<p class="empty-hint">Buổi này chưa có bài tập.${isPTView()?" Bấm Sửa buổi để thêm.":""}</p>`}
     </div>
@@ -817,6 +817,10 @@ function openSessionActions(s){
   }, "Xoá", "delete"));
 }
 
+/* 26/11 (G2): bài máy chạy bộ trong buổi PT giao — mục tiêu độ dốc % · km/h · phút (cardio-machine.js); không có module → như cũ */
+function fkSessIsCm(e){ try{ return !!(window.FKCardio && FKCardio.sessKind && FKCardio.sessKind(e)); }catch(_){ return false; } }
+function fkSessCmTxt(e){ try{ return fkSessIsCm(e) ? FKCardio.sessTargetTxt(e) : ""; }catch(_){ return ""; } }
+
 /* ---- Trình soạn buổi tập (PT) ---- */
 function openSessionEditor(s, draftIn){
   const draft = draftIn || (s
@@ -827,8 +831,10 @@ function openSessionEditor(s, draftIn){
     draft.mode = $("#se-mode").value; draft.title = $("#se-title").value; draft.ptNote = $("#se-note").value;
     const rp = $("#se-repeat"); if(rp) draft.repeat = Math.max(1, Math.min(12, Number(rp.value)||1));
     $$("[data-exf-i]").forEach(inp=>{ const [i,f] = inp.dataset.exfI.split(":"); const v = inp.value;
+      if(f.slice(0, 3) === "cm."){ const o = draft.exercises[i]._cmIn = draft.exercises[i]._cmIn || {}; o[f.slice(3)] = v; return; }   // 26/11 (G2): 3 ô mục tiêu của bài máy chạy bộ
       draft.exercises[i][f] = (f==="sets"||f==="restSec") ? (Number(v)||0) : v;
       if(f==="videoUrl" && draft.exercises[i].stock && draft.exercises[i].stock.url!==v) delete draft.exercises[i].stock; });
+    draft.exercises.forEach(e=>{ if(e && e._cmIn){ try{ if(window.FKCardio) FKCardio.sessApply(e, e._cmIn); }catch(_){} delete e._cmIn; } });
   };
   openSheet(`
     <div class="sheet-header"><h3>${draft.id?"Sửa buổi tập":"Buổi tập mới"}</h3><button class="icon-btn" onclick="closeSheet()"><span class="material-symbols-rounded">close</span></button></div>
@@ -856,9 +862,10 @@ function openSessionEditor(s, draftIn){
           </div>
           <div class="field-row" style="margin-top:6px;">
             <div class="field"><label>Hiệp</label><input type="number" data-exf-i="${i}:sets" value="${escapeHtml(String(e.sets||3))}"></div>
-            <div class="field"><label>Lần</label><input data-exf-i="${i}:reps" value="${escapeHtml(String(e.reps||"10"))}"></div>
-            <div class="field"><label>Nghỉ (s)</label><input type="number" data-exf-i="${i}:restSec" value="${escapeHtml(String(e.restSec||60))}"></div>
+            ${fkSessIsCm(e) ? "" : `<div class="field"><label>Lần</label><input data-exf-i="${i}:reps" value="${escapeHtml(String(e.reps||"10"))}"></div>`}
+            <div class="field"><label>Nghỉ (s)</label><input type="number" data-exf-i="${i}:restSec" value="${escapeHtml(String(e.restSec ?? 60))}"></div>
           </div>
+          ${fkSessIsCm(e) ? FKCardio.sessFieldsHTML(e, k=> `data-exf-i="${i}:cm.${k}"`) + `<small class="small-note" style="display:block;margin-top:4px;">Mục tiêu mỗi hiệp — học viên vẫn sửa được từng hiệp khi tập.</small>` : ""}
           <div class="ex-video-row">
             ${e.stock ? `<img src="${attrUrl(e.stock.thumb||"")}" alt="" onerror="this.style.display='none'">` : ""}
             <div class="field" style="flex:1;margin:0;"><input data-exf-i="${i}:videoUrl" value="${escapeHtml(e.videoUrl||"")}" placeholder="Link video (YouTube, Drive...) hoặc bấm Tìm"></div>

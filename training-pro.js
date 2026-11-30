@@ -427,7 +427,7 @@ function ctxFor(item){
   const meta = getExerciseMeta(item), key = exKey(item);
   state.setLog = state.setLog || {};
   let last = state.setLog[key], cross = null;
-  const timed = isTimedReps(item.reps);
+  const timed = isTimedReps(item.reps) || !!(window.FKCardio && FKCardio.is && FKCardio.is(item, meta));   // 26/11: bài máy chạy bộ luôn là bài tính giờ
   /* 22/11 (exercise-side.js): "lần trước" CÙNG kiểu tập (hai bên / từng bên); chưa có → điền theo lần khác kiểu, không tự tăng tạ */
   try{
     if(!timed && typeof fkSideClass === "function" && typeof fkLastForMode === "function"){
@@ -733,6 +733,8 @@ function renderGroupStep(s, gi){
   if(!s._awake){ s._awake = true; keepAwake(true); }
   onSheetCloseHook = ()=>{ const ss = curSession(); if(ss && !ss.finished){ stopSetRest(); keepAwake(false); ss._awake = false; ss.paused = true; toast("Đã tạm dừng buổi tập — bấm Bắt đầu để tiếp tục", "pause"); } };
   const ctxs = items.map(ctxFor);
+  /* 26/11 (G2): bài máy chạy bộ nằm trong nhóm → hàng hiệp của RIÊNG bài đó là 3 ô Dốc % · Km/h · Phút (cardio-machine.js); bài tạ cùng nhóm không đổi */
+  const cmks = items.map((it, k)=>{ try{ return window.FKCardio && FKCardio.kind ? FKCardio.kind(it, ctxs[k].meta) : ""; }catch(e){ return ""; } });
   const rowsArr = items.map((it, k)=> ensureRows(s, it, ctxs[k]));
   items.forEach((it, k)=> firstView(s, it, ctxs[k], rowsArr[k]));
   const letter = String.fromCharCode(65 + gi);
@@ -756,30 +758,32 @@ function renderGroupStep(s, gi){
       const c = ctxs[k], rows = rowsArr[k];
       const am = c.timed ? [] : amrapRows(it, rows.length);
       const hint = num(tp.hint[it.uid]);
-      const lastTxt = c.last && c.last.sets && c.last.sets.length ? `Lần trước: ${c.last.sets.map(x=> c.timed ? "✓" : `${x.kg||0}×${x.reps}`).join(" · ")}` : "";
+      const cmk = cmks[k], cmLast = cmk ? FKCardio.lastTxt(c.last) : "";
+      const lastTxt = cmLast || (c.last && c.last.sets && c.last.sets.length ? `Lần trước: ${c.last.sets.map(x=> c.timed ? "✓" : `${x.kg||0}×${x.reps}`).join(" · ")}` : "");
       const thumb = (it.stock && it.stock.thumb) || c.meta.img || "";
       return `
-      <section class="tp-ss-ex" data-k="${k}">
+      <section class="tp-ss-ex${cmk ? " tp-ss-cm" : ""}" data-k="${k}">
         <div class="tp-ss-exh">
           ${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="tp-ss-ph"></span>`}
-          <div class="tp-ss-nm"><b><i>${letter}${k+1}</i>${esc(c.meta.name)}</b><small>${esc(it.sets)} hiệp × ${esc(String(it.reps))}${it._tpOrigSets ? ` (tuần giảm tải, gốc ${esc(it._tpOrigSets)})` : ""}${lastTxt ? " · " + esc(lastTxt) : ""}</small></div>
+          <div class="tp-ss-nm"><b><i>${letter}${k+1}</i>${esc(c.meta.name)}</b><small>${esc(it.sets)} hiệp ${cmk && FKCardio.planMetaTxt(it, c.meta) ? "· " + esc(FKCardio.planMetaTxt(it, c.meta)) : "× " + esc(String(it.reps))}${it._tpOrigSets ? ` (tuần giảm tải, gốc ${esc(it._tpOrigSets)})` : ""}${lastTxt ? " · " + esc(lastTxt) : ""}</small></div>
           ${!c.timed ? `<button type="button" class="icon-btn tp-ss-hist" data-hist="${k}" aria-label="Lịch sử ${esc(c.meta.name)}"><span class="material-symbols-rounded">show_chart</span></button>` : ""}
         </div>
         ${!tp.deload && c.prog.msg && !(tp.ret && tp.ret[it.uid]) ? `<div class="set-up ${c.prog.delta<0?'down':''}"><span class="material-symbols-rounded">${c.prog.delta<0?'trending_down':'trending_up'}</span><span>${c.prog.msg}</span></div>` : ""}
         ${prefillNotesHTML(s, it, c)}
         ${amrapNoteHTML(it, am, rows.length)}
         <div class="set-table">
-          <div class="set-head"><span>Hiệp</span>${c.timed ? `<span style="flex:2">Mục tiêu</span>` : `<span>Kg</span><span>Lần</span>${smp ? "" : `<span class="rpe-h" title="Độ nặng cảm nhận (RPE 1–10)">RPE</span>`}`}<span></span></div>
+          <div class="set-head"><span>Hiệp</span>${cmk ? FKCardio.headHTML(it) : c.timed ? `<span style="flex:2">Mục tiêu</span>` : `<span>Kg</span><span>Lần</span>${smp ? "" : `<span class="rpe-h" title="Độ nặng cảm nhận (RPE 1–10)">RPE</span>`}`}<span></span></div>
           ${rows.map((r, i)=>`
-          <div class="set-row ${r.done?'done':''} ${am.includes(i)?'tp-amrap':''} ${cur && cur.k===k && cur.r===i ? 'tp-cur' : ''}" data-tp-row="${k}:${i}">
+          <div class="set-row ${r.done?'done':''} ${am.includes(i)?'tp-amrap':''} ${cur && cur.k===k && cur.r===i ? 'tp-cur' : ''}${cmk ? " cm" : ""}" data-tp-row="${k}:${i}">
             <b>${i+1}${am.includes(i)?"+":""}</b>
-            ${c.timed ? `<span style="flex:2" class="small-note">${esc(String(it.reps))}</span>`
+            ${cmk ? FKCardio.setRowHTML(it, r, i, c.last, k) : c.timed ? `<span style="flex:2" class="small-note">${esc(String(it.reps))}</span>`
               : `<input type="number" inputmode="decimal" min="0" max="500" step="0.5" value="${esc(r.kg)}" data-tp-kg="${k}:${i}" placeholder="kg" aria-label="Kg hiệp ${i+1}">
                  <input type="number" inputmode="numeric" min="0" max="200" value="${esc(r.reps)}" data-tp-reps="${k}:${i}" placeholder="${am.includes(i) ? (hint ? "≥"+hint : "tối đa") : "lần"}" aria-label="Số lần hiệp ${i+1}">
                  ${smp ? "" : `<select class="rpe" data-tp-rpe="${k}:${i}" aria-label="Độ nặng cảm nhận (RPE) hiệp ${i+1}"><option value="">–</option>${[6,7,7.5,8,8.5,9,9.5,10].map(v=>`<option ${String(r.rpe)===String(v)?'selected':''}>${v}</option>`).join("")}</select>`}`}
             <button type="button" class="set-check" data-tp-done="${k}:${i}" aria-label="Xong hiệp ${i+1} ${esc(c.meta.name)}"><span class="material-symbols-rounded">check</span></button>
           </div>`).join("")}
         </div>
+        ${cmk ? FKCardio.noteHTML(it, rows, k) : ""}
         ${am.length ? `<div class="tp-am-est" data-tp-est="${k}" aria-live="polite"></div>` : ""}
         <details class="set-guide tp-ss-media" data-media="${k}"><summary>Video & kỹ thuật</summary><div class="tp-ss-vid" id="tp-ss-vid-${k}"></div><p>${esc(c.meta.guide||"")}</p></details>
       </section>`; }).join("")}
@@ -809,6 +813,7 @@ function renderGroupStep(s, gi){
     inp.addEventListener("input", h); inp.addEventListener("change", ()=>{ h(); if(inp.value !== "") inp.value = Math.round(clamp(inp.value,0,200)); });
   });
   sheet.querySelectorAll("[data-tp-rpe]").forEach(sel=> sel.addEventListener("change", ()=>{ const [k,i] = at("data-tp-rpe", sel); rowsArr[k][i].rpe = sel.value; }));
+  items.forEach((it, k)=>{ if(cmks[k]){ try{ FKCardio.bindSetRows(it, rowsArr[k], k); }catch(e){} } });   // 26/11 (G2): ô độ dốc / tốc độ / thời gian
   sheet.querySelectorAll("[data-tp-done]").forEach(b=> b.addEventListener("click", ()=>{
     const [k,i] = at("data-tp-done", b); const r = rowsArr[k][i]; const it = items[k];
     if(!r.done && !ctxs[k].timed && amrapRows(it, rowsArr[k].length).includes(i)){
@@ -854,7 +859,12 @@ function renderGroupStep(s, gi){
       if(!doneRows.length) return;
       let keep = doneRows.map(r=>({ kg: num(r.kg), reps: c.timed ? 0 : num(r.reps), rpe: r.rpe ? Number(r.rpe) : undefined, type: r.type || undefined }));
       if(!c.timed){ keep = fillBlankKg(c.key, keep); doneRows.forEach((r, j)=>{ if(!(num(r.kg) > 0) && keep[j].kg > 0) r.kg = keep[j].kg; }); }
+      if(cmks[k]) keep.forEach((o, j)=>{ Object.assign(o, FKCardio.rowRecord(doneRows[j])); });   // 26/11 (G2): thêm incline / speed / min (kg = 0, reps = 0 → không vào khối lượng / 1RM)
       if(s.isToday){ tp.ctxItem = it; try{ recordExerciseResult(c.key, c.meta.name, it.reps, keep, c.timed); } finally { tp.ctxItem = null; } }
+      if(cmks[k] && s.isToday){ try{
+        const cprs = FKCardio.record(c.key, c.meta.name, keep, s.date, s.sid, cmks[k]);
+        if(cprs.length){ tp.prs = (Array.isArray(tp.prs) ? tp.prs : []).concat(cprs); toast(`🏆 ${c.meta.name}: ${cprs[0].text}`, "military_tech"); }
+      }catch(e){ try{ console.warn("[cardio]", e); }catch(_){} } }
       s.completed.push(it.uid);
     });
     stopSetRest(); save();
@@ -905,12 +915,15 @@ function buildSummary(s){
     vol += v;
     if(!s.completed.includes(it.uid)) return;
     sets += done.length;
-    const meta = getExerciseMeta(it), timed = isTimedReps(it.reps);
+    const meta = getExerciseMeta(it), cmk = window.FKCardio && FKCardio.kind ? FKCardio.kind(it, meta) : "", timed = isTimedReps(it.reps) || !!cmk;
     if(!timed) done.forEach(r=> reps += Math.max(0, Math.round(num(r.reps))));
     let best = null;
     if(!timed) done.forEach(r=>{ const e = e1rm(r.kg, r.reps); if(!best || e > best.e || (e === best.e && num(r.reps) > best.reps)) best = { kg:num(r.kg), reps:num(r.reps), e }; });
-    exercises.push({ key: exKey(it), name: meta.name, muscle: meta.muscle, sets: done.length, hard: hardSets(done), timed, vol: Math.round(v),
-                     best: best ? { kg: best.kg, reps: best.reps } : null });
+    const exo = { key: exKey(it), name: meta.name, muscle: meta.muscle, sets: done.length, hard: hardSets(done), timed, vol: Math.round(v),
+                     best: best ? { kg: best.kg, reps: best.reps } : null };
+    /* 26/11: bài máy chạy bộ — tổng kết / nhật ký hiện độ dốc · tốc độ · phút + quãng đường ước tính thay cho "0 kg" (không cộng vào khối lượng) */
+    if(cmk){ try{ const cs = done.map(r=> FKCardio.rowRecord(r)).filter(FKCardio.hasData); if(cs.length){ const t = FKCardio.sumOf(cs); exo.cm = { kind: cmk, sets: cs, min: t.min, km: t.km }; exo.vol = 0; } }catch(e){} }
+    exercises.push(exo);
   });
   // bài tính giờ (plank, cardio) vẫn được tính là đã xong dù không có hàng nào "done" nếu người dùng bấm Xong → đã đánh dấu tất cả
   const prs = (s.prs||[]).map(p=> ({ name: p.name, text: `~${p.e1rm} kg 1RM ước tính` })).concat(tp.prs || []);
@@ -969,8 +982,8 @@ function finishDetailHTML(sum){
       <div class="tp-fin-mg"><span>${esc(m[0])}</span><i><b style="width:${Math.max(8, Math.round(m[1]/maxM*100))}%"></b></i><em>${esc(kgTxt(m[1]))} hiệp</em></div>`).join("")}</div>` : ""}
     ${exs.length ? `<div class="tp-fin-sec"><h4>Bài theo khối lượng</h4>${exs.map(x=> `
       <div class="tp-fin-ex"><div><b>${esc(shortName(x.name))}</b>${prNames.has(shortName(x.name)) ? ` <span class="tp-pr-tag">PR</span>` : ""}
-        <small>${esc(x.sets)} hiệp${x.best && x.best.kg ? ` · tốt nhất ${esc(kgTxt(x.best.kg))} kg × ${esc(x.best.reps)}` : x.best && x.best.reps ? ` · tốt nhất ${esc(x.best.reps)} lần` : ""}</small></div>
-        <span class="tp-fin-vol">${x.vol ? esc(viNum(x.vol)) + " kg" : "—"}</span></div>`).join("")}</div>` : ""}
+        <small>${x.cm && window.FKCardio ? esc(FKCardio.setsTxt(x.cm.sets)) : `${esc(x.sets)} hiệp${x.best && x.best.kg ? ` · tốt nhất ${esc(kgTxt(x.best.kg))} kg × ${esc(x.best.reps)}` : x.best && x.best.reps ? ` · tốt nhất ${esc(x.best.reps)} lần` : ""}`}</small></div>
+        <span class="tp-fin-vol">${x.cm && x.cm.km ? "≈ " + esc(kgTxt(x.cm.km)) + " km" : x.cm && x.cm.min ? esc(kgTxt(x.cm.min)) + " phút" : x.vol ? esc(viNum(x.vol)) + " kg" : "—"}</span></div>`).join("")}</div>` : ""}
   </div>`;
 }
 function finishDecorate(sum, entry){
@@ -1020,6 +1033,9 @@ function fit(ctx, text, maxW){
 function spaced(ctx, text, x, y, sp){ let cx = x; for(const ch of String(text)){ ctx.fillText(ch, cx, y); cx += ctx.measureText(ch).width + sp; } return cx; }
 function shortName(n){ const s = String(n||"").replace(/\s*\([^)]*\)\s*$/, "").trim(); return s || String(n||""); }
 const WD = ["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
+/* 23/11 (Hyrox): buổi của bộ môn Hyrox khi chia sẻ luôn có nhãn "Hyrox" (thẻ ảnh + câu chữ). Buổi Gym: giữ nguyên tên giáo án. */
+function fkShareIsHyrox(sum){ try{ return !!sum && (sum.sport === "hyrox" || !!(sum.planId && state.plans && state.plans[sum.planId] && state.plans[sum.planId].sport === "hyrox")); }catch(e){ return false; } }
+function fkShareSportLabel(sum){ const p = String((sum && sum.planName) || ""); return fkShareIsHyrox(sum) && !/hyrox/i.test(p) ? (p ? "Hyrox · " + p : "Hyrox") : p; }
 function drawShareCard(canvas, sum){
   canvas.width = CARD_W; canvas.height = CARD_H;
   const c = canvas.getContext("2d"); if(!c) return false;
@@ -1049,9 +1065,21 @@ function drawShareCard(canvas, sum){
   while(fs > 60 && c.measureText(title).width > CARD_W - 144){ fs -= 4; c.font = `800 ${fs}px ${FONT}`; }
   c.fillStyle = "#FFFFFF"; c.fillText(fit(c, title, CARD_W - 144), 72, 374);
   c.fillStyle = "rgba(255,255,255,.62)"; c.font = `500 34px ${FONT}`;
-  c.fillText(fit(c, sum.planName || "", CARD_W - 144), 72, 428);
+  c.fillText(fit(c, fkShareSportLabel(sum), CARD_W - 144), 72, 428);
   // ô chỉ số 2×2
-  const tiles = [
+  const hxr = sum.kind === "hyrox-race" && sum.hx;   // 23/11 (H3): mô phỏng race Hyrox — ô số liệu của race thay cho khối lượng / số hiệp
+  const hxw = sum.kind === "hyrox-workout" && sum.hx;   // 24/11 (T2): buổi tập Hyrox 3D — chạy / trạm / số khối
+  const tiles = hxr ? [
+    ["CHẠY 8 KM", fmtClock(num(hxr.run)*1000), ""],
+    ["THỜI GIAN", fmtClock(num(sum.dur)*1000), ""],
+    ["CHẶNG", `${sum.completed}/${sum.total}`, ""],
+    ["8 TRẠM", fmtClock(num(hxr.station)*1000), ""],
+  ] : hxw ? [
+    [hxw.km ? `CHẠY ${String(hxw.km).replace(".", ",")} KM` : "CHẠY", hxw.run ? fmtClock(num(hxw.run)*1000) : "—", ""],
+    ["THỜI GIAN", fmtClock(num(sum.dur)*1000), ""],
+    [hxw.rounds ? "VÒNG AMRAP" : "KHỐI", hxw.rounds ? String(hxw.rounds) : `${sum.completed}/${sum.total}`, ""],
+    ["TRẠM & BÀI", hxw.station ? fmtClock(num(hxw.station)*1000) : "—", ""],
+  ] : [
     ["TỔNG KHỐI LƯỢNG", sum.volume ? viNum(sum.volume) : "—", sum.volume ? "kg" : ""],
     ["THỜI GIAN", fmtClock(num(sum.dur)*1000), ""],
     ["BÀI TẬP", `${sum.completed}/${sum.total}`, ""],
@@ -1297,7 +1325,7 @@ function loadUserPhoto(file){
   });
 }
 function shareText(sum){
-  return `Vừa hoàn thành buổi ${sum.title || "tập"}${sum.week ? ` (tuần ${sum.week}/${sum.weeks})` : ""}: ${sum.completed}/${sum.total} bài · ${sum.sets} hiệp · ${sum.volume ? viNum(sum.volume) + " kg" : ""} · ${fmtClock(num(sum.dur)*1000)}. Tập cùng TapEasy!`;
+  return `${fkShareIsHyrox(sum) ? "[Hyrox] " : ""}Vừa hoàn thành buổi ${sum.title || "tập"}${sum.week ? ` (tuần ${sum.week}/${sum.weeks})` : ""}: ${sum.completed}/${sum.total} bài · ${sum.sets} hiệp · ${sum.volume ? viNum(sum.volume) + " kg" : ""} · ${fmtClock(num(sum.dur)*1000)}. Tập cùng TapEasy!`;
 }
 function canvasBlob(canvas){ return new Promise(res=>{ try{ canvas.toBlob(b=> res(b), "image/png"); }catch(e){ res(null); } }); }
 async function openShareCard(sum, onBack){
@@ -1513,7 +1541,7 @@ function openMonthRecap(ym, onBack){
 }
 /* ---- Nhật ký buổi tập ---- */
 function openLogSheet(){
-  const L = store().log.slice().reverse().slice(0, 40);
+  const L = store().log.filter(e=> typeof fkLogInSport !== "function" || fkLogInSport(e)).reverse().slice(0, 40);   // 23/11: lọc theo bộ môn đang chọn
   openSheet(`
     <div class="sheet-header"><h3>Nhật ký buổi tập</h3><button class="icon-btn" onclick="closeSheet()" aria-label="Đóng"><span class="material-symbols-rounded">close</span></button></div>
     ${L.length ? `<button class="btn btn-outline btn-block btn-sm tp-mr-open" id="tp-mr-open"><span class="material-symbols-rounded">calendar_month</span>Tổng kết tháng</button>` : ""}
@@ -2071,7 +2099,7 @@ Object.assign(TP, {
   lighterKg, ensureRows, ctxFor, isTopBack, fillDown, fillBlankKg, sameThreeTimes, cycleGap, shiftCycle, lastTrainDate, requiredDays, hasHistory, prefillNotesHTML,
   amrapRule, groupLabel, simpleMode,
   // giao diện
-  openCycleSheet, openSupersetEditor, openLogSheet, openShareCard, reopenFinish, insertVolumeCard, decorateWorkout, store,
+  openCycleSheet, openSupersetEditor, openLogSheet, openShareCard, shareSportLabel: fkShareSportLabel, shareTextFor: shareText, reopenFinish, insertVolumeCard, decorateWorkout, store,
 });
 try{
   if(typeof state !== "undefined" && state){

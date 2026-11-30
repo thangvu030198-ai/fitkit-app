@@ -382,7 +382,7 @@ function enhanceGroup(s, st, sc){
   sc.querySelectorAll("section.tp-ss-ex[data-k]").forEach(sec => {
     const k = Number(sec.dataset.k), it = items[k], rows = it && s.sets && s.sets[it.uid], table = sec.querySelector(".set-table");
     if(!it || !rows || !table) return;
-    const key = exKey(it), meta = getExerciseMeta(it), timed = typeof isTimedReps === "function" && isTimedReps(it.reps);
+    const key = exKey(it), meta = getExerciseMeta(it), timed = (typeof isTimedReps === "function" && isTimedReps(it.reps)) || !!(G.FKCardio && G.FKCardio.is(it, meta));
     rowsUI({ s, st, sc, scope: table, rows, last: lastOf(st, key, it), timed, key, meta, types: ["", "w", "f"], allowDel: false, onChange: paintStats,
       rowEl: i => table.querySelector(`[data-tp-row="${k}:${i}"]`), kgSel: "[data-tp-kg]", repsSel: "[data-tp-reps]",
       doneBtns: [...table.querySelectorAll("[data-tp-done]")].map(b => [b, Number(b.getAttribute("data-tp-done").split(":")[1])]) });
@@ -412,7 +412,7 @@ function enhance(){
   if(!rows) return;
   const key = exKey(item), meta = getExerciseMeta(item);
   const last = lastOf(st, key, item);   // 22/11: "lần trước" CÙNG kiểu tập (hai bên / từng bên)
-  const timed = typeof isTimedReps === "function" && isTimedReps(item.reps);
+  const timed = (typeof isTimedReps === "function" && isTimedReps(item.reps)) || !!(G.FKCardio && G.FKCardio.is(item));   // 26/11: bài máy chạy bộ
 
   /* buổi trước có khởi động / drop → dựng lại (1 lần cho mỗi bài) */
   s._sp = s._sp || {};

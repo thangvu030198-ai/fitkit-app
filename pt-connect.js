@@ -723,6 +723,8 @@ function toPlanItem(e, i){
   const uidBase = pTxt(e.uid, 40).replace(/[^\w-]/g, "") || rid("u");
   const base = { uid: uidBase + "_pt" + pNum(i, 0, 999, 0), sets: pNum(e.sets, 1, 10, 3), reps: pTxt(e.reps, 20) || "10", restSec: pNum(e.restSec, 0, 600, 60), clipId:null };
   const stock = cleanStock(e.stock); if(stock) base.stock = stock;
+  /* 26/11 (G2): mục tiêu độ dốc / tốc độ / thời gian PT đặt cho bài máy chạy bộ — ép số + kẹp khoảng (cardio-machine.js) */
+  try{ const cm = W.FKCardio && W.FKCardio.cleanCm ? W.FKCardio.cleanCm(e.cm) : null; if(cm) base.cm = cm; }catch(_){}
   if(exId) return Object.assign(base, { exerciseId: exId, custom:null });
   return Object.assign(base, { exerciseId:null, custom:{ name: name || "Bài tập", muscle: pTxt(e.muscle, 40) || "Tuỳ chỉnh", equipment: "—", guide: pTxt(e.guide, 500), img: pUrl(e.img) } });
 }
@@ -757,10 +759,14 @@ async function finishPTSession(s, tpBefore){
     const rows = ((s.sets || {})[it.uid] || []).filter(r=> r.done);
     const did = s.completed.includes(it.uid);
     const meta = typeof getExerciseMeta === "function" ? getExerciseMeta(it) : { name: it.custom && it.custom.name };
-    const sets = rows.map(r=> ({ kg: Number(r.kg)||0, reps: Number(r.reps)||0, rpe: r.rpe ? Number(r.rpe) : undefined }));
+    /* 26/11 (G2): bài máy chạy bộ — mỗi hiệp gửi kèm incline / speed / min (kg = 0, reps = 0, timed → bản app cũ của PT hiện "✓" chứ không lỗi) */
+    let cmk = ""; try{ cmk = W.FKCardio && W.FKCardio.kind ? W.FKCardio.kind(it, meta) : ""; }catch(_){}
+    const sets = rows.map(r=>{ const o = { kg: Number(r.kg)||0, reps: Number(r.reps)||0, rpe: r.rpe ? Number(r.rpe) : undefined };
+      if(cmk){ o.kg = 0; o.reps = 0; Object.assign(o, W.FKCardio.rowRecord(r)); } return o; });
     sets.forEach(x=> vol += x.kg*x.reps);
-    if(did) exs.push({ name: meta.name, key: typeof exKey === "function" ? exKey(it) : it.exerciseId, sets: JSON.parse(JSON.stringify(sets)) });
-    if(exercises[i]){ exercises[i].done = did; if(did) exercises[i].result = sets.length ? sets.map(x=> `${x.kg}×${x.reps}`).join(" · ") : "✓"; }
+    const cmRes = cmk ? W.FKCardio.resultTxt(sets) : "";
+    if(did){ const x = { name: meta.name, key: typeof exKey === "function" ? exKey(it) : it.exerciseId, sets: JSON.parse(JSON.stringify(sets)) }; if(cmk) x.timed = true; exs.push(x); }
+    if(exercises[i]){ exercises[i].done = did; if(did) exercises[i].result = cmRes ? cmRes.slice(0, 200) : sets.length ? sets.map(x=> `${x.kg}×${x.reps}`).join(" · ") : "✓"; }
   });
   if(!exs.length) return;
   // Nhật ký học viên: buổi PT giao tính là buổi đã tập
@@ -1036,7 +1042,7 @@ function tabTrack(body, c){
         <div class="t"><b>${esc(w.t || "Buổi tập")}</b><small>${w.n ? `${nS(w.n)}${w.tot ? "/" + nS(w.tot) : ""} bài` : "Hoàn thành"}${w.vol ? ` · ${viN(w.vol)} kg` : ""}${w.dur ? ` · ${nS(w.dur)} phút` : ""}</small></div>
         <span class="sc-tag ${byLabel[w.by] ? byLabel[w.by][1] : ""}">${esc(byLabel[w.by] ? byLabel[w.by][0] : "Tự tập")}</span></div>`).join("")}</div>` : ""}
     ${exs.length && role === "pt" ? `<div class="card"><div class="card-title">${ic("fitness_center")}Mức tạ gần nhất</div>
-      ${exs.map(([k, e])=> `<div class="tb-row"><span>${esc(String(e.n).split("(")[0].trim())}</span><b>${e && e.last ? arr(e.last.s).map(x=> `${kgS(arr(x)[0])}×${nS(arr(x)[1])}`).join(" · ") : "—"}</b><small>${e && e.last ? ddmm(e.last.d) : ""}</small></div>`).join("")}</div>` : ""}`;
+      ${exs.map(([k, e])=> `<div class="tb-row${e && cmLast(e.last) ? " sc-cm" : ""}"><span>${esc(String(e.n).split("(")[0].trim())}</span><b>${e && e.last ? (cmLast(e.last) ? esc(cmLast(e.last)) : arr(e.last.s).map(x=> `${kgS(arr(x)[0])}×${nS(arr(x)[1])}`).join(" · ")) : "—"}</b><small>${e && e.last ? ddmm(e.last.d) : ""}</small></div>`).join("")}</div>` : ""}`;
   bindProgress(body, ()=> renderClientForm());
   const px = q("[data-px-start]", body); if(px) px.addEventListener("click", ()=> openProxyLogger(c.id, pickProxySession(c.id)));
 }
@@ -1085,12 +1091,16 @@ function postTab(c){
   const tb = q('#client-tabs [data-cft="sc_chat"]');
   if(tb && !q("[data-sc-tabcount]", tb)){ const u = S.chatInfo(c, cf.role).unread; tb.insertAdjacentHTML("beforeend", ` <i class="cnt" data-sc-tabcount="${esc(c.id)}" ${u ? "" : "hidden"}>${u}</i>`); }
 }
+/* số liệu cardio của người khác gửi lên → FKCardio.rowRecord ép số + kẹp khoảng trước khi thành chữ */
+function cmResult(sets){ try{ return W.FKCardio && W.FKCardio.resultTxt ? W.FKCardio.resultTxt(arr(sets)) : ""; }catch(e){ return ""; } }
+function cmLast(last){ try{ return last && Array.isArray(last.c) ? cmResult(last.c.map(x=> ({ incline: arr(x)[0], speed: arr(x)[1], min: arr(x)[2] }))) : ""; }catch(e){ return ""; } }
 function resultCardHTML(s){
   const log = s.proxyLog || s.studentLog;
   const exs = arr(log.exercises);
   return `<div class="card sc-result">
     <div class="card-title">${ic(s.proxyLog ? "sports_gymnastics" : "done_all")}${s.proxyLog ? `PT ${esc(s.proxyLog.byName || "")} ghi thay` : "Kết quả học viên ghi"}${log.volume ? `<span class="sc-delta up">${viN(log.volume)} kg</span>` : ""}</div>
-    ${exs.map(e=> `<div class="tb-row"><span>${esc(String(e.name||"").split("(")[0].trim())}</span><b>${arr(e.sets).map(x=> e.timed ? "✓" : `${kgS(x && x.kg)}×${nS(x && x.reps)}`).join(" · ")}</b></div>`).join("")}
+    ${exs.map(e=>{ const cm = cmResult(e && e.sets);   /* 26/11 (G2): bài máy chạy bộ → "12 % · 4,8 km/h · 30 phút ≈ 2,4 km" thay cho 0×0 */
+      return `<div class="tb-row${cm ? " sc-cm" : ""}"><span>${esc(String(e.name||"").split("(")[0].trim())}</span><b>${cm ? esc(cm) : arr(e.sets).map(x=> e.timed ? "✓" : `${kgS(x && x.kg)}×${nS(x && x.reps)}`).join(" · ")}</b></div>`; }).join("")}
     ${s.proxyLog && s.proxyLog.note ? `<p class="small-note">${esc(s.proxyLog.note)}</p>` : ""}
     ${s.proxyLog ? `<p class="small-note">${s.proxyApplied ? "Đã vào nhật ký của học viên." : "Sẽ vào nhật ký của học viên khi học viên mở app."}</p>` : ""}
   </div>`;
@@ -1435,7 +1445,7 @@ function maybePendingJoin(){
 
 Object.assign(TE, {
   QR, joinUrl, openInviteSheet, openInvitePicker, openJoin, openProxyLogger, startPTSession, applyPendingProxyLogs, syncNow, scheduleSync,
-  progressModel, progressHTML, lineSVG, barsSVG, unreadTotal, paintBadge, mountChat, stopChat, inboxHTML, hubHTML, toPlanItem, msgsHTML, pickProxySession,
+  resultCardHTML, tabTrack, progressModel, progressHTML, lineSVG, barsSVG, unreadTotal, paintBadge, mountChat, stopChat, inboxHTML, hubHTML, toPlanItem, msgsHTML, pickProxySession,
   _C: C, state: st,
 });
 try{ TE.installed = install(); }catch(e){ warn("không cài được", e); }

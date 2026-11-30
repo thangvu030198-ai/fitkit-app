@@ -179,7 +179,7 @@ function normalizeState(s){
   const isObj = v=> !!v && typeof v === "object" && !Array.isArray(v);
   const keys = (typeof DAY_KEYS !== "undefined" && Array.isArray(DAY_KEYS)) ? DAY_KEYS : ["T2","T3","T4","T5","T6","T7","CN"];
   ["plans","workoutLog","foodLog","waterLog","sleepLog","_firedKeys"].forEach(k=>{ if(!isObj(s[k])) s[k] = {}; });
-  ["setLog","setHist"].forEach(k=>{ if(s[k] != null && !isObj(s[k])) s[k] = {}; });
+  ["setLog","setHist","cardioLog"].forEach(k=>{ if(s[k] != null && !isObj(s[k])) s[k] = {}; });   // cardioLog (26/11): lịch sử bài cardio trên máy (cardio-machine.js)
   ["videoLibrary","progressPhotos","inbodyLogs"].forEach(k=>{ if(!Array.isArray(s[k])) s[k] = []; });
   s.finishedDates = Array.isArray(s.finishedDates) ? s.finishedDates.filter(d=> typeof d === "string") : [];
   if(!isObj(s.profile)) s.profile = defaultState().profile;
@@ -543,6 +543,23 @@ function fkPlanStartDate(){
   return ps > s ? ps : s;
 }
 function getActivePlan(){ return state.plans[state.activePlanId]; }
+/* 23/11 — BỘ MÔN (docs/HYROX-INTEGRATION.md §2): MỘT kho dữ liệu, mỗi buổi/giáo án có trường sport ("gym" khi thiếu | "hyrox").
+   Màn hình lọc theo bộ môn đang chọn. Người chưa từng dùng Hyrox (không có state.hyrox) → trả nguyên dữ liệu, không tốn thêm việc. */
+function fkSportNow(){ try{ return window.FKSport && FKSport.current() === "hyrox" ? "hyrox" : "gym"; }catch(e){ return "gym"; } }
+function fkPlanInSport(pl){ return !!pl && ((pl.sport === "hyrox" ? "hyrox" : "gym") === fkSportNow()); }
+function fkDateSports(ds){
+  const out = [], l = state.workoutLog && state.workoutLog[ds];
+  if(l && typeof l === "object"){ out.push(l.sport === "hyrox" ? "hyrox" : "gym"); (Array.isArray(l.earlier) ? l.earlier : []).forEach(e=> out.push(e && e.sport === "hyrox" ? "hyrox" : "gym")); }
+  (Array.isArray(state.sessions) ? state.sessions : []).forEach(s=>{ if(s && s.date === ds) out.push(s.sport === "hyrox" ? "hyrox" : "gym"); });
+  return out.length ? out : ["gym"];
+}
+function fkFinDates(){
+  const fin = Array.isArray(state.finishedDates) ? state.finishedDates : [];
+  if(!state.hyrox) return fin;
+  const sp = fkSportNow();
+  return fin.filter(d=> fkDateSports(d).includes(sp));
+}
+function fkLogInSport(e){ return !!e && ((e.sport === "hyrox" || (!e.sport && state.plans && state.plans[e.planId] && state.plans[e.planId].sport === "hyrox") ? "hyrox" : "gym") === fkSportNow()); }
 /* R3-CORE-05: giới hạn đầu vào giáo án (gõ tay / nhập từ PT, cộng đồng, sao lưu). Số hiệp 1–20 (gõ 100000 từng làm màn buổi tập
    dựng 100.000 hàng → treo máy), nghỉ 0–900 giây, thời lượng 0–600 phút, chuỗi số lần ≤ 24 ký tự, tên ≤ 60 ký tự. */
 const FK_MAX_SETS = 20, FK_MAX_REST = 900, FK_MAX_NAME = 60;
@@ -1615,7 +1632,7 @@ function calcStreak(){
   // Ngày nghỉ theo lịch tập (không có bài tập nào) không được tính là "gãy chuỗi" —
   // chỉ những ngày có lịch tập nhưng bị bỏ lỡ mới làm ngắt streak. Ngày đã tập bù ở ngày khác cũng không ngắt chuỗi.
   const plan = getActivePlan();
-  const fin = Array.isArray(state.finishedDates) ? state.finishedDates : [];
+  const fin = fkFinDates();
   const covered = fkCoveredDates();
   const isRestDay = (d)=>{
     const day = plan && plan.days ? plan.days[todayDayKey(d)] : null;
@@ -1635,8 +1652,8 @@ function calcStreak(){
 
 function renderStreak(){
   const streak = calcStreak();
-  const total = state.finishedDates.length;
-  const thisWeek = state.finishedDates.filter(d=>{
+  const total = fkFinDates().length;
+  const thisWeek = fkFinDates().filter(d=>{
     const diff = (new Date(todayStr())-new Date(d))/86400000;
     return diff>=0 && diff<7;
   }).length;
@@ -1868,7 +1885,8 @@ function renderSessionStep(){
   const meta = getExerciseMeta(item);
   const key = exKey(item);
   state.setLog = state.setLog || {};
-  const timed = isTimedReps(item.reps);
+  const cmk = window.FKCardio && FKCardio.kind ? FKCardio.kind(item, meta) : "";   // 26/11: cardio trên máy chạy bộ → mỗi hiệp ghi độ dốc % · km/h · phút (cardio-machine.js)
+  const timed = isTimedReps(item.reps) || !!cmk || !!(window.FKHyrox && FKHyrox.timedItem && FKHyrox.timedItem(item));   // 23/11: trạm Hyrox tính giờ (vd wall ball 100 lần) ghi số lần / thời gian / kg
   /* 21/11: bài một bên → ghi riêng TRÁI / PHẢI (r.kg/r.reps = trái, r.R = phải).
      22/11: kiểu tập theo nhóm bài (uni / either / bi) + lựa chọn của người dùng; "lần trước" & tự tăng tạ lấy lần gần nhất CÙNG kiểu */
   const sideCls = fkSideClass(item, meta, timed);
@@ -1896,7 +1914,8 @@ function renderSessionStep(){
   const eqc = fkEquipClass(meta);
   const simple = fkSimpleMode();                                   // QU-22: người mới — ẩn cột RPE, có hướng dẫn ghi hiệp
   const lastSets = last && Array.isArray(last.sets) ? fkFillBlankKg(last.sets, 0) : [];
-  const lastTxt = lastSets.length && typeof last.date === "string" && last.date.length >= 10
+  const cmLast = cmk ? FKCardio.lastTxt(last) : "";
+  const lastTxt = cmLast ? cmLast : lastSets.length && typeof last.date === "string" && last.date.length >= 10
     ? `${crossLast ? `Lần trước tập ${modeLbl(crossMode)}` : "Lần trước"} (${last.date.slice(8,10)}/${last.date.slice(5,7)}): ${lastSets.map((x, i)=> timed ? "✓" : (fkSideTxt(last.sets[i], timed) || `${fmtKg(Number(x.kg)||0)}kg×${Number(x.reps)||0}`)).join(" · ")}` : "";
   const crossNote = crossLast && !timed && lastSets.length ? `Buổi này tập <b>${modeLbl(modeNow)}</b> — app điền sẵn ${modeNow === "uni" ? "cùng mức tạ cho mỗi bên" : "theo bên tốt hơn"}; tự tăng tạ khi đã có buổi ${modeLbl(modeNow)}.` : "";
   const hasKg = rows.some(r=> Number(r.kg) > 0);
@@ -1922,12 +1941,12 @@ function renderSessionStep(){
     ${!timed ? `<div class="set-tools"><button data-tool="warm"><span class="material-symbols-rounded">local_fire_department</span>Khởi động</button>${eqc === "barbell" ? `<button data-tool="plate"><span class="material-symbols-rounded">fitness_center</span>Đĩa tạ</button>` : ""}<button data-tool="hist"><span class="material-symbols-rounded">show_chart</span>Lịch sử</button></div><div class="set-toolbox" id="set-toolbox" hidden></div>` : ""}
     ${fkSideBarHTML(sideCls, side, sideKind, sideL, sideR)}
     <div class="set-table${simple ? " simple" : ""}${side ? " sided" : ""}">
-      <div class="set-head"><span>Hiệp</span>${side ? `<span class="side-h"></span>` : ""}${timed ? `<span style="flex:2">Mục tiêu</span>` : `<span>${kgLabel}</span><span>Lần</span>${simple ? "" : `<span class="rpe-h">RPE</span>`}`}<span></span></div>
+      <div class="set-head"><span>Hiệp</span>${side ? `<span class="side-h"></span>` : ""}${timed ? (cmk ? FKCardio.headHTML(item) : `<span style="flex:2">Mục tiêu</span>`) : `<span>${kgLabel}</span><span>Lần</span>${simple ? "" : `<span class="rpe-h">RPE</span>`}`}<span></span></div>
       ${rows.map((r,i)=>`
-      <div class="set-row ${r.done?'done':''}${side && r.R ? " uni" : ""}" data-set="${i}">
+      <div class="set-row ${r.done?'done':''}${side && r.R ? " uni" : ""}${cmk ? " cm" : ""}" data-set="${i}">
         <b>${i+1}</b>
         ${side && r.R ? `<span class="side-tag" title="${escapeHtml(sideL)}">T</span>` : ""}
-        ${timed ? `<span style="flex:2" class="small-note">${escapeHtml(String(item.reps))}</span>`
+        ${timed ? ((cmk && FKCardio.setRowHTML(item, r, i, last)) || (window.FKHyrox && FKHyrox.setRowHTML && FKHyrox.setRowHTML(item, r, i)) || `<span style="flex:2" class="small-note">${escapeHtml(String(item.reps))}</span>`)
           : `<input type="text" inputmode="decimal" autocomplete="off" value="${escapeHtml(String(r.kg))}" data-kg="${i}" placeholder="kg" aria-label="${kgLabel} hiệp ${i+1}${side && r.R ? " — " + sideL : ""}">
              <input type="number" inputmode="numeric" min="0" max="200" value="${escapeHtml(String(r.reps))}" data-reps="${i}" placeholder="lần" aria-label="Số lần hiệp ${i+1}${side && r.R ? " — " + sideL : ""}">
              ${simple ? "" : `<select class="rpe" data-rpe="${i}" aria-label="RPE hiệp ${i+1}${side && r.R ? " — " + escapeHtml(sideL) : ""}">${rpeOpts(r)}</select>`}`}
@@ -1938,6 +1957,7 @@ function renderSessionStep(){
              ${simple ? "" : `<select class="rpe rpe-r" data-rpe-r="${i}" aria-label="RPE hiệp ${i+1} — ${escapeHtml(sideR)}">${rpeOpts(r.R)}</select>`}<span class="side-chk-pad"></span>` : ""}
       </div>`).join("")}
     </div>
+    ${cmk ? FKCardio.noteHTML(item, rows) : ""}
     ${!timed ? (simple ? `<button type="button" class="btn btn-ghost btn-sm" id="set-show-rpe" style="margin-top:4px;">Hiện cột RPE (độ nặng cảm nhận)</button>`
       : `<p class="small-note" style="margin-top:4px;">RPE = độ nặng cảm nhận: 8 ≈ còn 2 lần nữa, 9 ≈ còn 1, 10 = hết sức.</p>`) : ""}
     <div class="set-rest" id="set-rest" hidden><span class="material-symbols-rounded">timer</span><b id="rest-num">0</b><small>giây nghỉ</small><button id="rest-plus">+15s</button><button id="rest-skip">Bỏ qua</button></div>
@@ -2005,6 +2025,8 @@ function renderSessionStep(){
     const kg = Number((rows.find(r=>Number(r.kg)>0)||{}).kg)||0;
     box.innerHTML = k==="warm" ? warmupHTML(kg, meta, item.reps) : plateHTML(kg);
   }));
+  if(cmk) FKCardio.bindSetRows(item, rows);                                          // 26/11: ô độ dốc / tốc độ / thời gian của bài máy chạy bộ
+  if(timed && window.FKHyrox && FKHyrox.bindSetRows) FKHyrox.bindSetRows(item, rows);   // 23/11: ô m / thời gian / kg của bài Hyrox
   $$("#sheet-content [data-done]").forEach(b=> b.addEventListener("click", ()=>{
     const i = Number(b.dataset.done); const r = rows[i];
     r.done = !r.done;
@@ -2035,7 +2057,14 @@ function renderSessionStep(){
       rows.forEach((r, i)=>{ if(Number(filled[i].kg) > 0) r.kg = filled[i].kg; if(r.R && !(Number(r.R.kg) > 0) && Number(r.kg) > 0) r.R.kg = r.kg; });
     }
     const keep = doneRows.map(r=> fkRowRecord(side ? r : Object.assign({}, r, { R: undefined }), timed));   // 21/11: bài ghi 2 bên → bản ghi có L/R
+    if(cmk) keep.forEach((o, j)=>{ Object.assign(o, FKCardio.rowRecord(doneRows[j])); });   // 26/11: hiệp cardio máy → thêm incline / speed / min vào bản ghi (kg = 0, reps = 0 như bài tính giờ)
     if(session.isToday) recordExerciseResult(key, meta.name, item.reps, keep, timed, sideCls !== "bi" ? modeNow : undefined);   // 22/11: lưu kiểu tập
+    if(cmk && session.isToday){ try{
+      const cprs = FKCardio.record(key, meta.name, keep, session.date, session.sid, cmk);
+      if(cprs.length){ if(session._tp && typeof session._tp === "object"){ session._tp.prs = (Array.isArray(session._tp.prs) ? session._tp.prs : []).concat(cprs); }
+        toast(`🏆 ${meta.name}: ${cprs[0].text}`, "military_tech"); }
+    }catch(e){ try{ console.warn("[cardio]", e); }catch(_){} } }
+    if(session.isToday && timed && window.FKHyrox && FKHyrox.recordRows) FKHyrox.recordRows(item, meta, doneRows, session.date);   // 23/11: bài Hyrox ghi m / thời gian / kg
     try{ if(typeof fkTrack === "function") fkTrack("set_logged", { sets: keep.length, timed: !!timed, weighted: !!isW, exercise_index: session.idx, saved: !!session.isToday }); }catch(e){}
     session.completed.push(item.uid);
     stopSetRest(); saveState();
@@ -2119,8 +2148,10 @@ function finishSession(){
     const merged = (prev && prev.dayKey===session.dayKey ? (prev.completedExerciseIds || []) : []).concat(session.completed);
     const entry = { dayKey: session.dayKey, completedExerciseIds: Array.from(new Set(merged)), finishedAt: Date.now() };
     if(prev && prev.dayKey && prev.dayKey !== session.dayKey && prev.finishedAt){   // QT-06: buổi thứ 2 trong ngày — giữ dấu buổi trước
-      entry.earlier = (Array.isArray(prev.earlier) ? prev.earlier : []).concat([{ dayKey: prev.dayKey, completedExerciseIds: prev.completedExerciseIds || [], finishedAt: prev.finishedAt }]).slice(-4);
+      entry.earlier = (Array.isArray(prev.earlier) ? prev.earlier : []).concat([Object.assign({ dayKey: prev.dayKey, completedExerciseIds: prev.completedExerciseIds || [], finishedAt: prev.finishedAt }, prev.sport ? { sport: prev.sport } : {})]).slice(-4);
     }
+    else if(prev && Array.isArray(prev.earlier)) entry.earlier = prev.earlier;
+    { const spl = getActivePlan(); if(spl && spl.sport === "hyrox") entry.sport = "hyrox"; }   // 23/11: buổi thuộc bộ môn nào (thiếu = gym)
     if(session.makeup){ entry.makeup = true; const orig = fkMakeupOrigin(session.dayKey, dateKey); if(orig) entry.makeupFor = orig; }
     else if(prev && prev.dayKey === session.dayKey && prev.makeupFor){ entry.makeup = true; entry.makeupFor = prev.makeupFor; }
     state.workoutLog[dateKey] = entry;
@@ -2530,7 +2561,7 @@ function renderPlanListHTML(){
     ${typeof openProgramBuilder === "function" ? `<button class="tpl-banner" style="margin-top:8px;" onclick="openProgramBuilder()"><span class="material-symbols-rounded">pb_spark</span><div><b>Tạo giáo án riêng</b><small>Trả lời vài câu — app soạn giáo án theo mục tiêu, lịch và dụng cụ của bạn</small></div><span class="material-symbols-rounded">chevron_right</span></button>` : ""}
     <h3 style="font-size:15px;margin:16px 0 4px;">Giáo án của tôi</h3>
     <p class="small-note" style="margin:0 0 12px;">Tạo nhiều giáo án, thêm bài tập của riêng bạn và chọn giáo án đang áp dụng.</p>` +
-    Object.values(state.plans).map(plan=>{
+    Object.values(state.plans).filter(fkPlanInSport).map(plan=>{
     const activeDays = Object.values(plan.days).filter(d=>d.items.length).length;
     const isActive = plan.id === state.activePlanId;
     return `
@@ -2573,7 +2604,7 @@ function bindPlanListEvents(){
     const p = duplicatePlan(b.dataset.planDup); if(!p){ toast("Không tìm thấy giáo án để nhân bản", "error"); renderPlansScreen(); return; } toast(`Đã nhân bản: ${p.name}`); renderPlansScreen();
   }));
   $$("#plans-content [data-plan-del]").forEach(b=> b.addEventListener("click", ()=>{
-    if(Object.keys(state.plans).length<=1){ toast("Cần giữ lại ít nhất 1 giáo án", "error"); return; }
+    if(Object.values(state.plans).filter(fkPlanInSport).length<=1){ toast("Cần giữ lại ít nhất 1 giáo án", "error"); return; }
     const id = b.dataset.planDel;
     openSheet(`
       <div style="text-align:center;padding:10px 0;">
@@ -2588,7 +2619,7 @@ function bindPlanListEvents(){
     `);
     $("#btn-confirm-del-plan").addEventListener("click", ()=>{
       delete state.plans[id];
-      if(state.activePlanId===id) state.activePlanId = Object.keys(state.plans)[0];
+      if(state.activePlanId===id) state.activePlanId = Object.keys(state.plans).find(k=> fkPlanInSport(state.plans[k])) || Object.keys(state.plans)[0];
       saveState(); closeSheet(); renderPlansScreen(); renderWorkoutScreen();
       toast("Đã xoá giáo án");
     });
@@ -2646,7 +2677,7 @@ function renderPlanEditorHTML(plan){
             ${it.clipId ? `<video muted preload="metadata" data-thumb-clip="${escapeHtml(String(it.clipId))}"></video>` : (fkPlanThumbSrc(it) ? `<img src="${attrUrl((window.fkExArt && fkExArt.thumb(it)) || fkPlanThumbSrc(it))}" data-exart="${escapeHtml(it.custom ? "" : String(it.exerciseId || ""))}" alt="${escapeHtml(meta.name)}" loading="lazy">` : fkThumbHTML(fkThumbForItem(it), { alt: meta.name }))}
             ${it.clipId ? `<div class="cam-badge"><span class="material-symbols-rounded">videocam</span></div>` : ""}
           </div>
-          <div class="info"><div class="name">${escapeHtml(meta.name)}</div><div class="meta">${escapeHtml(meta.muscle||"")} · ${escapeHtml(String(it.sets))} hiệp × ${escapeHtml(String(it.reps))}</div></div>
+          <div class="info"><div class="name">${escapeHtml(meta.name)}</div><div class="meta">${escapeHtml(meta.muscle||"")} · ${escapeHtml(String(it.sets))} hiệp ${window.FKCardio && FKCardio.planMetaTxt(it, meta) ? "· " + escapeHtml(FKCardio.planMetaTxt(it, meta)) : "× " + escapeHtml(String(it.reps))}</div></div>
           <span class="material-symbols-rounded" style="color:var(--text-dim);">chevron_right</span>
         </div>`;
       }).join("") || `<p class="empty-hint">Chưa có bài tập nào cho ngày này.</p>`}
@@ -2756,6 +2787,7 @@ function openPlanItemEditor(plan, dayKey, itemUid){
   const item = plan.days[dayKey].items.find(it=>it.uid===itemUid);
   if(!item) return;
   const meta = getExerciseMeta(item);
+  const cmk = window.FKCardio && FKCardio.kind ? FKCardio.kind(item, meta) : "";   // 26/11: bài máy chạy bộ → đặt mục tiêu độ dốc / tốc độ / thời gian thay cho "số lần"
   const render = ()=>{
     openSheet(`
       <div class="sheet-header"><h3>${escapeHtml(meta.name)}</h3><button class="icon-btn" onclick="closeSheet()"><span class="material-symbols-rounded">close</span></button></div>
@@ -2764,9 +2796,10 @@ function openPlanItemEditor(plan, dayKey, itemUid){
       ${item.clipId ? `<button class="btn btn-ghost btn-block" style="margin-top:8px;" id="pie-remove-clip">Gỡ video</button>` : ""}
       <div class="field-row" style="margin-top:16px;">
         <div class="field"><label>Số hiệp</label><input type="number" inputmode="numeric" min="1" max="20" id="pie-sets" value="${escapeHtml(String(item.sets))}"></div>
-        <div class="field"><label>Số lần</label><input type="text" maxlength="24" id="pie-reps" value="${escapeHtml(String(item.reps))}"></div>
+        ${cmk ? "" : `<div class="field"><label>Số lần</label><input type="text" maxlength="24" id="pie-reps" value="${escapeHtml(String(item.reps))}"></div>`}
         <div class="field"><label>Nghỉ (giây)</label><input type="number" inputmode="numeric" min="0" max="900" id="pie-rest" value="${escapeHtml(String(item.restSec))}"></div>
       </div>
+      ${cmk ? FKCardio.planFieldsHTML(item, meta) : ""}
       ${fkPlanSideHTML(item, meta)}
       <button class="btn btn-primary btn-block" style="margin-top:14px;" id="pie-save">Lưu thay đổi</button>
       ${item.exerciseId ? `<button class="btn btn-ghost btn-block" style="margin-top:8px;" id="pie-reset-defaults">Đặt lại hiệp/lần/nghỉ mặc định</button>` : ""}
@@ -2798,7 +2831,8 @@ function openPlanItemEditor(plan, dayKey, itemUid){
     $("#pie-save").addEventListener("click", ()=>{
       /* R3-CORE-05: kẹp 1–20 hiệp, 0–900 giây (trước đây "0 giây nghỉ" không lưu được, số âm / cực lớn lưu nguyên) */
       item.sets = fkClampSets($("#pie-sets").value, fkClampSets(item.sets, 3));
-      item.reps = fkCleanReps($("#pie-reps").value, fkCleanReps(item.reps, "12"));
+      if(cmk) FKCardio.planApply(item, id=>{ const el = document.getElementById(id); return el && el.value != null ? String(el.value) : ""; }, meta);
+      else item.reps = fkCleanReps($("#pie-reps").value, fkCleanReps(item.reps, "12"));
       item.restSec = fkClampRest($("#pie-rest").value, fkClampRest(item.restSec, 60));
       saveState(); closeSheet(); renderPlansScreen(); toast("Đã lưu thay đổi");
     });
@@ -2806,7 +2840,7 @@ function openPlanItemEditor(plan, dayKey, itemUid){
       $("#pie-reset-defaults").addEventListener("click", ()=>{
         confirmDialog("Đặt lại về mặc định?", "Số hiệp, số lần và thời gian nghỉ của bài tập này sẽ quay về giá trị gốc.", ()=>{
           const ex = EXERCISES[item.exerciseId];
-          if(ex){ item.sets = ex.sets; item.reps = ex.reps; item.restSec = ex.restSec; }
+          if(ex){ item.sets = ex.sets; item.reps = ex.reps; item.restSec = ex.restSec; delete item.cm; }
           saveState(); render(); renderPlansScreen();
           toast("Đã đặt lại về mặc định");
         });
@@ -3009,7 +3043,7 @@ function openProgress(tab){
 /* Kỷ lục số lần cho bài trọng lượng cơ thể (QT-17 phần còn lại): bài trong setHist không có tạ (e1RM = 0) → số lần cao nhất/hiệp */
 function fkRepRecords(){
   const H = state.setHist || {};
-  return Object.entries(H).filter(([k, h])=> h && Array.isArray(h.list) && h.list.length).map(([k, h])=>{
+  return Object.entries(H).filter(([k, h])=> h && Array.isArray(h.list) && h.list.length && (!state.hyrox || (h.sport === "hyrox" ? "hyrox" : "gym") === fkSportNow())).map(([k, h])=>{
     let best = 0, date = "";
     h.list.forEach(x=> (Array.isArray(x && x.sets) ? x.sets : []).forEach(s=>{ const r = Number(s && s.reps) || 0; if(!(Number(s && s.kg) > 0) && r > best){ best = r; date = x.date || ""; } }));
     const e1 = Math.max(0, ...h.list.map(x=> Number(x && x.e1rm) || 0));
@@ -3019,7 +3053,7 @@ function fkRepRecords(){
 function renderProgressRecordsTab(){
   const box = $("#progress-content"); if(!box) return;
   const reps = fkRepRecords();
-  const sessions = Array.isArray(state.finishedDates) ? state.finishedDates.length : 0;
+  const sessions = fkFinDates().length;
   const nPR = Object.values(state.setHist || {}).filter(h=> h && Array.isArray(h.list) && h.list.some(x=> Number(x && x.e1rm) > 0)).length;
   const repRows = reps.length ? `<div class="card-title pr-rep-h" style="font-size:14px;margin-top:12px;"><span class="material-symbols-rounded">self_improvement</span>Kỷ lục số lần (trọng lượng cơ thể)</div>
     ${reps.slice(0, 12).map(x=> `<div class="tb-row" data-prr="${escapeHtml(x.k)}"><span>${escapeHtml(x.name)}</span><b>${Number(x.best) || 0} lần</b><small>${x.date && x.date.length >= 10 ? escapeHtml(x.date.slice(8,10) + "/" + x.date.slice(5,7)) : ""} ›</small></div>`).join("")}
@@ -4951,7 +4985,7 @@ function openExerciseHistory(key, name, onBack){
 /* Kỷ lục cá nhân: thẻ trong màn Tiến độ */
 function prCardHTML(){
   const H = state.setHist || {};
-  const rows = Object.entries(H).filter(([k,h])=> h && Array.isArray(h.list)).map(([k,h])=>({ k, name:h.name, best: Math.max(0,...h.list.map(x=>(x && x.e1rm)||0)), n:h.list.length, last:h.list[h.list.length-1] })).filter(x=>x.best>0).sort((a,b)=> b.best-a.best);
+  const rows = Object.entries(H).filter(([k,h])=> h && Array.isArray(h.list) && (!state.hyrox || (h.sport === "hyrox" ? "hyrox" : "gym") === fkSportNow())).map(([k,h])=>({ k, name:h.name, best: Math.max(0,...h.list.map(x=>(x && x.e1rm)||0)), n:h.list.length, last:h.list[h.list.length-1] })).filter(x=>x.best>0).sort((a,b)=> b.best-a.best);
   if(!rows.length) return "";
   return `<div class="card pr-card"><div class="card-title"><span class="material-symbols-rounded">military_tech</span>Kỷ lục cá nhân</div>
     ${rows.slice(0,30).map(x=>`<div class="tb-row" data-pr="${escapeHtml(x.k)}"><span>${escapeHtml(x.name)}</span><b>${Math.round(x.best)} kg</b><small>${x.n} buổi ›</small></div>`).join("")}

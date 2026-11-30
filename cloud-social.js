@@ -209,7 +209,10 @@ function buildTrainingSummary(st, opts){
       const pts = (h.list||[]).filter(x=> isDate(x.date)).slice(-limitPts).map(x=> [x.date, r1(Number(x.e1rm)||0), Number(x.top)||0, Math.round(Number(x.vol)||0)]);
       const o = { n: String(h.name || (typeof EXERCISES !== "undefined" && EXERCISES[k] && EXERCISES[k].name) || k.replace(/^c:/, "")).slice(0,80) };
       if(pts.length) o.h = pts;
-      if(l && isDate(l.date) && Array.isArray(l.sets)) o.last = { d:l.date, s: l.sets.slice(0,10).map(s=> [Number(s.kg)||0, Number(s.reps)||0]) };
+      if(l && isDate(l.date) && Array.isArray(l.sets)){ o.last = { d:l.date, s: l.sets.slice(0,10).map(s=> [Number(s.kg)||0, Number(s.reps)||0]) };
+        /* 26/11 (G2): bài máy chạy bộ — thêm c = [[dốc %, km/h, phút]…] (trường THÊM: bản app cũ của PT chỉ đọc s nên không lỗi) */
+        const cn = v=>{ const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n * 10) / 10 : 0; };
+        if(l.sets.some(s=> s && (cn(s.speed) || cn(s.min) || cn(s.incline)))) o.last.c = l.sets.slice(0,10).map(s=> [cn(s && s.incline), cn(s && s.speed), cn(s && s.min)]); }
       ex[k] = o;
     });
     return ex;

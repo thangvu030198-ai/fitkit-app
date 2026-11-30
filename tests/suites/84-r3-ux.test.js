@@ -54,7 +54,7 @@ module.exports = {
     t.test("R3-UX-PWA-01: sw.js báo bản mới + precache bỏ qua HTTP cache + có giới hạn cache chạy-lúc-dùng", ()=>{
       const sw = read("sw.js");
       assert.match(sw, /FK_SW_ACTIVATED/); assert.match(sw, /cache:"reload"/); assert.match(sw, /function trimRuntime/);
-      assert.match(sw, /const CACHE = "fitkit-v(2[3-9]|[3-9]\d)"/);
+      assert.ok(Number((/const CACHE = "fitkit-v(\d+)"/.exec(sw) || [])[1]) >= 23, "tên cache ≥ fitkit-v23");   // 23/11: v100 có 3 chữ số
     });
     t.test("R3 (chuyển giao): nhật ký ăn có dòng null không làm hỏng thẻ calo Trang chủ / normalizeState", ()=>{
       assert.match(read("ui-signature.js"), /if\(!i \|\| typeof i !== "object"\) return; tot\.kcal/);

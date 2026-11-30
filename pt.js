@@ -682,7 +682,7 @@ function renderHomeScreen(){
   const p = state.profile;
   const now = new Date();
   const dk = todayDayKey(), plan = getActivePlan(), day = plan && plan.days && plan.days[dk];
-  const fin = Array.isArray(state.finishedDates) ? state.finishedDates : [];
+  const fin = typeof fkFinDates === "function" ? fkFinDates() : (Array.isArray(state.finishedDates) ? state.finishedDates : []);
   const log0 = state.workoutLog[todayStr()];
   const log = log0 && (!log0.dayKey || log0.dayKey === dk) ? log0 : null;     // buổi bù ngày khác không tính vào buổi hôm nay
   const doneCount = log ? (log.completedExerciseIds||[]).length : 0;

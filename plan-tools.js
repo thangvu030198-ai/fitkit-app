@@ -194,6 +194,7 @@ function familyOf(item){
   if(x && BY_X[x]) return BY_X[x];
   const name = String(metaOf(item).name || "").toLowerCase();
   if(!name || NOT_STRENGTH.test(name)) return null;
+  try{ if(G.FKCardio && G.FKCardio.is(item)) return null; }catch(e){}   // 26/11: "Incline Treadmill Walk" từng bị xếp nhầm vào nhóm "Đẩy ngực dốc lên" (khớp chữ incline) → hiện "Đổi dụng cụ" sai
   for(const f of FAMILIES){ if(f.re.test(name)) return { f, o: f.opts.find(o=> viName(o).toLowerCase() === name) || null }; }
   return null;
 }
@@ -532,7 +533,7 @@ function daysCss(){
 function openDays(plan, onDone){
   plan = plan || (typeof getActivePlan === "function" ? getActivePlan() : null);
   if(!plan || !plan.days || typeof openSheet !== "function") return;
-  daysCss();
+  copyCss();
   const src = trainingDays(plan);
   if(!src.length){ say("Giáo án này chưa có buổi tập nào", "info"); return; }
   let draft = src.slice();                                         // draft[i] = ngày mới của buổi thứ i
@@ -548,7 +549,8 @@ function openDays(plan, onDone){
       <div class="fk-days-week" aria-label="Lịch mới">${DKEYS.map(k=> `<span class="${used.has(k) ? "on" : ""} ${used.has(k) && src.indexOf(k) < 0 ? "chg" : ""}">${DSHORT[k]}<i class="material-symbols-rounded" style="font-size:14px;font-style:normal;">${used.has(k) ? "fitness_center" : "bedtime"}</i></span>`).join("")}</div>
       <div class="fk-days-quick"><button type="button" data-days-shift="-1">← Lùi 1 ngày<br><small>${src.map(k=> DSHORT[DKEYS[(DKEYS.indexOf(k) + 6) % 7]]).join(" · ")}</small></button><button type="button" data-days-shift="1">Tiến 1 ngày →<br><small>${src.map(k=> DSHORT[DKEYS[(DKEYS.indexOf(k) + 1) % 7]]).join(" · ")}</small></button></div>
       ${src.map((k, i)=> `<div class="fk-days-row"><b>${esc(plan.days[k].title || "Buổi " + (i + 1))} <small>· đang ở ${DLABEL[k]}${draft[i] !== k ? ` → <span style="color:var(--accent,#FF7A45);">${DLABEL[draft[i]]}</span>` : ""}</small></b>
-        <div class="fk-days-pick" role="radiogroup" aria-label="Ngày cho ${esc(plan.days[k].title || "buổi " + (i + 1))}">${DKEYS.map(d=> `<button type="button" role="radio" aria-checked="${draft[i] === d}" class="${draft[i] === d ? "on" : used.has(d) ? "used" : ""}" data-days-set="${i}:${d}">${DSHORT[d]}</button>`).join("")}</div></div>`).join("")}
+        <div class="fk-days-pick" role="radiogroup" aria-label="Ngày cho ${esc(plan.days[k].title || "buổi " + (i + 1))}">${DKEYS.map(d=> `<button type="button" role="radio" aria-checked="${draft[i] === d}" class="${draft[i] === d ? "on" : used.has(d) ? "used" : ""}" data-days-set="${i}:${d}">${DSHORT[d]}</button>`).join("")}</div>
+        <button type="button" class="fk-days-rep" data-days-copy="${k}"><span class="material-symbols-rounded">content_copy</span>Lặp lại buổi này vào ngày khác</button></div>`).join("")}
       ${warn.map(w=> `<div class="fk-days-warn">⚠️ ${esc(w)}</div>`).join("")}
       <button type="button" class="btn btn-primary btn-block" id="fk-days-save" style="margin-top:6px;" ${changed ? "" : "disabled"}>Lưu lịch mới</button>
       ${changed ? `<button type="button" class="btn btn-ghost btn-block" id="fk-days-reset" style="margin-top:4px;">Hoàn tác</button>` : ""}`);
@@ -558,6 +560,10 @@ function openDays(plan, onDone){
       const [i, d] = b.dataset.daysSet.split(":"); const idx = Number(i), j = draft.indexOf(d);
       if(j >= 0 && j !== idx) draft[j] = draft[idx];                 // ngày đã có buổi khác → 2 buổi đổi chỗ
       draft[idx] = d; try{ haptic("light"); }catch(e){} paint();
+    }));
+    sc.querySelectorAll("[data-days-copy]").forEach(b=> b.addEventListener("click", ()=>{
+      if(draft.some((d, i)=> d !== src[i])){ say("Hãy bấm Lưu lịch mới (hoặc Hoàn tác) trước khi lặp lại buổi", "info"); return; }
+      openCopy(plan, b.dataset.daysCopy, onDone);
     }));
     const rs = document.getElementById("fk-days-reset"); if(rs) rs.addEventListener("click", ()=>{ draft = src.slice(); paint(); });
     document.getElementById("fk-days-save").addEventListener("click", ()=>{
@@ -571,6 +577,213 @@ function openDays(plan, onDone){
     });
   };
   paint();
+}
+/* ---------------------------------------------------------------------
+   5. SAO CHÉP BUỔI TẬP SANG NGÀY KHÁC (26/11) — giáo án 4 buổi/tuần muốn lặp lại buổi vào ngày trống cho đủ tuần.
+      · Sao chép SÂU cả buổi (tên, cường độ, thời lượng, mọi trường của từng bài: custom, hiệp × lần, nghỉ, kiểu một bên/hai bên,
+        dụng cụ, mục tiêu cardio, video đã gắn, buổi Hyrox gắn kèm…) — bài của bản sao có uid MỚI nên sửa bản sao không đụng bản gốc.
+      · Thứ gắn theo uid đi theo bản sao: siêu hiệp / liên hoàn (state.trainingPro.links[planId][ngày] = "uidA>uidB"),
+        "hiệp cuối AMRAP" (state.trainingPro.amrapItems[uid]).
+      · Lịch sử "lần trước" / tự tăng tạ / kỷ lục lưu theo MÃ BÀI (exKey) chứ không theo ngày → bản sao dùng chung, không cần chép.
+      · Ghi đè ngày đang có buổi → hỏi lại; sau khi chép có thanh "Hoàn tác" 6 giây (FKDays.copy trả về undo()).
+   API: FKDays.copy(plan, srcKey, dstKeys, { title }) → { ok, copied, replaced, undo } · FKDays.openCopy(plan, srcKey, onDone)
+        · FKDays.openCopyFrom(plan, dstKey, onDone) · FKDays.undoLast()
+   --------------------------------------------------------------------- */
+const clone = o=> JSON.parse(JSON.stringify(o == null ? null : o));
+const newUid = it=>{ const u = typeof uid === "function" ? uid() : ("u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)); return it && it.exerciseId ? it.exerciseId + "_" + u : u; };
+const cleanTitle = (v, d)=>{ try{ if(typeof fkCleanName === "function") return fkCleanName(v, d); }catch(e){} const t = String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 60); return t || d || ""; };
+function tpStore(make){ const S = ST(); if(!S) return null; if(!S.trainingPro || typeof S.trainingPro !== "object"){ if(!make) return null; S.trainingPro = {}; } return S.trainingPro; }
+function copyDay(plan, srcKey, dstKeys, opts){
+  opts = opts || {};
+  if(!plan || !plan.days || DKEYS.indexOf(srcKey) < 0 || !isTrain(plan.days[srcKey])) return { ok:false, reason:"src", copied:[], replaced:[] };
+  const dst = Array.from(new Set((Array.isArray(dstKeys) ? dstKeys : [dstKeys]).filter(k=> DKEYS.indexOf(k) >= 0 && k !== srcKey)));
+  if(!dst.length) return { ok:false, reason:"dst", copied:[], replaced:[] };
+  const src = plan.days[srcKey], tp = tpStore(false);
+  const L = tp && tp.links && tp.links[plan.id] && typeof tp.links[plan.id] === "object" ? tp.links[plan.id] : null;
+  const srcLinks = L && Array.isArray(L[srcKey]) ? L[srcKey] : [];
+  const amSrc = tp && tp.amrapItems && typeof tp.amrapItems === "object" ? tp.amrapItems : null;
+  /* bản chụp để hoàn tác */
+  const snap = { days:{}, links:{}, amrap:[] };
+  const replaced = dst.filter(k=> isTrain(plan.days[k]));
+  dst.forEach(k=>{ snap.days[k] = plan.days[k]; snap.links[k] = L && Array.isArray(L[k]) ? L[k].slice() : null; });
+  dst.forEach(k=>{
+    const d = clone(src), map = {};
+    d.items = (d.items || []).map(it=>{ const o = it && typeof it === "object" ? it : {}; const nu = newUid(o); map[o.uid] = nu; o.uid = nu; return o; });
+    if(opts.title != null && String(opts.title).trim()) d.title = cleanTitle(opts.title, d.title);
+    plan.days[k] = d;
+    /* siêu hiệp / liên hoàn đi theo bản sao (uid mới) — buổi nguồn không nối gì thì ngày đích cũng không còn nối cũ */
+    const nl = srcLinks.map(x=>{ const p = String(x).split(">"); return map[p[0]] && map[p[1]] ? map[p[0]] + ">" + map[p[1]] : null; }).filter(Boolean);
+    if(nl.length){ const T = tpStore(true); T.links = T.links && typeof T.links === "object" ? T.links : {}; T.links[plan.id] = T.links[plan.id] && typeof T.links[plan.id] === "object" ? T.links[plan.id] : {}; T.links[plan.id][k] = nl; }
+    else if(L && L[k]) delete L[k];
+    if(amSrc) Object.keys(map).forEach(o=>{ if(amSrc[o]){ amSrc[map[o]] = true; snap.amrap.push(map[o]); } });
+  });
+  let undone = false;
+  const undo = ()=>{
+    if(undone) return false; undone = true;
+    dst.forEach(k=>{ plan.days[k] = snap.days[k]; });
+    try{ const T = tpStore(false), LL = T && T.links && T.links[plan.id];
+      dst.forEach(k=>{ if(snap.links[k]){ const T2 = tpStore(true); T2.links = T2.links || {}; T2.links[plan.id] = T2.links[plan.id] || {}; T2.links[plan.id][k] = snap.links[k]; } else if(LL && LL[k]) delete LL[k]; });
+      if(T && T.amrapItems) snap.amrap.forEach(u=>{ delete T.amrapItems[u]; }); }catch(e){}
+    return true;
+  };
+  return { ok:true, src: srcKey, copied: dst, replaced, undo };
+}
+/* thanh "… · Hoàn tác" (dùng kiểu .nu-undo sẵn có của màn Dinh dưỡng) */
+let _undoBar = null, _lastCopy = null;
+function undoBar(msg, onUndo, ms){
+  try{
+    if(_undoBar){ clearTimeout(_undoBar.t); if(_undoBar.el && _undoBar.el.remove) _undoBar.el.remove(); _undoBar = null; }
+    const el = document.createElement("div"); el.className = "nu-undo fk-copy-undo"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
+    el.innerHTML = `<span class="material-symbols-rounded">content_copy</span><span class="nu-undo-t">${esc(msg)}</span><button type="button" class="nu-undo-b">Hoàn tác</button>`;
+    document.body.appendChild(el);
+    /* thanh mời cài app (.fk-install, z 940) nằm đúng chỗ này trên web → đẩy thanh Hoàn tác lên trên nó, không để bị che */
+    const place = ()=>{ try{ if(!el.isConnected) return; const ins = document.querySelector(".fk-install.on"), r = ins && ins.getBoundingClientRect ? ins.getBoundingClientRect() : null;
+      if(r && r.height > 0 && r.top > 0){ el.style.bottom = Math.round(window.innerHeight - r.top + 10) + "px"; el.style.zIndex = "941"; } else if(el.style.bottom){ el.style.bottom = ""; el.style.zIndex = ""; } }catch(e){} };
+    place(); [350, 900, 1800, 3200, 4600].forEach(ms=> setTimeout(place, ms));        // thanh mời cài có thể hiện ra / đóng lại trong lúc thanh Hoàn tác đang mở
+    const close = ()=>{ if(!_undoBar || _undoBar.el !== el) return; clearTimeout(_undoBar.t); _undoBar = null; if(el.classList) el.classList.remove("show"); setTimeout(()=>{ if(el.remove) el.remove(); }, 260); };
+    const btn = el.querySelector ? el.querySelector(".nu-undo-b") : null;
+    if(btn && btn.addEventListener) btn.addEventListener("click", ()=>{ close(); onUndo(); });
+    _undoBar = { el, t: setTimeout(close, ms || 6000) };
+    if(typeof requestAnimationFrame === "function") requestAnimationFrame(()=> el.classList.add("show")); else el.classList.add("show");
+  }catch(e){ say(msg, "content_copy"); }
+}
+function refreshAll(onDone){
+  try{ if(onDone) onDone(); }catch(e){}
+  try{ if(typeof plansUI !== "undefined" && plansUI && plansUI.mode !== "list" && typeof renderPlansScreen === "function" && !onDone) renderPlansScreen(); }catch(e){}
+  try{ if(typeof renderWorkoutScreen === "function") renderWorkoutScreen(); }catch(e){}
+}
+/** Chép + lưu + thanh Hoàn tác. Trả kết quả của copyDay. */
+function commitCopy(plan, srcKey, dstKeys, opts, onDone){
+  const r = copyDay(plan, srcKey, dstKeys, opts);
+  if(!r.ok){ say("Không sao chép được — hãy chọn ít nhất một ngày khác ngày nguồn", "error"); return r; }
+  save(); haptic("success");
+  _lastCopy = r;
+  refreshAll(onDone);
+  const n = trainingDays(plan).length;
+  undoBar(`Đã chép sang ${r.copied.map(k=> DSHORT[k]).join(" · ")}${r.replaced.length ? ` (thay ${r.replaced.length} buổi)` : ""} · ${n} buổi/tuần`, ()=>{
+    if(r.undo()){ save(); refreshAll(onDone); say(`Đã hoàn tác — còn ${trainingDays(plan).length} buổi/tuần`, "undo"); }
+  });
+  return r;
+}
+function undoLast(){ const r = _lastCopy; _lastCopy = null; if(r && r.undo()){ save(); return true; } return false; }
+function copyCss(){
+  daysCss();
+  if(document.getElementById("fk-copy-css")) return;
+  const s = document.createElement("style"); s.id = "fk-copy-css";
+  s.textContent = `.fk-copy-src{ display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; background:rgba(128,128,128,.12); margin:0 0 12px; }
+.fk-copy-src .material-symbols-rounded{ flex:none; font-size:20px; color:var(--primary,#5EE6C7); } .fk-copy-src b{ display:block; font-size:14px; overflow-wrap:anywhere; } .fk-copy-src small{ display:block; font-size:12px; color:var(--text-muted); margin-top:2px; }
+.fk-copy-list{ display:flex; flex-direction:column; gap:6px; margin:0 0 12px; }
+.fk-copy-day{ display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:8px 12px; border-radius:14px; border:1px solid rgba(128,128,128,.28); background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.fk-copy-day .d{ flex:0 0 38px; height:36px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:rgba(128,128,128,.14); font-size:12.5px; font-weight:700; }
+.fk-copy-day .t{ flex:1; min-width:0; } .fk-copy-day .t b{ display:block; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .fk-copy-day .t small{ display:block; font-size:12px; color:var(--text-muted); margin-top:1px; }
+.fk-copy-day .c{ flex:0 0 24px; width:24px; height:24px; border-radius:8px; border:2px solid rgba(128,128,128,.5); display:flex; align-items:center; justify-content:center; }
+.fk-copy-day .c .material-symbols-rounded{ font-size:16px; opacity:0; }
+.fk-copy-day.on{ border-color:var(--primary,#5EE6C7); background:rgba(94,230,199,.1); background:color-mix(in srgb, var(--primary,#5EE6C7) 9%, transparent); } .fk-copy-day.on .d{ background:var(--primary,#5EE6C7); color:var(--navy,#061A24); }
+.fk-copy-day.on .c{ background:var(--primary,#5EE6C7); border-color:transparent; color:var(--navy,#061A24); } .fk-copy-day.on .c .material-symbols-rounded{ opacity:1; }
+.fk-copy-day.on.rep small{ color:var(--warn,#FFC44C); font-weight:600; }
+.fk-copy-day[disabled]{ opacity:.5; cursor:default; } .fk-copy-day[disabled] .c{ border-style:dashed; }
+.fk-copy-day.pick .c{ border:none; } .fk-copy-day.pick .c .material-symbols-rounded{ opacity:.6; font-size:20px; }
+.fk-days-rep{ display:inline-flex; align-items:center; gap:6px; margin-top:8px; min-height:36px; padding:0 10px; border-radius:10px; border:1px dashed rgba(128,128,128,.45); background:transparent; color:inherit; font:600 12.5px/1.2 inherit; font-family:inherit; cursor:pointer; }
+.fk-days-rep .material-symbols-rounded{ font-size:15px; color:var(--primary,#5EE6C7); }
+.fk-copy-btn{ margin-top:10px; } .fk-copy-from{ margin-top:10px; }
+.nu-undo.fk-copy-undo{ width:max-content; } .nu-undo.fk-copy-undo .nu-undo-t{ white-space:normal; line-height:1.3; padding:4px 0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }`;
+  document.head.appendChild(s);
+}
+const dayInfo = d=> isTrain(d) ? `${d.items.length} bài${Number(d.duration) > 0 ? " · " + Number(d.duration) + " phút" : ""}` : "Nghỉ";
+/** Tờ "Sao chép buổi tập": chọn MỘT hoặc NHIỀU ngày đích + (tuỳ chọn) tên bản sao */
+function openCopy(plan, srcKey, onDone){
+  plan = plan || (typeof getActivePlan === "function" ? getActivePlan() : null);
+  if(!plan || !plan.days || typeof openSheet !== "function") return;
+  if(!isTrain(plan.days[srcKey])){ say("Ngày này chưa có bài tập để sao chép", "info"); return; }
+  copyCss();
+  const src = plan.days[srcKey];
+  const sel = new Set(); let name = String(src.title || ""), step = "pick";
+  const paint = ()=>{
+    const rep = Array.from(sel).filter(k=> isTrain(plan.days[k]));
+    if(step === "confirm"){
+      openSheet(`
+        <div style="text-align:center;padding:10px 0;">
+          <span class="material-symbols-rounded" style="font-size:44px;color:var(--warn);">warning</span>
+          <h3 style="margin-top:10px;">Thay thế ${rep.length} buổi đang có?</h3>
+          <p class="small-note" style="margin-top:6px;">${rep.map(k=> `<b>${DLABEL[k]}</b> — ${esc(plan.days[k].title || "Buổi tập")} (${plan.days[k].items.length} bài)`).join("<br>")}</p>
+          <p class="small-note" style="margin-top:8px;">Bài tập của ${rep.length > 1 ? "các ngày này" : "ngày này"} sẽ được thay bằng bản sao của “${esc(src.title || "Buổi tập")}”. Bạn có thể bấm Hoàn tác ngay sau đó.</p>
+          <div style="display:flex;gap:10px;margin-top:18px;">
+            <button type="button" class="btn btn-outline btn-block" id="fk-copy-back">Quay lại</button>
+            <button type="button" class="btn btn-primary btn-block" id="fk-copy-yes">Thay thế</button>
+          </div>
+        </div>`);
+      document.getElementById("fk-copy-back").addEventListener("click", ()=>{ step = "pick"; paint(); });
+      document.getElementById("fk-copy-yes").addEventListener("click", go);
+      return;
+    }
+    openSheet(`
+      <div class="sheet-header"><h3>Sao chép buổi tập</h3><button class="icon-btn" onclick="closeSheet()" aria-label="Đóng"><span class="material-symbols-rounded">close</span></button></div>
+      <div class="fk-copy-src"><span class="material-symbols-rounded">content_copy</span><div><b>${esc(src.title || "Buổi tập")}</b><small>${DLABEL[srcKey]} · ${dayInfo(src)} · chép toàn bộ bài, hiệp × lần, nghỉ, siêu hiệp</small></div></div>
+      <p class="small-note" style="margin:0 0 8px;">Chọn một hoặc nhiều ngày nhận bản sao:</p>
+      <div class="fk-copy-list" role="group" aria-label="Ngày nhận bản sao">${DKEYS.map(k=>{
+        const d = plan.days[k], isSrc = k === srcKey, on = sel.has(k), has = isTrain(d);
+        return `<button type="button" class="fk-copy-day${on ? " on" : ""}${on && has ? " rep" : ""}" data-copy-day="${k}" role="checkbox" aria-checked="${on}" ${isSrc ? "disabled aria-disabled=\"true\"" : ""}>
+          <span class="d">${DSHORT[k]}</span>
+          <span class="t"><b>${isSrc ? esc(d.title || "Buổi tập") : has ? esc(d.title || "Buổi tập") : "Nghỉ"}</b><small>${isSrc ? "Buổi nguồn" : has ? (on ? "Sẽ thay thế buổi này" : dayInfo(d) + " · đang có buổi") : (on ? "Sẽ thêm buổi mới" : "Ngày trống")}</small></span>
+          <span class="c"><span class="material-symbols-rounded">${isSrc ? "lock" : "check"}</span></span></button>`; }).join("")}</div>
+      <div class="field"><label for="fk-copy-name">Tên bản sao (để trống = giữ tên)</label><input type="text" id="fk-copy-name" maxlength="60" value="${esc(name)}" placeholder="${esc(src.title || "Buổi tập")}"></div>
+      ${rep.length ? `<div class="fk-days-warn" style="margin-top:10px;">⚠️ ${rep.map(k=> DLABEL[k]).join(", ")} đang có buổi — bản sao sẽ thay thế.</div>` : ""}
+      <button type="button" class="btn btn-primary btn-block" id="fk-copy-go" style="margin-top:12px;" ${sel.size ? "" : "disabled"}><span class="material-symbols-rounded">content_copy</span>${sel.size ? `Sao chép sang ${sel.size} ngày` : "Sao chép"}</button>`);
+    const sc = document.getElementById("sheet-content");
+    const nm = document.getElementById("fk-copy-name");
+    if(nm && nm.addEventListener) nm.addEventListener("input", ()=>{ name = String(nm.value || ""); });
+    sc.querySelectorAll("[data-copy-day]").forEach(b=> b.addEventListener("click", ()=>{ toggle(b.dataset.copyDay); }));
+    document.getElementById("fk-copy-go").addEventListener("click", submit);
+  };
+  const toggle = k=>{ if(k === srcKey || DKEYS.indexOf(k) < 0) return; const nm = document.getElementById("fk-copy-name"); if(nm && typeof nm.value === "string" && step === "pick" && nm.value !== "") name = nm.value; if(sel.has(k)) sel.delete(k); else sel.add(k); haptic("light"); paint(); };
+  const submit = ()=>{ if(!sel.size) return; if(Array.from(sel).some(k=> isTrain(plan.days[k]))){ step = "confirm"; paint(); return; } go(); };
+  let fired = false;
+  const go = ()=>{
+    if(fired) return; fired = true;                                  // bấm đúp "Thay thế" không chép 2 lần (lần 2 sẽ làm hỏng Hoàn tác)
+    const keys = DKEYS.filter(k=> sel.has(k));
+    if(typeof closeSheet === "function") closeSheet();
+    commitCopy(plan, srcKey, keys, { title: name }, onDone);
+  };
+  openCopy._ctl = { toggle, submit, go, setName: v=>{ name = String(v || ""); }, get step(){ return step; }, get sel(){ return Array.from(sel); } };   // cho kiểm thử
+  paint();
+}
+/** Tờ "Chép từ ngày khác" cho ngày nghỉ / trống: chọn buổi nguồn trong tuần → chép ngay vào ngày đang xem */
+function openCopyFrom(plan, dstKey, onDone){
+  plan = plan || (typeof getActivePlan === "function" ? getActivePlan() : null);
+  if(!plan || !plan.days || DKEYS.indexOf(dstKey) < 0 || typeof openSheet !== "function") return;
+  const srcs = trainingDays(plan).filter(k=> k !== dstKey);
+  if(!srcs.length){ say("Giáo án chưa có buổi nào để chép", "info"); return; }
+  copyCss();
+  const pick = k=>{ if(srcs.indexOf(k) < 0) return; if(typeof closeSheet === "function") closeSheet(); commitCopy(plan, k, [dstKey], {}, onDone); };
+  openSheet(`
+    <div class="sheet-header"><h3>Chép từ ngày khác</h3><button class="icon-btn" onclick="closeSheet()" aria-label="Đóng"><span class="material-symbols-rounded">close</span></button></div>
+    <p class="small-note" style="margin:-4px 0 10px;">Chọn buổi muốn lặp lại vào <b>${DLABEL[dstKey]}</b>. Bản sao độc lập — sửa sau không ảnh hưởng buổi gốc.${isTrain(plan.days[dstKey]) ? " Buổi đang có ở ngày này sẽ bị thay." : ""}</p>
+    <div class="fk-copy-list">${srcs.map(k=>{ const d = plan.days[k]; return `<button type="button" class="fk-copy-day pick" data-copy-from="${k}">
+      <span class="d">${DSHORT[k]}</span><span class="t"><b>${esc(d.title || "Buổi tập")}</b><small>${dayInfo(d)}${d.intensity ? " · " + esc(d.intensity) : ""}</small></span>
+      <span class="c"><span class="material-symbols-rounded">content_copy</span></span></button>`; }).join("")}</div>`);
+  document.getElementById("sheet-content").querySelectorAll("[data-copy-from]").forEach(b=> b.addEventListener("click", ()=> pick(b.dataset.copyFrom)));
+  openCopyFrom._ctl = { pick };
+}
+/** Màn Sửa giáo án: nút "Sao chép buổi này sang ngày khác" (ngày có bài) / "Chép từ ngày khác" (ngày nghỉ, trống) */
+function mountCopy(plan, dayKey, box){
+  try{
+    if(!plan || !plan.days || !plan.days[dayKey] || !box || (box.querySelector(".fk-copy-btn") || box.querySelector(".fk-copy-from"))) return;
+    copyCss();
+    const rer = ()=>{ try{ renderPlansScreen(); }catch(e){} };
+    if(isTrain(plan.days[dayKey])){
+      const card = box.querySelector(".card"); if(!card) return;
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-outline btn-block fk-copy-btn";
+      b.innerHTML = `<span class="material-symbols-rounded">content_copy</span>Sao chép buổi này sang ngày khác`;
+      b.addEventListener("click", ()=> openCopy(plan, dayKey, rer));
+      card.appendChild(b);
+    } else if(trainingDays(plan).length){
+      const hint = box.querySelector(".empty-hint"); if(!hint) return;
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-outline btn-block fk-copy-from";
+      b.innerHTML = `<span class="material-symbols-rounded">content_copy</span>Chép từ ngày khác`;
+      b.addEventListener("click", ()=> openCopyFrom(plan, dayKey, rer));
+      hint.insertAdjacentElement("afterend", b);
+    }
+  }catch(e){}
 }
 /** Nút "Đổi ngày tập" ở hàng nút của màn Tập luyện + trong màn sửa giáo án */
 function mountDays(){
@@ -593,11 +806,13 @@ function installDays(){
       if(ui && ui.mode !== "list" && box && !box.querySelector(".fk-days-edit")){ const plan = ST().plans && ST().plans[ui.planId], tabs = box.querySelector(".day-tabs");
         if(plan && tabs){ const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-outline btn-sm fk-days-edit"; b.style.margin = "0 0 12px";
           b.innerHTML = `<span class="material-symbols-rounded" style="font-size:16px;">event_available</span>Đổi ngày tập (VD 2-4-6 → 3-5-7)`;
-          b.addEventListener("click", ()=> openDays(plan, ()=>{ try{ renderPlansScreen(); }catch(e){} })); tabs.insertAdjacentElement("afterend", b); } } }catch(e){}
+          b.addEventListener("click", ()=> openDays(plan, ()=>{ try{ renderPlansScreen(); }catch(e){} })); tabs.insertAdjacentElement("afterend", b); } }
+      if(ui && ui.mode !== "list" && box){ const plan2 = ST().plans && ST().plans[ui.planId]; if(plan2) mountCopy(plan2, ui.day, box); } }catch(e){}
     return r; }; } }catch(e){}
   setTimeout(mountDays, 800);
 }
-G.FKDays = { __v:1, KEYS: DKEYS, trainingDays, remap, shift, assign, backToBack, open: openDays, mount: mountDays };
+G.FKDays = { __v:2, KEYS: DKEYS, trainingDays, remap, shift, assign, backToBack, open: openDays, mount: mountDays,
+  copy: copyDay, commitCopy, openCopy, openCopyFrom, mountCopy, undoLast, get _copyCtl(){ return openCopy._ctl; }, get _fromCtl(){ return openCopyFrom._ctl; } };
 try{ installDays(); }catch(e){}
 
 G.FKEquip = { __v:1, FAMILIES, EQ, PROFILES, familyOf, optionsOf, currentOf, preferred, setItem, swap, applyPrefs, convertPlan, mount, openGymSheet, viName, imgOf };

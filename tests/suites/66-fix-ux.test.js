@@ -288,7 +288,7 @@ module.exports = {
       assert.ok(m, "thiếu CSP");
       assert.match(m[1], /object-src 'none'/);
       assert.match(m[1], /base-uri 'self'/);
-      assert.ok(!/unsafe-eval/.test(m[1]), "CSP cho phép unsafe-eval");
+      assert.ok(!/'unsafe-eval'/.test(m[1]), "CSP cho phép unsafe-eval");   // 23/11: 'wasm-unsafe-eval' (chỉ cho biên dịch WebAssembly — bộ giải nén meshopt của glb Hyrox) được phép; 'unsafe-eval' (eval JS) vẫn cấm
       assert.match(m[1], /script-src 'self'[^;]*https:\/\/cdnjs\.cloudflare\.com/, "loadJSZip cần cdnjs trong script-src");
     });
 

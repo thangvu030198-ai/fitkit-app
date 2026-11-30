@@ -56,7 +56,9 @@ module.exports = {
       for(const f of ["cloud-social.js","pt-connect.js","community.js","cloud-events.js","events.js","shop.js","pt-connect.css","community.css","events.css","shop.css",
         "assets/favicon.svg","assets/favicon-32.png","assets/brand/logo-lockup-light.svg","assets/brand/logo-lockup-dark.svg","assets/brand/logo-full.png"])
         assert.ok(sw.includes(`"./${f}"`), "sw.js thiếu " + f);
-      const missing = [...sw.matchAll(/"\.\/([^"]+)"/g)].map(m=> m[1]).filter(f=> !fs.existsSync(path.join(APP_DIR, f)));
+      // 30/11 (v109): bản "chỉ Gym" — cờ HYROX_LIVE = false + không có thư mục hyrox/ → HX_ASSETS (không tải lúc cài) được phép vắng mặt (docs/DEV-NOTES.md §1b)
+      const hxOff = /^const HYROX_LIVE = false;/m.test(read("sport-picker.js")) && !fs.existsSync(path.join(APP_DIR, "hyrox"));
+      const missing = [...sw.matchAll(/"\.\/([^"]+)"/g)].map(m=> m[1]).filter(f=> !(hxOff && /^hyrox\//.test(f)) && !fs.existsSync(path.join(APP_DIR, f)));
       expectNone(missing, "sw.js trỏ tới file không tồn tại");
     });
     t.test("prepare-www.sh: chép assets/brand (svg+png, bỏ source/), favicon, og-tapeasy.jpg; tự kiểm ảnh mà index/manifest/sw cần; dừng khi thiếu", ()=>{

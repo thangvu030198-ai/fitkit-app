@@ -44,6 +44,8 @@ function buzz(){ try{ if(navigator.vibrate) navigator.vibrate(8); }catch(e){} }
 function curKey(){ try{ const ss = typeof session !== "undefined" ? session : null; const it = ss && ss.items && ss.items[ss.idx]; return it && typeof exKey === "function" ? exKey(it) : ""; }catch(e){ return ""; } }
 function histHTML(){
   let L = [];
+  try{ const C = G.FKCardio ? G.FKCardio.history(curKey()) : [];      // 26/11: bài máy chạy bộ → lịch sử độ dốc · tốc độ · phút
+    if(C.length) return `<div class="sf-hist">${C.slice(-5).reverse().map(x=> `<div><span>${esc(String(x.date || "").slice(8, 10))}/${esc(String(x.date || "").slice(5, 7))}</span><b>${(x.sets || []).map(r=> esc(G.FKCardio.setTxt(r))).join(" | ")}</b>${x.km ? `<small>≈ ${esc(fmt(x.km))} km</small>` : ""}</div>`).join("")}</div>`; }catch(e){}
   try{ const h = state.setHist && state.setHist[curKey()]; L = h && Array.isArray(h.list) ? h.list.slice(-5).reverse() : []; }catch(e){}
   if(!L.length) return `<div class="sf-hist"><p>Chưa có buổi nào của bài này.</p></div>`;
   return `<div class="sf-hist">${L.map(x=> `<div><span>${esc(String(x.date || "").slice(8, 10))}/${esc(String(x.date || "").slice(5, 7))}</span><b>${(x.sets || []).filter(r=> r.t !== "w").map(r=> `${Number(r.kg) > 0 ? esc(fmt(r.kg)) + "×" : ""}${esc(r.reps)}`).join(" · ")}</b>${x.e1rm ? `<small>1RM ~${Math.round(x.e1rm)}</small>` : ""}</div>`).join("")}</div>`;
@@ -62,6 +64,8 @@ function barHTML(c){
       <button type="button" class="sf-done all" data-sf-next><span class="material-symbols-rounded">check</span>${esc(nextLabel())}</button>`;
   }
   if(isSided(c.row)) return sidedHTML(c);
+  if(isCm(c.row)) return cmHTML(c);
+  if(isHx(c.row)) return hxHTML(c);
   const kgIn = c.row.querySelector("input[data-kg]"), rpIn = c.row.querySelector("input[data-reps]");
   const kg = kgIn ? (kgIn.value !== "" ? kgIn.value : "") : null;
   const reps = rpIn ? rpIn.value : "";
@@ -84,6 +88,70 @@ function barHTML(c){
     ${rpeHTML(c.row, n)}`}
     <button type="button" class="sf-done" data-sf-done><span class="material-symbols-rounded">check</span>XONG HIỆP ${n}<small>${kg !== null && kg !== "" ? `${esc(fmt(numv(kg)))} kg × ` : ""}${esc(reps || "–")} lần</small></button>`;
 }
+/* ===== 23/11/2026 — BÀI HYROX TÍNH QUÃNG / THỜI GIAN =====
+   Hàng hiệp của bài Hyrox (hyrox-core.js · setRowHTML) không có ô kg × lần mà có các ô [data-hx-f] = m (quãng, mét) · t (phút:giây) ·
+   kg (tạ) · n (số lần). Thanh hiện ĐÚNG đơn vị: −/+ cho m / kg / lần, ô thời gian (chạm để gõ phút:giây), nút "XONG HIỆP n · 500 m · 2:05 · 20 kg"
+   thay cho "– lần". Chỉ chạy khi hàng có [data-hx-f] → bài Gym không đổi gì. */
+const HX_F = { m: ["M", "m", "Quãng"], t: ["PHÚT:GIÂY", "", "Thời gian"], kg: ["KG", "kg", "Tạ"], n: ["LẦN", "lần", "Số lần"] };
+function isHx(row){ return !!(row && row.querySelector && row.querySelector("[data-hx-f]")); }
+function hxInp(row, f){ return row && row.querySelector ? row.querySelector('[data-hx-f="' + f + '"]') : null; }
+function hxFields(row){ return ["m", "n", "kg", "t"].filter(f=> hxInp(row, f)); }
+function hxVal(row, f){ const el = hxInp(row, f); return el && el.value != null ? String(el.value).trim() : ""; }
+function hxStep(f, v){ return f === "m" ? (v >= 400 ? 100 : v >= 100 ? 50 : 25) : f === "n" ? (v >= 30 ? 5 : 1) : stepNow(v || null); }
+/** "500 m · 2:05 · 20 kg" — đúng đơn vị từng ô, bỏ ô trống (trừ thời gian: "-:--" để nhắc ghi; ô số to để trống = "–" như ô kg của Gym) */
+function hxSummary(row){
+  return hxFields(row).map(f=>{ const v = hxVal(row, f);
+    if(f === "t") return v || "-:--";
+    return v !== "" && numv(v) > 0 ? fmt(numv(v)) + " " + HX_F[f][1] : ""; }).filter(Boolean).join(" · ");
+}
+function hxHTML(c){
+  const total = c.list.length, n = c.i + 1, F = hxFields(c.row), prev = prevText(c.row);
+  const box = f=>{ const v = hxVal(c.row, f), d = HX_F[f];
+    if(f === "t") return `<div class="sf-step sf-hx-t" aria-label="${d[2]} hiệp ${n}"><div class="sf-val" data-sf-hxfocus="t" role="button" tabindex="0" aria-label="Nhập thời gian hiệp ${n}, phút:giây"><b>${esc(v || "–")}</b><small>${d[0]}</small></div></div>`;
+    const st = hxStep(f, numv(v));
+    return `<div class="sf-step" aria-label="${d[2]} hiệp ${n}">
+        <button type="button" data-sf="hx:${f}:-" aria-label="Giảm ${fmt(st)} ${d[1]}">−</button>
+        <div class="sf-val"><b>${esc(v === "" ? "–" : fmt(numv(v)))}</b><small>${d[0]}${f === "kg" ? ` <i data-sf-stepkg role="button" tabindex="0" aria-label="Đổi bước tạ, đang ${fmt(st)} kg">±${esc(fmt(st))}</i>` : ""}</small></div>
+        <button type="button" data-sf="hx:${f}:+" aria-label="Tăng ${fmt(st)} ${d[1]}">+</button>
+      </div>`; };
+  const main = F.filter(f=> f !== "t").slice(0, 2), rest = F.filter(f=> !main.includes(f));
+  return `<div class="sf-head"><b>Hiệp ${n}/${total}</b>${prev ? `<span>${esc(prev)}</span>` : ""}${headTools()}</div>${histOpen ? histHTML() : ""}${undoHTML()}
+    ${minimized ? "" : `${main.length ? `<div class="sf-steppers">${main.map(box).join("")}</div>` : ""}${rest.length ? `<div class="sf-steppers">${rest.map(box).join("")}</div>` : ""}`}
+    <button type="button" class="sf-done" data-sf-done><span class="material-symbols-rounded">check</span>XONG HIỆP ${n}<small>${esc(hxSummary(c.row) || "ghi quãng / thời gian")}</small></button>`;
+}
+
+/* ===== 26/11/2026 — BÀI CARDIO TRÊN MÁY CHẠY BỘ (cardio-machine.js) =====
+   Hàng hiệp có 3 ô [data-cm-f] = inc (độ dốc %) · spd (tốc độ km/h) · min (thời gian phút) → thanh hiện 3 bộ −/+ đúng đơn vị thay cho kg × lần,
+   chạm vào số để gõ tay ở hàng hiệp; nút "XONG HIỆP n · 12 % · 4,8 km/h · 30 phút". Chỉ chạy khi hàng có [data-cm-f] → bài tạ / Hyrox không đổi gì. */
+const CM_F = { inc: ["DỐC %", "%", "Độ dốc", 40], spd: ["KM/H", "km/h", "Tốc độ", 30], min: ["PHÚT", "phút", "Thời gian", 600] };
+function isCm(row){ return !!(row && row.querySelector && row.querySelector("[data-cm-f]")); }
+function cmInp(row, f){ return row && row.querySelector ? row.querySelector('[data-cm-f="' + f + '"]') : null; }
+function cmFields(row){ return ["inc", "spd", "min"].filter(f=> cmInp(row, f)); }
+function cmVal(row, f){ const el = cmInp(row, f); return el && el.value != null ? String(el.value).trim() : ""; }
+function cmStep(f, v){ return f === "inc" ? 0.5 : f === "spd" ? (v >= 8 ? 0.5 : 0.1) : (v >= 20 ? 5 : 1); }
+/** "12 % · 4,8 km/h · 30 phút" — bỏ ô trống */
+function cmSummary(row){
+  return cmFields(row).map(f=>{ const v = cmVal(row, f); return v !== "" && (numv(v) > 0 || f === "inc") ? fmt(numv(v)) + " " + CM_F[f][1] : ""; }).filter(Boolean).join(" · ");
+}
+/** "Lần trước 12 % · 4,8 km/h · 30 phút" của đúng hiệp (không có thì hiệp cuối lần trước) */
+function cmPrev(c){
+  try{ const L = G.FKCardio && state.setLog ? G.FKCardio.cmSets(state.setLog[curKey()]) : []; const s = L[c.i] || L[L.length - 1];
+    return s ? "Lần trước " + G.FKCardio.setTxt(s) : prevText(c.row); }catch(e){ return ""; }
+}
+function cmHTML(c){
+  const total = c.list.length, n = c.i + 1, F = cmFields(c.row), prev = cmPrev(c);
+  const box = f=>{ const v = cmVal(c.row, f), d = CM_F[f], st = cmStep(f, numv(v));
+    return `<div class="sf-step sf-cm" aria-label="${d[2]} hiệp ${n}">
+        <button type="button" data-sf="cm:${f}:-" aria-label="Giảm ${fmt(st)} ${d[1]}">−</button>
+        <div class="sf-val" data-sf-cmfocus="${f}" role="button" tabindex="0" aria-label="Nhập ${d[2].toLowerCase()} hiệp ${n}"><b>${esc(v === "" ? "–" : fmt(numv(v)))}</b><small>${d[0]}</small></div>
+        <button type="button" data-sf="cm:${f}:+" aria-label="Tăng ${fmt(st)} ${d[1]}">+</button>
+      </div>`; };
+  const main = F.filter(f=> f !== "min"), rest = F.filter(f=> f === "min");
+  return `<div class="sf-head"><b>Hiệp ${n}/${total}</b>${prev ? `<span>${esc(prev)}</span>` : ""}${headTools()}</div>${histOpen ? histHTML() : ""}${undoHTML()}
+    ${minimized ? "" : `${main.length ? `<div class="sf-steppers">${main.map(box).join("")}</div>` : ""}${rest.length ? `<div class="sf-steppers">${rest.map(box).join("")}</div>` : ""}`}
+    <button type="button" class="sf-done" data-sf-done><span class="material-symbols-rounded">check</span>XONG HIỆP ${n}<small>${esc(cmSummary(c.row) || "ghi dốc / tốc độ / phút")}</small></button>`;
+}
+
 /* ===== 21/11/2026 (2) — BÀI GHI RIÊNG TRÁI / PHẢI =====
    Hàng hiệp có ô bên phải (.set-row.uni + input[data-kg-r]) → thanh có bộ chọn bên "T · Tay trái | P · Tay phải";
    −/+ KG, −/+ LẦN, RPE nhanh điều khiển ĐÚNG ô của bên đang chọn (data-kg / data-reps / select.rpe ↔ data-kg-r / data-reps-r / select.rpe-r).
@@ -200,6 +268,10 @@ function paint(){
 }
 function bind(bar){
   bar.addEventListener("click", (e)=>{
+    const cf = e.target.closest ? e.target.closest("[data-sf-cmfocus]") : null;      // bài máy chạy bộ: chạm số → gõ tay ở hàng hiệp
+    if(cf){ const cc = current(), inp = cc && cc.row ? cmInp(cc.row, cf.getAttribute("data-sf-cmfocus")) : null; if(inp){ try{ inp.focus(); if(inp.select) inp.select(); if(inp.scrollIntoView) inp.scrollIntoView({ block:"center" }); }catch(err){} } return; }
+    const hf = e.target.closest ? e.target.closest("[data-sf-hxfocus]") : null;      // bài Hyrox: chạm ô thời gian → gõ phút:giây ở hàng hiệp
+    if(hf){ const cc = current(), inp = cc && cc.row ? hxInp(cc.row, hf.getAttribute("data-sf-hxfocus")) : null; if(inp){ try{ inp.focus(); if(inp.select) inp.select(); if(inp.scrollIntoView) inp.scrollIntoView({ block:"center" }); }catch(err){} } return; }
     const t = e.target.closest ? e.target.closest("button,[data-sf-stepkg]") : null; if(!t) return;
     const c = current(); if(!c) return;
     if(t.hasAttribute("data-sf-min")){ minimized = !minimized; try{ localStorage.setItem("fk_focus_min", minimized ? "1" : "0"); }catch(err){} paint(); return; }
@@ -228,6 +300,16 @@ function act(t, c){
     const kgIn = sided ? sideInp(c.row, sd, "kg") : c.row.querySelector("input[data-kg]");
     const rpIn = sided ? sideInp(c.row, sd, "reps") : c.row.querySelector("input[data-reps]");
     const k = t.dataset ? t.dataset.sf : ga("data-sf");
+    if(k && k.indexOf("cm:") === 0){      // bài máy chạy bộ: −/+ theo đơn vị của ô (% / km/h / phút)
+      const p = k.split(":"), inp = cmInp(c.row, p[1]); if(!inp || !CM_F[p[1]]) return;
+      const base = numv(inp.value), st = cmStep(p[1], p[2] === "+" ? base : base - 0.0001), v = Math.min(CM_F[p[1]][3], Math.max(0, Math.round((base + (p[2] === "+" ? st : -st)) * 10) / 10));
+      setVal(inp, v || (p[1] === "inc" && inp.value !== "") ? fmt(v) : ""); buzz(); paint(); return;
+    }
+    if(k && k.indexOf("hx:") === 0){      // bài Hyrox: −/+ theo đơn vị của ô (m / kg / lần)
+      const p = k.split(":"), inp = hxInp(c.row, p[1]); if(!inp) return;
+      const base = numv(inp.value), st = hxStep(p[1], base), v = Math.max(0, Math.round((base + (p[2] === "+" ? st : -st)) * 100) / 100);
+      setVal(inp, v ? String(v) : ""); buzz(); paint(); return;
+    }
     if(k === "kg+" || k === "kg-"){
       let base = numv(kgIn && kgIn.value);
       if(!base && kgIn && sd === "R") base = numv((sideInp(c.row, "L", "kg") || {}).value);     // bên phải trống → bắt đầu từ bên trái cùng hiệp
@@ -263,6 +345,6 @@ function install(){
   renderSessionStep = function(){ const out = _r.apply(this, arguments); try{ paint(); }catch(e){ try{ console.warn("[focus]", e); }catch(_){} } return out; };
   return true;
 }
-G.FKFocus = { paint, current, prevText, barHTML, act, isSided, sideVals, STEPS, get kgStep(){ return kgStep; }, get side(){ return side; }, install };
+G.FKFocus = { paint, current, prevText, barHTML, act, isSided, isHx, hxSummary, isCm, cmSummary, sideVals, STEPS, get kgStep(){ return kgStep; }, get side(){ return side; }, install };
 if(!install()) document.addEventListener("DOMContentLoaded", install, { once: true });
 })(typeof window !== "undefined" ? window : globalThis);
