@@ -10,7 +10,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/12/view-base/",
-  "srcUuid": "5148c579-5df2-4618-9a7b-a2e29ac4dd7d",
+  "srcUuid": "a79a9c84-d84f-4152-a8f1-8c524343f0c3",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -24,7 +24,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/46/view-base/",
-  "srcUuid": "d45df7af-586b-42d0-bc56-d1e028812f12",
+  "srcUuid": "2c48bf6f-e1ba-406c-9a5e-48707abcf4c5",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -33,12 +33,12 @@
   "category": "Chest",
   "file": "73.mp4",
   "thumb": "73.jpg",
-  "duration": 16,
+  "duration": 9,
   "author": "Goulart",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/73/view-base/",
-  "srcUuid": "2bdb390c-312c-4497-a722-5eed2c823e5a",
+  "srcUuid": "636fc5a2-b156-4de7-9c1a-6f9ff8a74ccb",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -52,7 +52,21 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/75/view-base/",
-  "srcUuid": "080c799b-8afd-4130-8d72-9cef0cd79f54",
+  "srcUuid": "9b11376f-ba10-4e74-b43d-fd22a077e960",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 81,
+  "name": "Bent Over Dumbbell Rows (Single Arm)",
+  "category": "Back",
+  "file": "81.mp4",
+  "thumb": "81.jpg",
+  "duration": 23,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/81/view-base/",
+  "srcUuid": "e77555c7-8165-44c9-904d-2007471d8232",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -61,12 +75,26 @@
   "category": "Shoulders",
   "file": "82.mp4",
   "thumb": "82.jpg",
-  "duration": 8,
+  "duration": 6,
   "author": "Goulart",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/82/view-base/",
-  "srcUuid": "28b53647-27e7-47cf-8852-2ee666c8b628",
+  "srcUuid": "9f73d70f-3a98-4217-8721-1497b033e224",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 83,
+  "name": "Bent Over Rowing",
+  "category": "Back",
+  "file": "83.mp4",
+  "thumb": "83.jpg",
+  "duration": 6,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/83/view-base/",
+  "srcUuid": "087194df-3359-4137-a902-9f8d20a79d1f",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -75,12 +103,12 @@
   "category": "Arms",
   "file": "91.mp4",
   "thumb": "91.jpg",
-  "duration": 12,
+  "duration": 11,
   "author": "Goulart",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/91/view-base/",
-  "srcUuid": "483f4bff-e108-41f1-8e7b-0caf24952552",
+  "srcUuid": "116bd377-03f1-4cbb-b766-0e7b71fedc77",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -94,7 +122,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/92/view-base/",
-  "srcUuid": "8bfb917c-3d0d-49b9-8073-5d7e01c1b894",
+  "srcUuid": "4b2bd6aa-6104-48c1-a7db-4a333dc2aff0",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -103,12 +131,40 @@
   "category": "Arms",
   "file": "95.mp4",
   "thumb": "95.jpg",
-  "duration": 10,
+  "duration": 11,
   "author": "Goulart",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/95/view-base/",
-  "srcUuid": "ab770931-47d3-44fd-aef0-ac7a64c3b794",
+  "srcUuid": "8294680f-3e56-4947-af14-9d66645dd8e2",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 161,
+  "name": "Cross-Bench Dumbbell Pullovers",
+  "category": "Chest",
+  "file": "161.mp4",
+  "thumb": "161.jpg",
+  "duration": 13,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/161/view-base/",
+  "srcUuid": "3d9b72f6-22da-49f1-93eb-3d09ba7070e4",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 184,
+  "name": "Deadlifts",
+  "category": "Back",
+  "file": "184.mp4",
+  "thumb": "184.jpg",
+  "duration": 20,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/184/view-base/",
+  "srcUuid": "264851ae-0fa3-4ff8-9f55-4208c7fe1f2d",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -122,7 +178,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/194/view-base/",
-  "srcUuid": "dd9a663f-d8ba-4621-823b-13788ccb66bc",
+  "srcUuid": "7bd969ea-a602-420b-ab92-607388f2f91b",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -131,12 +187,12 @@
   "category": "Legs",
   "file": "205.mp4",
   "thumb": "205.jpg",
-  "duration": 17,
+  "duration": 18,
   "author": "Goulart",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/205/view-base/",
-  "srcUuid": "c167ac34-ddbc-4e1b-8edf-1192e9d00e22",
+  "srcUuid": "93b5f6bd-bddc-4a47-9a7c-f1be45c52b1c",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -150,7 +206,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/206/view-base/",
-  "srcUuid": "47a65c45-6fd1-4181-b71a-3a6c882e516b",
+  "srcUuid": "bbf28534-6771-4bb3-934a-e8a7cb7961b8",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -159,12 +215,12 @@
   "category": "Arms",
   "file": "211.mp4",
   "thumb": "211.jpg",
-  "duration": 32,
+  "duration": 17,
   "author": "Goulart",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/211/view-base/",
-  "srcUuid": "85f6eb25-a76c-409e-9af9-497794ac0dfb",
+  "srcUuid": "12fa59a1-5578-4b5c-bb23-f71bc98afa09",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -178,7 +234,21 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/222/view-base/",
-  "srcUuid": "eea93fcc-6a3c-4783-8f70-0234c791a001",
+  "srcUuid": "8cce1853-e034-4953-8c41-0ba52b4442e7",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 238,
+  "name": "Fly With Dumbbells",
+  "category": "Chest",
+  "file": "238.mp4",
+  "thumb": "238.jpg",
+  "duration": 46,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/238/view-base/",
+  "srcUuid": "8b5935a2-0cfb-4579-9e8f-40b6218d1d25",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -187,12 +257,12 @@
   "category": "Arms",
   "file": "245.mp4",
   "thumb": "245.jpg",
-  "duration": 19,
+  "duration": 13,
   "author": "Goulart",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/245/view-base/",
-  "srcUuid": "c253303e-9160-4f1f-b4fe-daf1e6c8661d",
+  "srcUuid": "dc3e5939-7f95-44a1-8329-a62941d04a84",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -206,7 +276,21 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/246/view-base/",
-  "srcUuid": "2a194d11-ff5d-4bdf-849e-1c441cf7b0b1",
+  "srcUuid": "0f5dd0d2-6c1e-4482-bdd5-6d4532e2e64d",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 256,
+  "name": "Front Raises",
+  "category": "Shoulders",
+  "file": "256.mp4",
+  "thumb": "256.jpg",
+  "duration": 8,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/256/view-base/",
+  "srcUuid": "c45375e3-e0a6-4d1b-ac0d-0364c97e399f",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -220,7 +304,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/257/view-base/",
-  "srcUuid": "93145935-29db-4e52-9d2d-174b1c30c098",
+  "srcUuid": "2a94a916-5508-41d7-8a6f-d98baf3f085e",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -234,7 +318,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/272/view-base/",
-  "srcUuid": "df069052-2173-4f24-855f-a0eebe729f24",
+  "srcUuid": "90caa959-13da-4620-94cb-d99212158bb8",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -243,12 +327,12 @@
   "category": "Arms",
   "file": "275.mp4",
   "thumb": "275.jpg",
-  "duration": 12,
+  "duration": 8,
   "author": "Goulart",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/275/view-base/",
-  "srcUuid": "af1fff93-eb58-4ba7-97a4-b38ee67853b4",
+  "srcUuid": "aa8b1e86-f7ab-45c1-8bc7-19275b47cacb",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -257,12 +341,12 @@
   "category": "Legs",
   "file": "294.mp4",
   "thumb": "294.jpg",
-  "duration": 30,
+  "duration": 26,
   "author": "Goulart",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/294/view-base/",
-  "srcUuid": "45bacf4b-1bb6-4d47-8bd1-9f00eddd4019",
+  "srcUuid": "c6cf78b8-25b8-4afe-854b-6d29af10fcc9",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -276,7 +360,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/341/view-base/",
-  "srcUuid": "0cbfeace-dda9-4166-8424-f51358e88a4f",
+  "srcUuid": "cef007d0-38a1-4534-a7f9-bed5309e0c95",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -290,7 +374,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/348/view-base/",
-  "srcUuid": "de69928a-8a35-4096-821c-1f46de5e0e03",
+  "srcUuid": "db747ec0-6f38-4735-a0e4-5e5048a7536c",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -304,7 +388,21 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/349/view-base/",
-  "srcUuid": "9896d82e-d8b6-48af-bdd5-b8545dc523e9",
+  "srcUuid": "c4f0a4e3-fac5-427e-952e-32f68f759730",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 355,
+  "name": "Lat Pull Down (Straight Back)",
+  "category": "Back",
+  "file": "355.mp4",
+  "thumb": "355.jpg",
+  "duration": 19,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/355/view-base/",
+  "srcUuid": "f4e760e3-bc34-4aa1-a1b4-650a07338377",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -318,7 +416,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/365/view-base/",
-  "srcUuid": "becaf013-5044-40d0-bae9-7ed60c973737",
+  "srcUuid": "61c8c988-2a61-4254-b992-52f68b822eff",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -332,7 +430,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/366/view-base/",
-  "srcUuid": "43df4b79-d4c3-4fbf-bcb5-e0d825b84120",
+  "srcUuid": "b230ec0b-1c08-4578-9d27-7e7fd5ff6392",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -346,7 +444,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/367/view-base/",
-  "srcUuid": "e8113ae4-a0b4-42a2-8eaa-3263de64622e",
+  "srcUuid": "514f8af8-876e-43c5-9b44-54c984d94f88",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -355,12 +453,12 @@
   "category": "Legs",
   "file": "371.mp4",
   "thumb": "371.jpg",
-  "duration": 35,
+  "duration": 18,
   "author": "Goulart",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/371/view-base/",
-  "srcUuid": "6aae16b4-01b9-4eb4-935c-3250f84d2c59",
+  "srcUuid": "ead7ed04-41e9-46f2-86c4-72694229ba72",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -374,7 +472,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/374/view-base/",
-  "srcUuid": "5336822a-7803-45b3-a880-f2bbf37a28f2",
+  "srcUuid": "4f1ab810-83fd-44c7-9587-71b569781102",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -388,7 +486,35 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/375/view-base/",
-  "srcUuid": "effa7a81-dbdd-4014-83ee-ddf0fd835301",
+  "srcUuid": "042c0c50-5186-439f-acd7-653880231508",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 380,
+  "name": "Leverage Machine Iso Row",
+  "category": "Back",
+  "file": "380.mp4",
+  "thumb": "380.jpg",
+  "duration": 7,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/380/view-base/",
+  "srcUuid": "ecf00a6d-4f92-4ee6-88eb-dbc4ba613120",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 448,
+  "name": "Pendelay Rows",
+  "category": "Back",
+  "file": "448.mp4",
+  "thumb": "448.jpg",
+  "duration": 15,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/448/view-base/",
+  "srcUuid": "00aeec11-15ff-4ce0-a880-b0f411632987",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -397,12 +523,12 @@
   "category": "Arms",
   "file": "465.mp4",
   "thumb": "465.jpg",
-  "duration": 14,
+  "duration": 16,
   "author": "Goulart",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/465/view-base/",
-  "srcUuid": "5d2339a4-815f-46ba-aa19-8a763cfdeba0",
+  "srcUuid": "be212721-5167-4a2f-9a16-70d8a8c5aec7",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -416,7 +542,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/475/view-base/",
-  "srcUuid": "83067ffe-ccb9-4e22-8507-5131b211ce74",
+  "srcUuid": "11ab2a25-ca6b-481f-9161-1043c17e2534",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -430,7 +556,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/477/view-base/",
-  "srcUuid": "2e23bb52-2782-40c8-bf88-fa2d2e2a9a0d",
+  "srcUuid": "ad0da0a4-fe77-4c21-ba44-abb85a603f5f",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -444,7 +570,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/507/view-base/",
-  "srcUuid": "307e7276-a14d-4ea0-b579-f5b0dbc6f5af",
+  "srcUuid": "b683ff23-5eb7-4631-bd82-12ca7cd61165",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -458,7 +584,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/512/view-base/",
-  "srcUuid": "fff4c294-93f0-4926-b3a2-bf59ad4afaa5",
+  "srcUuid": "ab5212dc-7bd7-499e-9cc1-c6449948fe1b",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -472,7 +598,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/537/view-base/",
-  "srcUuid": "b9c937e9-daeb-42a9-be8e-7a77e368478c",
+  "srcUuid": "e8987644-a057-43e4-a404-b9794dfe23ad",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -486,7 +612,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/538/view-base/",
-  "srcUuid": "4349a6f6-4cee-4c09-828b-c5e7fc2c1ff1",
+  "srcUuid": "1add5513-4c51-49d1-affe-e8ccfc6a4526",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -500,7 +626,21 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/543/view-base/",
-  "srcUuid": "dbfd396b-1aab-4a64-a50b-2c31ff0a2cf7",
+  "srcUuid": "73d2d156-0e3d-4a2b-8849-a3365863e83a",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 566,
+  "name": "Shoulder Press, Barbell",
+  "category": "Shoulders",
+  "file": "566.mp4",
+  "thumb": "566.jpg",
+  "duration": 11,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/566/view-base/",
+  "srcUuid": "7e0d9484-1226-486c-9c57-990fac0e258a",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -509,12 +649,12 @@
   "category": "Shoulders",
   "file": "567.mp4",
   "thumb": "567.jpg",
-  "duration": 23,
+  "duration": 6,
   "author": "Goulart",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/567/view-base/",
-  "srcUuid": "64f33c19-1d96-4b7c-af17-6c6a4941c614",
+  "srcUuid": "f8d771f9-492f-4743-a45d-747a3ef735ae",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -528,7 +668,21 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/570/view-base/",
-  "srcUuid": "bd1f14a3-9d2b-4ec0-b6b9-e82d739f7e60",
+  "srcUuid": "d79897e2-4593-4e50-8e8f-eb43a692c123",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 572,
+  "name": "Shrugs, Dumbbells",
+  "category": "Shoulders",
+  "file": "572.mp4",
+  "thumb": "572.jpg",
+  "duration": 9,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/572/view-base/",
+  "srcUuid": "06aa0297-4619-45d5-bc25-90cce4979d1a",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -542,7 +696,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/575/view-base/",
-  "srcUuid": "a7d99f2b-86fc-433a-8ab1-83144c802296",
+  "srcUuid": "412b58c0-b11a-4f05-9a3b-f57076ad3082",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -551,12 +705,12 @@
   "category": "Arms",
   "file": "584.mp4",
   "thumb": "584.jpg",
-  "duration": 13,
+  "duration": 9,
   "author": "Goulart",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/584/view-base/",
-  "srcUuid": "109e8d5d-62a4-40ad-8813-2ccef5bc751f",
+  "srcUuid": "b9e771b9-0a63-4157-9aa2-6c3ccbeccfc3",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -570,7 +724,21 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/590/view-base/",
-  "srcUuid": "a325ae2e-686b-4a1f-aff2-ba37fa3fa157",
+  "srcUuid": "aced4d22-1d08-49a0-90e8-09b2c07b7f00",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 615,
+  "name": "Squats",
+  "category": "Legs",
+  "file": "615.mp4",
+  "thumb": "615.jpg",
+  "duration": 14,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/615/view-base/",
+  "srcUuid": "4a49b327-60a9-4e14-838f-42146a0f8c47",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -579,12 +747,26 @@
   "category": "Calves",
   "file": "622.mp4",
   "thumb": "622.jpg",
-  "duration": 16,
+  "duration": 17,
   "author": "Goulart",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/622/view-base/",
-  "srcUuid": "461171e5-2b16-407d-bf27-27aeef43f105",
+  "srcUuid": "53776e4d-a2f3-4042-b3c1-b0f2be2d99af",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 630,
+  "name": "Sumo Deadlift",
+  "category": "Legs",
+  "file": "630.mp4",
+  "thumb": "630.jpg",
+  "duration": 28,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/630/view-base/",
+  "srcUuid": "f5e3c55a-d660-446d-90ae-692b07cfaec0",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -598,7 +780,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/655/view-base/",
-  "srcUuid": "2d88a05b-bde3-4026-bfbf-524c11068dc5",
+  "srcUuid": "ccc244f4-5963-40f0-9135-b215c3b173cb",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -612,7 +794,49 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/659/view-base/",
-  "srcUuid": "1f2eb3b6-3185-429f-8330-26dc88f39aff",
+  "srcUuid": "79051f8d-83b4-47e5-8397-234f6a7fde22",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 660,
+  "name": "Triceps Extensions on Cable With Bar",
+  "category": "Arms",
+  "file": "660.mp4",
+  "thumb": "660.jpg",
+  "duration": 17,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/660/view-base/",
+  "srcUuid": "be6eded8-0bbb-4590-8240-07fc3f1fee36",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 687,
+  "name": "Overhead Press",
+  "category": "Chest",
+  "file": "687.mp4",
+  "thumb": "687.jpg",
+  "duration": 8,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/687/view-base/",
+  "srcUuid": "736a5e12-013b-4fdc-a053-c855757f706d",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 693,
+  "name": "Upright Row, SZ-bar",
+  "category": "Shoulders",
+  "file": "693.mp4",
+  "thumb": "693.jpg",
+  "duration": 9,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/693/view-base/",
+  "srcUuid": "135c4611-8779-416e-9162-9f436b9dd094",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -626,7 +850,7 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/802/view-base/",
-  "srcUuid": "85d1d7f8-c3c5-47e8-9b26-56896919e6e7",
+  "srcUuid": "9ebb6c1d-24d0-4ae5-a0ee-06ab7f9662e8",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
@@ -640,7 +864,427 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
   "source": "https://wger.de/exercise/803/view-base/",
-  "srcUuid": "99e0001f-217a-4b11-823c-014d24a5415e",
+  "srcUuid": "1fddad2d-5db2-410c-bab4-e7de13de676b",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 909,
+  "name": "Reverse Nordic Curl",
+  "category": "Legs",
+  "file": "909.mp4",
+  "thumb": "909.jpg",
+  "duration": 24,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/909/view-base/",
+  "srcUuid": "2ba309a0-451a-4cd5-bc4e-72c075ab70b2",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1117,
+  "name": "Seated Cable Row",
+  "category": "Back",
+  "file": "1117.mp4",
+  "thumb": "1117.jpg",
+  "duration": 12,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1117/view-base/",
+  "srcUuid": "164a6d0d-dacf-44f3-81f1-8e74a35b0300",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1138,
+  "name": "Incline bench pulldown",
+  "category": "Back",
+  "file": "1138.mp4",
+  "thumb": "1138.jpg",
+  "duration": 15,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1138/view-base/",
+  "srcUuid": "2000c007-1e08-4999-9515-da5b84f277b9",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1192,
+  "name": "Alternating Biceps Curls With Dumbbell",
+  "category": "Arms",
+  "file": "1192.mp4",
+  "thumb": "1192.jpg",
+  "duration": 13,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1192/view-base/",
+  "srcUuid": "83e33344-7543-4e0f-81b4-43990d38e7f3",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1270,
+  "name": "Low Pulley Cable Fly",
+  "category": "Chest",
+  "file": "1270.mp4",
+  "thumb": "1270.jpg",
+  "duration": 29,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1270/view-base/",
+  "srcUuid": "ba908bfe-ce54-4d14-be88-f5f5827761f0",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1304,
+  "name": "Meadows Row",
+  "category": "Back",
+  "file": "1304.mp4",
+  "thumb": "1304.jpg",
+  "duration": 15,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1304/view-base/",
+  "srcUuid": "ce88956b-bc16-499d-a71d-7cf4d7147906",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1414,
+  "name": "Hack Squats",
+  "category": "Legs",
+  "file": "1414.mp4",
+  "thumb": "1414.jpg",
+  "duration": 23,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1414/view-base/",
+  "srcUuid": "c2928ee4-f89a-458c-aa44-eadc36049a17",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1480,
+  "name": "Lying Triceps Extensions",
+  "category": "Arms",
+  "file": "1480.mp4",
+  "thumb": "1480.jpg",
+  "duration": 17,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1480/view-base/",
+  "srcUuid": "c02011b0-2a2e-4fc1-a5d7-fb5c861b65ad",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1509,
+  "name": "Cable Tricep Kickback",
+  "category": "Arms",
+  "file": "1509.mp4",
+  "thumb": "1509.jpg",
+  "duration": 14,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1509/view-base/",
+  "srcUuid": "2a423950-1004-4f5c-a36c-a94d66e40749",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1513,
+  "name": "Overhead Cable Tricep Extension",
+  "category": "Arms",
+  "file": "1513.mp4",
+  "thumb": "1513.jpg",
+  "duration": 11,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1513/view-base/",
+  "srcUuid": "fd300c18-73e5-4441-a863-833e5bde49a2",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1593,
+  "name": "Smith Machine Split Squat",
+  "category": "Legs",
+  "file": "1593.mp4",
+  "thumb": "1593.jpg",
+  "duration": 7,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1593/view-base/",
+  "srcUuid": "7a191c6a-5fa5-49d0-b62c-8e7d609a6e21",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1660,
+  "name": "Cable Chest Press - Incline",
+  "category": "Chest",
+  "file": "1660.mp4",
+  "thumb": "1660.jpg",
+  "duration": 14,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1660/view-base/",
+  "srcUuid": "af97b9ee-c20c-48d1-9618-c660cf9627c3",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1690,
+  "name": "Cable Fly Upper Chest",
+  "category": "Chest",
+  "file": "1690.mp4",
+  "thumb": "1690.jpg",
+  "duration": 28,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1690/view-base/",
+  "srcUuid": "b1e020da-fd83-4953-b3b0-248cdfae675b",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1691,
+  "name": "Cable Fly Lower Chest",
+  "category": "Chest",
+  "file": "1691.mp4",
+  "thumb": "1691.jpg",
+  "duration": 10,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1691/view-base/",
+  "srcUuid": "d6f679ac-5ab1-489b-97e5-2425d4606698",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1694,
+  "name": "Flat Machine Press",
+  "category": "Chest",
+  "file": "1694.mp4",
+  "thumb": "1694.jpg",
+  "duration": 25,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1694/view-base/",
+  "srcUuid": "f6e35627-9e39-4feb-92be-21e7837afe0c",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1706,
+  "name": "Bulgarian Squat with Dumbbells",
+  "category": "Legs",
+  "file": "1706.mp4",
+  "thumb": "1706.jpg",
+  "duration": 19,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1706/view-base/",
+  "srcUuid": "b49070e3-e460-4ad5-be17-fbcaa13ba6e9",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1725,
+  "name": "Seated Row (Machine)",
+  "category": "Back",
+  "file": "1725.mp4",
+  "thumb": "1725.jpg",
+  "duration": 6,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1725/view-base/",
+  "srcUuid": "c0b21805-f0f8-4d42-8e09-595b6232c3e7",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1726,
+  "name": "Straight-Arm Pulldown (Cable)",
+  "category": "Back",
+  "file": "1726.mp4",
+  "thumb": "1726.jpg",
+  "duration": 10,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1726/view-base/",
+  "srcUuid": "5225e2d2-7491-46d6-8fe4-935dadee9342",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1731,
+  "name": "Front Raise (Cable)",
+  "category": "Shoulders",
+  "file": "1731.mp4",
+  "thumb": "1731.jpg",
+  "duration": 13,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1731/view-base/",
+  "srcUuid": "9b6c6282-b62a-43aa-98a4-98f236e3a7ee",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1744,
+  "name": "Machine Side Lateral Raises",
+  "category": "Shoulders",
+  "file": "1744.mp4",
+  "thumb": "1744.jpg",
+  "duration": 6,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1744/view-base/",
+  "srcUuid": "252137db-e041-426c-8445-dc1278283e1d",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1747,
+  "name": "Smith machine squat",
+  "category": "Legs",
+  "file": "1747.mp4",
+  "thumb": "1747.jpg",
+  "duration": 14,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1747/view-base/",
+  "srcUuid": "562c66ec-4428-4fad-9b6f-802270d6f81a",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1748,
+  "name": "Machine Hip Abduction",
+  "category": "Legs",
+  "file": "1748.mp4",
+  "thumb": "1748.jpg",
+  "duration": 26,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1748/view-base/",
+  "srcUuid": "a98aa4e6-59be-44f0-83a6-f389e7395d8a",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1773,
+  "name": "Legend Incline Bench Press",
+  "category": "Chest",
+  "file": "1773.mp4",
+  "thumb": "1773.jpg",
+  "duration": 11,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1773/view-base/",
+  "srcUuid": "616c91f9-2970-4632-958f-a41a4a699bdd",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1775,
+  "name": "Pec deck rear delt fly",
+  "category": "Shoulders",
+  "file": "1775.mp4",
+  "thumb": "1775.jpg",
+  "duration": 11,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1775/view-base/",
+  "srcUuid": "4e40061f-6f69-4ba0-9938-af7081180401",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1900,
+  "name": "Tricep Rope Pushdowns",
+  "category": "Arms",
+  "file": "1900.mp4",
+  "thumb": "1900.jpg",
+  "duration": 7,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1900/view-base/",
+  "srcUuid": "007caf9d-6be0-4e9e-8b72-577a666d23e5",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1922,
+  "name": "Seated Cable chest fly",
+  "category": "Chest",
+  "file": "1922.mp4",
+  "thumb": "1922.jpg",
+  "duration": 8,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1922/view-base/",
+  "srcUuid": "ca41bcdc-e07b-40d3-a8c5-49cc59713710",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1928,
+  "name": "Seated V-Grip Row",
+  "category": "Back",
+  "file": "1928.mp4",
+  "thumb": "1928.jpg",
+  "duration": 12,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1928/view-base/",
+  "srcUuid": "d8be6b5f-b1c1-4ba2-9f78-2b9ac23556bb",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 1969,
+  "name": "Single-arm cable pushdown",
+  "category": "Arms",
+  "file": "1969.mp4",
+  "thumb": "1969.jpg",
+  "duration": 16,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/1969/view-base/",
+  "srcUuid": "27402ef5-fc94-4302-a913-f6dc17dec9a5",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 2623,
+  "name": "Plate-Loaded Lat Pulldown",
+  "category": "Back",
+  "file": "2623.mp4",
+  "thumb": "2623.jpg",
+  "duration": 12,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/2623/view-base/",
+  "srcUuid": "df4f0227-97da-458a-9dbb-113e41e881be",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
+  "ex": 2669,
+  "name": "Bent Over Dumbbell Rows (Two Arms)",
+  "category": "Back",
+  "file": "2669.mp4",
+  "thumb": "2669.jpg",
+  "duration": 17,
+  "author": "Goulart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/2669/view-base/",
+  "srcUuid": "812acc12-bc73-4fed-b00f-732c43dcf369",
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  }
 ]
