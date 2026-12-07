@@ -1,4 +1,6 @@
-/* hyrox-run3d.js — t6.0 (PHA N: 4 bài còn thiếu — db_thruster, goblet_carry, treadmill_push, cable_hand_over_hand, xem PHASE_N.md) — t5.0 (PHA K: hoạt ảnh gọn hxa + nội suy bậc 3, xem PHASE_K.md) — PHA E3 (sửa kéo sled tay-qua-tay, burpee, xuyên tay) trên nền E2: engine "chạy vô tận" + trạm tập thật có di chuyển + đổi mặt đường (TapEasy).
+/* hyrox-run3d.js — t6.1 (PHA S 07/12: hết nhiễu/giật nền khi chạy — vá z-fighting mặt sàn/vạch kẻ (nâng lớp đồng phẳng), sương khép kín cuối đường (hết "nháy" khi tile mới hiện ở xa),
+ *   MSAA mọi mức chất lượng, chất lượng tự động có trễ (hysteresis) + nhớ dpr theo máy + không hạ dpr khi nghẽn CPU, nội suy bậc 3 không cấp phát mỗi khung; xem docs/HYROX-INTEGRATION.md §14)
+ * — t6.0 (PHA N: 4 bài còn thiếu — db_thruster, goblet_carry, treadmill_push, cable_hand_over_hand, xem PHASE_N.md) — t5.0 (PHA K: hoạt ảnh gọn hxa + nội suy bậc 3, xem PHASE_K.md) — PHA E3 (sửa kéo sled tay-qua-tay, burpee, xuyên tay) trên nền E2: engine "chạy vô tận" + trạm tập thật có di chuyển + đổi mặt đường (TapEasy).
  * Module ES độc lập, không build. Trang chủ phải có importmap:
  *   "three": ".../three@0.170.0/build/three.module.min.js", "three/addons/": ".../three@0.170.0/examples/jsm/"
  * API:
@@ -24,7 +26,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-const VERSION = 't6.0';
+const VERSION = 't6.1';
+const ASSET_V = 't6.0'; // S: glb/json/webp KHÔNG đổi từ t6.0 → giữ khoá ?v cũ để máy đã cài không phải tải lại ~2,4 MB (SW HX3D khoá theo ?v)
 /* T1: bối cảnh. tiles = node tile A/B/C trong file; look = nền/sương/đèn/exposure */
 const ENVS = {
   arena: { file: 'arena_tiles.glb', tiles: ['Tile_A', 'Tile_B', 'Tile_C'], markers: true, gate: true,
@@ -37,9 +40,14 @@ const ENVS = {
  * Trước K mọi track nội suy TUYẾN TÍNH giữa các khoá 15–30 Hz → vận tốc gãy khúc ở mỗi khoá (thấy rõ trên màn > 30 Hz, tay cầm đạo cụ rung so với tay).
  * K: Catmull-Rom cho vị trí/tỉ lệ (InterpolateSmooth) và cho quaternion (theo thành phần + chuẩn hoá; khoá đã căn dấu liên tiếp); vòng lặp dùng WrapAround. */
 class HxQuatCubic extends THREE.CubicInterpolant {
+  /* S: cùng công thức CubicInterpolant.interpolate_ của three r170 + chuẩn hoá — viết thẳng (không super, không Math.hypot):
+     trước S hàm này cấp phát ~1,7 MB/s (Math.hypot nhận tham số rest → mảng tạm mỗi xương mỗi khung) → GC nhỏ liên tục, giật khung trên điện thoại. */
   interpolate_(i1, t0, t, t1) {
-    const r = super.interpolate_(i1, t0, t, t1), n = r.length;
-    for (let o = 0; o < n; o += 4) { const l = Math.hypot(r[o], r[o + 1], r[o + 2], r[o + 3]) || 1; r[o] /= l; r[o + 1] /= l; r[o + 2] /= l; r[o + 3] /= l; }
+    const r = this.resultBuffer, v = this.sampleValues, n = this.valueSize, o1 = i1 * n, o0 = o1 - n, oP = this._offsetPrev, oN = this._offsetNext,
+      wP = this._weightPrev, wN = this._weightNext, p = (t - t0) / (t1 - t0), pp = p * p, ppp = pp * p;
+    const sP = -wP * ppp + 2 * wP * pp - wP * p, s0 = (1 + wP) * ppp + (-1.5 - 2 * wP) * pp + (-0.5 + wP) * p + 1, s1 = (-1 - wN) * ppp + (1.5 + wN) * pp + 0.5 * p, sN = wN * ppp - wN * pp;
+    for (let i = 0; i !== n; ++i) r[i] = sP * v[oP + i] + s0 * v[o0 + i] + s1 * v[o1 + i] + sN * v[oN + i];
+    for (let o = 0; o < n; o += 4) { const a = r[o], b = r[o + 1], c = r[o + 2], d = r[o + 3], q = a * a + b * b + c * c + d * d, l = q > 0 ? 1 / Math.sqrt(q) : 1; r[o] = a * l; r[o + 1] = b * l; r[o + 2] = c * l; r[o + 3] = d * l; }
     return r;
   }
 }
@@ -85,7 +93,7 @@ function hxDecodeAnim(H, buf, root) {
         for (let r = 0; r < ord; r++) for (let i = 1; i < k; i++) row[i] = ((row[i] + row[i - 1]) << 16) >> 16;
         for (let i = 0; i < k; i++) q[i * 4 + ch] = row[i] / qs;
       }
-      for (let i = 0; i < k * 4; i += 4) { const l = Math.hypot(q[i], q[i + 1], q[i + 2], q[i + 3]) || 1; q[i] /= l; q[i + 1] /= l; q[i + 2] /= l; q[i + 3] /= l; }
+      for (let i = 0; i < k * 4; i += 4) { const l = Math.sqrt(q[i] * q[i] + q[i + 1] * q[i + 1] + q[i + 2] * q[i + 2] + q[i + 3] * q[i + 3]) || 1; q[i] /= l; q[i + 1] /= l; q[i + 2] /= l; q[i + 3] /= l; }
       if (names[anim[a]]) tracks.push(new THREE.QuaternionKeyframeTrack(names[anim[a]] + '.quaternion', times, q));
     }
     out.push(new THREE.AnimationClip(c.n, (k - 1) * c.dt, tracks));
@@ -170,6 +178,157 @@ const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 const easeOutBack = (t) => { t = clamp(t, 0, 1); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
 const DEG = Math.PI / 180;
 
+/* ---------- S (07/12): chống nhiễu nền khi chạy ----------
+ * 1) Sương khép kín cuối đường: tile xa nhất kết thúc cách camera ≥ 112 m rồi NHẢY thêm 24 m mỗi lần đổi ô; FogExp2 ở 112 m còn ~13 % độ tương phản
+ *    → cuối hành lang "nháy" mỗi 24 m. Ép hệ số sương → 1 trong khoảng HX_FOG_END (trước điểm tile xuất hiện; ở 90 m sương vốn đã ~75 %).
+ * 2) Lớp đồng phẳng (z-fighting): glb lượng tử hoá (KHR_mesh_quantization, bước ~0,4–1,3 mm) làm vạch kẻ/viền phát sáng TRÙNG ĐÚNG độ cao với sàn
+ *    (đo: box A/B/C 37/6/28 m² chồng nhau / ô, arena 12 + 2,2 m² / ô) → vạch trắng/vàng/viền teal lốm đốm đổi mỗi khung. hxFixCoplanar() nâng lớp phụ
+ *    HX_DECAL_LIFT m (mesh diện tích lớn nhất ở mỗi độ cao giữ nguyên), lane (lanes.glb, ≥ 3 mm + polygonOffset) vẫn nằm trên. */
+const HX_FOG_END = [90, 108];
+const HX_DECAL_LIFT = 0.002;
+/* chất lượng tự động (xem Engine._adapt) */
+const HX_Q = { low: 45, high: 57, downN: 3, upN: 8, upMax: 2, upLock: 12, grace: 3, busy: 0.7 };
+const HX_QKEY = 'fk_hx3d_q';
+function hxLoadQ() { try { const v = JSON.parse(localStorage.getItem(HX_QKEY) || 'null'); return v && v.v === 1 && Date.now() - v.t < 30 * 864e5 && v.dpr > 0 ? v : null; } catch (e) { return null; } }
+function hxSaveQ(cap, dpr) { try { localStorage.setItem(HX_QKEY, JSON.stringify({ v: 1, cap, dpr, t: Date.now() })); } catch (e) { /* */ } }
+if (THREE.ShaderChunk && typeof THREE.ShaderChunk.fog_fragment === 'string' && THREE.ShaderChunk.fog_fragment.indexOf('hxFogEnd') < 0) {
+  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
+    'fogFactor = max( fogFactor, smoothstep( ' + HX_FOG_END[0].toFixed(1) + ', ' + HX_FOG_END[1].toFixed(1) + ', vFogDepth ) ); // hxFogEnd\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );');
+}
+/* Nâng lớp đồng phẳng trong 1 cây glb (gọi 1 lần lúc nạp, TRƯỚC khi clone — clone dùng chung geometry). Trả { levels, lifted } để test/đo. */
+function hxFixCoplanar(root, lift) {
+  lift = lift || HX_DECAL_LIFT;
+  let top = root; while (top.parent) top = top.parent; top.updateMatrixWorld(true);
+  const Q = 1e4, levels = new Map(), meshes = []; // khoá độ cao 0,1 mm → Map(mesh → diện tích mặt ngang)
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; meshes.push(o);
+    const g = o.geometry, pa = g.attributes.position, idx = g.index, e = o.matrixWorld.elements, n = idx ? idx.count : pa.count;
+    const wy = (i) => e[1] * pa.getX(i) + e[5] * pa.getY(i) + e[9] * pa.getZ(i) + e[13];
+    const wx = (i) => e[0] * pa.getX(i) + e[4] * pa.getY(i) + e[8] * pa.getZ(i) + e[12];
+    const wz = (i) => e[2] * pa.getX(i) + e[6] * pa.getY(i) + e[10] * pa.getZ(i) + e[14];
+    for (let t = 0; t + 2 < n; t += 3) {
+      const a = idx ? idx.getX(t) : t, b = idx ? idx.getX(t + 1) : t + 1, c = idx ? idx.getX(t + 2) : t + 2, ya = wy(a);
+      if (Math.abs(ya - wy(b)) > 2e-4 || Math.abs(ya - wy(c)) > 2e-4) continue;
+      const ar = Math.abs((wx(b) - wx(a)) * (wz(c) - wz(a)) - (wx(c) - wx(a)) * (wz(b) - wz(a))) / 2; if (ar < 1e-6) continue;
+      let k = Math.round(ya * Q); if (!levels.has(k)) { if (levels.has(k - 1)) k--; else if (levels.has(k + 1)) k++; }
+      const m = levels.get(k) || new Map(); m.set(o, (m.get(o) || 0) + ar); levels.set(k, m);
+    }
+  });
+  const plan = new Map(), report = []; // mesh → [{ y, dy }]
+  for (const [k, m] of levels) {
+    if (m.size < 2) continue;
+    const arr = [...m.entries()].sort((a, b) => b[1] - a[1]); if (arr[1][1] < 0.05) continue; // lớp phụ < 5 dm² → bỏ qua
+    arr.forEach(([o, ar], i) => { if (i === 0) return; const L = plan.get(o) || []; L.push({ y: k / Q, dy: lift }); plan.set(o, L); }); // mọi lớp phụ cùng +lift (không chồng nấc → vẫn dưới lane)
+    report.push({ y: +(k / Q).toFixed(4), base: arr[0][0].name, up: arr.slice(1).map(([o, ar]) => o.name + ':' + ar.toFixed(1)) });
+  }
+  let lifted = 0, thin = 0; const inv = new THREE.Matrix4();
+  for (const [o, L] of plan) {
+    if (o.geometry.userData.hxLifted) continue; o.geometry.userData.hxLifted = true;
+    const g = o.geometry, pa = g.attributes.position, e = o.matrixWorld.elements;
+    // thuộc tính lượng tử hoá (int16 chuẩn hoá) / xen kẽ → Float32 (đổi tối thiểu 0,1 mm cần độ phân giải hơn bước lượng tử)
+    const f = new Float32Array(pa.count * 3); for (let i = 0; i < pa.count; i++) { f[i * 3] = pa.getX(i); f[i * 3 + 1] = pa.getY(i); f[i * 3 + 2] = pa.getZ(i); }
+    inv.copy(o.matrixWorld).invert();
+    for (let i = 0; i < pa.count; i++) {
+      const y = e[1] * f[i * 3] + e[5] * f[i * 3 + 1] + e[9] * f[i * 3 + 2] + e[13];
+      for (const q of L) if (Math.abs(y - q.y) < 2.5e-4) { // dịch cục bộ = (0, dy, 0) thế giới đổi về hệ mesh (cột 2 của ma trận nghịch đảo; đúng cả khi có xoay/tỉ lệ)
+        const lx = inv.elements[4] * q.dy, ly = inv.elements[5] * q.dy, lz = inv.elements[6] * q.dy; f[i * 3] += lx; f[i * 3 + 1] += ly; f[i * 3 + 2] += lz; lifted++; break; }
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(f, 3)); g.computeBoundingSphere(); g.computeBoundingBox();
+  }
+  thin = hxSplitThin(root, lift);
+  return { levels: report, lifted, thin };
+}
+/* 3) Vạch kẻ mảnh trên sàn (3–10 cm) ở xa/nhìn xiên chỉ còn < 1 px → MSAA không đủ mẫu, vạch "đứt quãng" và bò lấp lánh khi thế giới trôi
+ *    (đo bằng bản đồ lỗi so với khung siêu lấy mẫu: vạch vàng/trắng sàn box, vạch ngang sân cỏ). Kỹ thuật "phone-wire AA": tách tam giác vạch mảnh
+ *    (ngang, sát sàn, có nền đỡ ngay dưới, bề rộng < HX_THIN_W — nằm trong mesh sàn hay lớp phụ) ra mesh riêng; vertex shader nới bề rộng tối thiểu HX_THIN_PX px quanh trục vạch, alpha = rộng thật / rộng
+ *    đã nới → vạch xa mờ dần liền mạch như ảnh siêu lấy mẫu; gần thì y nguyên. */
+const HX_THIN_W = 0.25, HX_THIN_PX = 0.6;
+const GETC = ['getX', 'getY', 'getZ', 'getW'];
+function hxSplitThin(root, lift) {
+  let top = root; while (top.parent) top = top.parent; top.updateMatrixWorld(true);
+  const meshes = []; root.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.position && !o.geometry.attributes.hxO) meshes.push(o); });
+  const tw = (o, i, out) => { const e = o.matrixWorld.elements, pa = o.geometry.attributes.position, x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+    out[0] = e[0] * x + e[4] * y + e[8] * z + e[12]; out[1] = e[1] * x + e[5] * y + e[9] * z + e[13]; out[2] = e[2] * x + e[6] * y + e[10] * z + e[14]; return out; };
+  // 1) mọi tam giác NGANG gần sàn: mỏng (vạch) hay nền (đỡ)
+  const sup = [], cand = [], P = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (const o of meshes) {
+    const g = o.geometry, idx = g.index, n = idx ? idx.count : g.attributes.position.count;
+    for (let t = 0; t + 2 < n; t += 3) {
+      const v = [idx ? idx.getX(t) : t, idx ? idx.getX(t + 1) : t + 1, idx ? idx.getX(t + 2) : t + 2]; tw(o, v[0], P[0]); tw(o, v[1], P[1]); tw(o, v[2], P[2]);
+      const y = P[0][1]; if (Math.abs(y) > 0.06 || Math.abs(y - P[1][1]) > 2e-4 || Math.abs(y - P[2][1]) > 2e-4) continue;
+      const ar = Math.abs((P[1][0] - P[0][0]) * (P[2][2] - P[0][2]) - (P[2][0] - P[0][0]) * (P[1][2] - P[0][2])) / 2; if (ar < 1e-7) continue;
+      let L = 0, lx = 0, lz = 0; for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, dx = P[b][0] - P[a][0], dz = P[b][2] - P[a][2], l = Math.sqrt(dx * dx + dz * dz); if (l > L) { L = l; lx = dx / l; lz = dz / l; } }
+      const w = 2 * ar / L, cx = (P[0][0] + P[1][0] + P[2][0]) / 3, cz = (P[0][2] + P[1][2] + P[2][2]) / 3;
+      if (w < HX_THIN_W && L > 3 * w) cand.push({ o, t, v, y, cx, cz, dx: -lz, dz: lx });
+      else sup.push({ o, v, y, x0: P[0][0], z0: P[0][2], x1: P[1][0], z1: P[1][2], x2: P[2][0], z2: P[2][2] });
+    }
+  }
+  if (!cand.length || !sup.length) return 0;
+  const G = new Map(), CS = 0.5, key = (i, j) => i * 100003 + j;
+  for (const s of sup) { const i0 = Math.floor(Math.min(s.x0, s.x1, s.x2) / CS), i1 = Math.floor(Math.max(s.x0, s.x1, s.x2) / CS), j0 = Math.floor(Math.min(s.z0, s.z1, s.z2) / CS), j1 = Math.floor(Math.max(s.z0, s.z1, s.z2) / CS);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = key(i, j); const L = G.get(k); if (L) L.push(s); else G.set(k, [s]); } }
+  const inside = (s, x, z) => { const d1 = (x - s.x1) * (s.z0 - s.z1) - (s.x0 - s.x1) * (z - s.z1), d2 = (x - s.x2) * (s.z1 - s.z2) - (s.x1 - s.x2) * (z - s.z2), d3 = (x - s.x0) * (s.z2 - s.z0) - (s.x2 - s.x0) * (z - s.z0);
+    return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); };
+  // 2) vạch mảnh có nền đỡ ngay dưới (≤ 8 mm) → tách ra lớp vạch (nâng ≥ lift so với nền); không có nền đỡ → giữ nguyên (tránh thủng sàn)
+  const byMesh = new Map(); let total = 0;
+  for (const c of cand) {
+    const L = G.get(key(Math.floor(c.cx / CS), Math.floor(c.cz / CS))); if (!L) continue;
+    let sy = null, sb = null; for (const s of L) if (s.y <= c.y + 1e-4 && s.y >= c.y - 0.008 && inside(s, c.cx, c.cz) && (sy === null || s.y > sy)) { sy = s.y; sb = s; }
+    if (sy === null) continue;
+    { const ca = sb.o.geometry.attributes.color; c.bg = [0, 0, 0]; for (const i of sb.v) for (let q = 0; q < 3; q++) c.bg[q] += (ca ? ca[GETC[q]](i) : 0.5) / 3; } // màu nền dưới vạch (vertex color)
+    c.dy = Math.max(0, sy + lift - c.y); const M = byMesh.get(c.o) || []; M.push(c); byMesh.set(c.o, M); total++;
+  }
+  for (const [o, T] of byMesh) {
+    // vạch mảnh nằm TẠI CHỖ trong mesh gốc (không thêm draw call): đỉnh riêng cho mỗi tam giác vạch (nhân bản nếu chỉ mục dùng chung),
+    // thuộc tính hxO = lệch (hệ mesh) từ trục vạch tới đỉnh theo phương bề rộng (đỉnh thường: 0 → shader không đụng), nâng dy lên trên nền.
+    const g = o.geometry, idx = g.index, names = Object.keys(g.attributes), n0 = g.attributes.position.count, add = idx ? T.length * 3 : 0, N = n0 + add;
+    const inv = new THREE.Matrix4().copy(o.matrixWorld).invert(), ie = inv.elements, arrs = {};
+    for (const nm of names) { const a = g.attributes[nm], k = a.itemSize, arr = new Float32Array(N * k); for (let i = 0; i < n0; i++) for (let q = 0; q < k; q++) arr[i * k + q] = a[GETC[q]](i);
+      if (idx) { let j = n0 * k; for (const c of T) for (const i of c.v) for (let q = 0; q < k; q++) arr[j++] = a[GETC[q]](i); } arrs[nm] = arr; }
+    const pos = arrs.position, off = new Float32Array(N * 3), bgc = new Float32Array(N * 3), index = idx ? Array.from(idx.array) : null;
+    T.forEach((c, ti) => {
+      tw(o, c.v[0], P[0]); tw(o, c.v[1], P[1]); tw(o, c.v[2], P[2]);
+      const sv = P.map((p) => p[0] * c.dx + p[2] * c.dz), mid = (Math.min(sv[0], sv[1], sv[2]) + Math.max(sv[0], sv[1], sv[2])) / 2;
+      for (let q = 0; q < 3; q++) {
+        const vi = idx ? n0 + ti * 3 + q : c.v[q]; if (idx) index[c.t + q] = vi;
+        const d = sv[q] - mid, wx = c.dx * d, wz = c.dz * d;
+        off[vi * 3] = ie[0] * wx + ie[8] * wz; off[vi * 3 + 1] = ie[1] * wx + ie[9] * wz; off[vi * 3 + 2] = ie[2] * wx + ie[10] * wz;
+        bgc[vi * 3] = c.bg[0]; bgc[vi * 3 + 1] = c.bg[1]; bgc[vi * 3 + 2] = c.bg[2];
+        pos[vi * 3] += ie[4] * c.dy; pos[vi * 3 + 1] += ie[5] * c.dy; pos[vi * 3 + 2] += ie[6] * c.dy;
+      }
+    });
+    for (const nm of names) g.setAttribute(nm, new THREE.BufferAttribute(arrs[nm], g.attributes[nm].itemSize));
+    g.setAttribute('hxO', new THREE.BufferAttribute(off, 3)); g.setAttribute('hxB', new THREE.BufferAttribute(bgc, 3)); if (index) g.setIndex(index); g.computeBoundingSphere(); g.computeBoundingBox();
+  }
+  return total;
+}
+const HX_THIN_RES = { value: new THREE.Vector2(1, 1) };
+/* Gắn vào vật liệu dùng chung HXM_* (sàn/khán đài/khung…): đỉnh có hxO ≠ 0 (vạch mảnh) được nới tối thiểu HX_THIN_PX px quanh trục vạch; độ phủ
+   cov = rộng thật / rộng nới → màu = mix(màu nền dưới vạch hxB, màu vạch, cov) ("trộn sẵn" như lọc hộp) — VẪN ĐỤC: không alpha-to-coverage
+   (đo: A2C trên vật liệu chung +15 % thời gian khung — tắt early-Z), không trong suốt, không thêm draw call. Mesh không có hxO (trạm, đạo cụ, lane) → y nguyên. */
+function hxThinHook(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.hxRes = HX_THIN_RES;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 hxO;\nattribute vec3 hxB;\nuniform vec2 hxRes;\nvarying float vHxCov;\nvarying vec3 vHxB;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+  vHxCov = 1.0; vHxB = hxB;
+  if ( dot( hxO, hxO ) > 0.0 ) {
+    vec4 hxC = modelMatrix * vec4( transformed - hxO, 1.0 );
+    vec3 hxD = ( modelMatrix * vec4( hxO, 0.0 ) ).xyz;
+    vec4 hxP0 = projectionMatrix * viewMatrix * hxC, hxP1 = projectionMatrix * viewMatrix * vec4( hxC.xyz + hxD, 1.0 );
+    float hxK = 1.0;
+    if ( hxP0.w > 0.05 && hxP1.w > 0.05 ) { float hpx = length( ( hxP1.xy / hxP1.w - hxP0.xy / hxP0.w ) * 0.5 * hxRes ); hxK = clamp( ${HX_THIN_PX.toFixed(2)} / max( hpx, 1e-4 ), 1.0, 40.0 ); }
+    vHxCov = 1.0 / hxK;
+    mvPosition = viewMatrix * vec4( hxC.xyz + hxD * hxK, 1.0 );
+    gl_Position = projectionMatrix * mvPosition;
+  }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHxCov;\nvarying vec3 vHxB;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n\tif ( vHxCov < 0.999 ) diffuseColor.rgb = mix( vHxB, diffuseColor.rgb, vHxCov );');
+  };
+  m.customProgramCacheKey = () => 'hxthin3';
+  return m;
+}
+
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 function isSupported() {
@@ -223,7 +382,7 @@ class Engine {
     this.station = null; this.gate = null; this.preload = new Map();
     this.paused = false; this.disposed = false; this.running = false; this.ctxLost = false;
     this.cam = { w: 0, wTo: 0, dur: 1.2, pos: new THREE.Vector3(), tgt: new THREE.Vector3(), fov: 54, spec: null };
-    this.stats = { fps: 0, fpsAvg: 0, fpsMin: 0, frames: 0, sumDt: 0, calls: 0, tris: 0, winN: 0, winT: 0, low: 0, warm: 0 };
+    this.stats = { fps: 0, fpsAvg: 0, fpsMin: 0, frames: 0, sumDt: 0, calls: 0, tris: 0, winN: 0, winT: 0, winCpu: 0, winMax: 0, low: 0, high: 0, warm: 0, busy: 0, qChanges: 0, ups: 0, cpuBound: 0, qAt: 0, downAt: -1e9 };
     this._v1 = new THREE.Vector3(); this._v2 = new THREE.Vector3(); this._v3 = new THREE.Vector3(); this._v4 = new THREE.Vector3();
     this._m1 = new THREE.Matrix4(); this._m2 = new THREE.Matrix4(); this._q1 = new THREE.Quaternion(); this._q2 = new THREE.Quaternion();
     this._loop = this._loop.bind(this);
@@ -231,7 +390,7 @@ class Engine {
 
   /* ---------- nạp ---------- */
   async _buf(name) {
-    const r = await fetch(this.base + name + '?v=' + VERSION); // E3: chống cache khi đổi phiên bản
+    const r = await fetch(this.base + name + '?v=' + ASSET_V); // E3: chống cache khi đổi phiên bản tài nguyên (S: tách khỏi VERSION engine)
     if (!r.ok) throw new Error('HyroxRun3D: không tải được ' + name + ' (' + r.status + ')');
     const b = await r.arrayBuffer(); this.bytes += b.byteLength; return b;
   }
@@ -253,12 +412,22 @@ class Engine {
     this.fxWanted = o.fx !== false && (q === 'high' || (q === 'auto' && !mobile));   // H3: app truyền fx:false → không nạp addon hậu kỳ (chưa vendor)
     this.adaptive = q !== 'high';
     this.dprCap = this.low ? 1.5 : 2;
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.dprCap);
+    /* S: các nấc dpr (giảm dần) + dpr đã học của máy này (lần trước tự hạ) → phiên sau bắt đầu luôn ở nấc đó, không hạ lại giữa lúc chạy */
+    const dmax = Math.min(window.devicePixelRatio || 1, this.dprCap);
+    this.dprSteps = [dmax, 1.5, 1.25, 1].filter((d, i, a) => d <= dmax + 1e-6 && a.indexOf(d) === i);
+    this.dprStart = dmax;
+    if (this.adaptive) { const L = hxLoadQ(); if (L && L.cap === this.dprCap && L.dpr < dmax) this.dprStart = this.dprSteps.find((d) => d <= L.dpr + 1e-6) || dmax; }
+    this.dpr = this.dprStart;
+    this.laneLift = this.envKey === 'box' ? 0.003 : 0;
 
     const canvas = this.canvas = document.createElement('canvas');
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:manipulation';
     c.appendChild(canvas);
-    const renderer = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.low, alpha: false, powerPreference: 'high-performance', stencil: false });
+    /* S: MSAA (antialias của framebuffer mặc định, WebGL2) ở MỌI mức — cả 'low': GPU điện thoại (tile-based) khử răng cưa gần như miễn phí,
+       còn tắt AA thì dàn đèn/khung sắt/khán đài/vạch kẻ mảnh lấp lánh khi thế giới trôi (đo: nhấp nháy ×2). */
+    const renderer = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', stencil: false });
+    try { const gl = renderer.getContext(); this.samples = gl.getParameter(gl.SAMPLES) | 0; } catch (e) { this.samples = 0; }
+    this.aniso = Math.max(1, Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const LK = this.env.look;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = LK.exposure;
@@ -317,6 +486,7 @@ class Engine {
     if (name === 'HXM_Glow') { m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.color.setScalar(this.low ? 1.25 : this.env.look.glow); }
     else if (this.low) { m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); }
     else { m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: src.roughness !== undefined ? src.roughness : 0.8, metalness: 0 }); }
+    hxThinHook(m); // S: vạch mảnh chống răng cưa (xem hxSplitThin)
     m.name = name; lib[name] = m; return m;
   }
   _useLib(root) {
@@ -333,9 +503,12 @@ class Engine {
     const world = this.world = new THREE.Group(); world.name = 'hx_world'; this.scene.add(world);
     const get = (n) => sc.getObjectByName(n), TN = this.env.tiles;
     this.arenaSrc = { A: get(TN[0]), B: get(TN[1]), C: get(TN[2]) || get(TN[0]), gs: get('Gate_Start'), gf: get('Gate_Finish'), cf: get('Finish_Confetti'), mk: get('Marker') };
+    // S: vá z-fighting sàn/vạch kẻ TRƯỚC khi clone (clone dùng chung geometry)
+    this.coplanar = {}; for (const key of ['A', 'B', 'C']) { const r = this.arenaSrc[key]; if (r) this.coplanar[key] = hxFixCoplanar(r); }
     this.arenaGeos = []; sc.traverse((o) => { if (o.isMesh) this.arenaGeos.push(o.geometry); });
     this.arenaMats = []; sc.traverse((o) => { if (o.isMesh && !/^HXM_/.test(o.material.name) && !this.arenaMats.includes(o.material)) this.arenaMats.push(o.material); });
-    this.arenaMats.forEach((m) => { if (m.map) { m.map.anisotropy = 4; m.map.colorSpace = THREE.SRGBColorSpace; } });
+    // S: texture môi trường (atlas box): mipmap bậc 3 + anisotropy theo máy (≤ 8) — sàn nhìn xiên không lấp lánh/nhoè
+    this.arenaMats.forEach((m) => { if (m.map) { const t = m.map; t.anisotropy = this.aniso; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; } });
     this.rand = mulberry32(20261123);
     this.slots = [];
     for (let i = 0; i < NSLOT; i++) {
@@ -584,6 +757,8 @@ class Engine {
       g.add(c); g.visible = false; this.scene.add(g); return g;
     };
     const L = { type, z0, end: end == null ? null : end, U, mats, inst, base: src.matrix.clone(), tin: mk('Lane_Trans_In'), tout: mk('Lane_Trans_Out'), follow: !!follow, front: instant ? 1e9 : z0, grow: instant ? 0 : 1 };
+    // S: sàn box nằm ở +0…2,5 mm (+ vạch đã nâng HX_DECAL_LIFT) → nâng lane thêm laneLift để luôn trên vạch sàn (arena: 0)
+    if (this.laneLift) { L.base.elements[13] += this.laneLift; L.tin.position.y = L.tout.position.y = this.laneLift; }
     this.scene.add(inst); this.lanes.push(L); this._updateLanes(0); return L;
   }
   _endLane(L, end) {
@@ -856,7 +1031,8 @@ class Engine {
       legDistance: this.legDist, totalDistance: this.dist, speed: this.v,
       mode: this.station ? (this.station.move ? 'move' : 'in_place') : null, workDistance: this.station ? this.station.moved : 0,
       pull: this.station && this.station.pull ? { state: this.station.pull.state, distance: this.station.pull.d, bouts: this.station.pull.bouts } : null, speedFactor: this.k, paused: this.paused, quality: this.quality,
-      stats: { fps: s.fps, fpsAvg: s.frames ? s.frames / s.sumDt : 0, fpsMin: s.fpsMin, drawCalls: s.calls, triangles: s.tris, geometries: mem.geometries, textures: mem.textures, programs: this.renderer.info.programs ? this.renderer.info.programs.length : 0, dpr: this.dpr, fx: !!this.composer, bytesFirst: this.bytesFirst, bytesTotal: this.bytes },
+      stats: { fps: s.fps, fpsAvg: s.frames ? s.frames / s.sumDt : 0, fpsMin: s.fpsMin, drawCalls: s.calls, triangles: s.tris, geometries: mem.geometries, textures: mem.textures, programs: this.renderer.info.programs ? this.renderer.info.programs.length : 0, dpr: this.dpr, fx: !!this.composer, bytesFirst: this.bytesFirst, bytesTotal: this.bytes,
+        msaa: this.samples, aniso: this.aniso, dprStart: this.dprStart, dprSteps: this.dprSteps, qChanges: s.qChanges, cpuBound: s.cpuBound, busy: s.busy },
     };
   }
   resetStats() { const s = this.stats; s.frames = 0; s.sumDt = 0; s.fpsMin = 0; }
@@ -1167,8 +1343,9 @@ class Engine {
     this._raf = requestAnimationFrame(this._loop);
     const raw = (now - this._last) / 1000; this._last = now;
     if (raw <= 0) return;
+    const t0 = performance.now();
     this._frame(Math.min(raw, 0.1));
-    this._measure(raw);
+    this._measure(raw, (performance.now() - t0) / 1000);
   }
 
   _frame(dt) {
@@ -1318,21 +1495,46 @@ class Engine {
     this.stats.calls = r.info.render.calls; this.stats.tris = r.info.render.triangles;
   }
 
-  _measure(raw) {
+  /* S: chất lượng tự động CÓ TRỄ (hysteresis). Trước S: 2 cửa sổ 1 s liền < 45 fps → hạ dpr ngay (khung nạp trạm/biên dịch shader cũng tính) và
+     không bao giờ nâng lại; nghẽn CPU cũng hạ dpr (vô ích — chỉ làm hình nhoè). Nay:
+     - cửa sổ 1 s có khung > 100 ms (nạp/biên dịch) → bỏ qua; sau mỗi lần đổi chờ Q_GRACE s;
+     - HẠ 1 nấc khi Q_DOWN_N cửa sổ liền < Q_LOW fps VÀ CPU không phải nút cổ chai (thời gian JS/khung < Q_BUSY × khoảng khung);
+     - NÂNG 1 nấc khi Q_UP_N cửa sổ liền ≥ Q_HIGH fps, tối đa Q_UP_MAX lần, không nâng trong Q_UP_LOCK s sau khi vừa hạ → không nhảy lên/xuống liên tục;
+     - nhớ dpr theo máy (localStorage fk_hx3d_q) → phiên sau bắt đầu đúng nấc. */
+  _measure(raw, cpu) {
     const s = this.stats;
     s.fps = s.fps ? lerp(s.fps, 1 / raw, 0.08) : 1 / raw;
     s.warm += raw; if (s.warm < 1.5) return; // bỏ khung khởi động
-    s.frames++; s.sumDt += raw; s.winN++; s.winT += raw;
+    s.frames++; s.sumDt += raw; s.winN++; s.winT += raw; s.winCpu += cpu || 0; if (raw > s.winMax) s.winMax = raw;
     if (s.winT >= 1) {
-      const f = s.winN / s.winT; s.winN = 0; s.winT = 0;
+      const f = s.winN / s.winT, busy = s.winCpu / s.winT, hitch = s.winMax > 0.1; s.winN = 0; s.winT = 0; s.winCpu = 0; s.winMax = 0;
       if (!s.fpsMin || f < s.fpsMin) s.fpsMin = f;
-      if (this.adaptive) { if (f < 45) s.low++; else s.low = 0; if (s.low >= 2) { s.low = 0; this._downgrade(); } }
+      s.busy = busy;
+      if (this.adaptive && !hitch) this._adapt(f, busy, performance.now() / 1000);
+    }
+  }
+  _adapt(f, busy, now) {
+    const s = this.stats, Q = HX_Q;
+    if (now - (s.qAt || 0) < Q.grace) return;
+    if (f < Q.low) { s.low++; } else s.low = 0;
+    if (f >= Q.high) s.high++; else s.high = 0;
+    if (s.low >= Q.downN) {
+      s.low = 0;
+      if (busy >= Q.busy) { s.cpuBound = (s.cpuBound || 0) + 1; return; } // nghẽn CPU: hạ dpr không giúp gì
+      if (this._downgrade()) { s.qAt = now; s.downAt = now; }
+    } else if (s.high >= Q.upN) {
+      s.high = 0;
+      const i = this.dprSteps.indexOf(this.dpr);
+      if (i > 0 && (s.ups || 0) < Q.upMax && now - (s.downAt || -1e9) > Q.upLock) {
+        this.dpr = this.dprSteps[i - 1]; s.ups = (s.ups || 0) + 1; s.qAt = now; s.qChanges = (s.qChanges || 0) + 1; this._resize(); hxSaveQ(this.dprCap, this.dpr);
+      }
     }
   }
   _downgrade() {
-    if (this.composer || this.sun.castShadow) { this._disableFx(); return; }
-    const steps = [1.5, 1.25, 1]; const next = steps.find((d) => d < this.dpr - 0.01);
-    if (next) { this.dpr = next; this._resize(); }
+    if (this.composer || this.sun.castShadow) { this._disableFx(); return true; }
+    const i = this.dprSteps.indexOf(this.dpr), next = i >= 0 ? this.dprSteps[i + 1] : this.dprSteps.find((d) => d < this.dpr - 0.01);
+    if (next) { this.dpr = next; this.stats.qChanges = (this.stats.qChanges || 0) + 1; this._resize(); hxSaveQ(this.dprCap, this.dpr); return true; }
+    return false;
   }
 
   async _enableFx() {
@@ -1365,6 +1567,7 @@ class Engine {
     if (this.disposed) return;
     const w = Math.max(2, this.container.clientWidth), h = Math.max(2, this.container.clientHeight);
     this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false);
+    this.renderer.getDrawingBufferSize(HX_THIN_RES.value);
     if (this.composer) { this.composer.setPixelRatio(this.dpr); this.composer.setSize(w, h); }
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     if (!this.running && this.ath && !this.ctxLost && this.man) { this._updateCamera(0); this._render(); }
@@ -1431,6 +1634,8 @@ async function create(container, opts = {}) {
   };
 }
 
-export const HyroxRun3D = { create, isSupported, VERSION };
+/* S: móc cho test 161 (Node + three thật, không WebGL) — không dùng trong app */
+const _t = { hxFixCoplanar, hxSplitThin, hxThinHook, HxQuatCubic, Engine, HX_Q, HX_FOG_END, HX_DECAL_LIFT, HX_THIN_PX, TILE, NSLOT, ASSET_V };
+export const HyroxRun3D = { create, isSupported, VERSION, _t };
 export default HyroxRun3D;
 if (typeof globalThis !== 'undefined') globalThis.HyroxRun3D = HyroxRun3D;

@@ -442,6 +442,33 @@ function loadFor(block, division, gender){
   return { kg, text: (ld.pair ? `2 × ${vn(kg)} kg` : `${vn(kg)} kg`) + (ld.note ? ` · ${ld.note}` : ""), note: ld.note || "" };
 }
 function blockName(b){ if(b.name) return b.name; const e = exInfo(b.key); return e ? e.vi : b.key === "rest" ? "Nghỉ" : b.key; }
+/* S (07/12, v113) — VIDEO HƯỚNG DẪN YouTube cho khối buổi tập / trạm thi thử / buổi đề xuất: dùng ĐÚNG thành phần Gym (guide-links.js FKYT):
+   có ID đã kiểm oEmbed → khối "Video hướng dẫn kỹ thuật · 2 góc quay" (FKYT.stripHTML, phát nhúng youtube-nocookie khi chạm);
+   chưa có → nút "Xem video trên YouTube" tìm theo tên tiếng Anh (FKYT.button). Không bịa ID.
+   videoRef(type, key, name, ctx) → { yt, name, hx, en }: type "station" | "run" | "exercise"; ctx "race" → chạy = chạy sau trạm (compromised running). */
+const VID_GYM = { air_squat:"bwsquat" };   // squat tay không = bài Gym "Squat thể trọng" (2 góc đã kiểm) — cùng động tác, cùng dụng cụ
+function videoRef(type, key, name, ctx){
+  const E = G.FKHyroxEx, Y = G.FKYT; key = String(key || ""); type = String(type || "");
+  let hx = "", gym = "", vi = "", en = "";
+  if(type === "run" || key === "run"){ hx = ctx === "race" ? "hx-run-comp" : "hx-run-1k"; vi = ctx === "race" ? "Chạy sau trạm" : "Chạy"; en = ctx === "race" ? "HYROX Compromised Running" : "HYROX Running Technique"; }
+  else { const e = exInfo(key); if(e){ hx = e.hx || ""; gym = e.gym || VID_GYM[key] || ""; vi = e.vi; en = e.en; } else { vi = String(name || key); } }
+  let yt = "";
+  try{ if(hx && E && E.ytKey) yt = E.ytKey(hx) || ""; }catch(e){ yt = ""; }
+  try{ if(yt && Y && Y.idsFor && !Y.idsFor(yt).length) yt = ""; if(!yt && gym && Y && Y.idsFor && Y.idsFor(gym).length) yt = gym; }catch(e){ yt = ""; }
+  const nm = en && en !== vi ? vi + " (" + en + ")" : (vi || en);
+  return { yt, name: nm, hx, en, vi };
+}
+/** HTML khối video (giống chi tiết bài Gym): 2 góc quay nếu có ID, không thì nút tìm YouTube; "" khi app chưa nạp guide-links.js */
+function videoHTML(ref){
+  const Y = G.FKYT; if(!ref || !Y) return "";
+  try{ return (ref.yt && Y.stripHTML ? Y.stripHTML(ref.yt, ref.name) : "") || (Y.button ? Y.button(ref.name, "hx-vid-search") : ""); }catch(e){ return ""; }
+}
+/** các khối CHÍNH của một buổi (bỏ nghỉ, không trùng, tối đa n) → [{ type, key, ref }] — dùng cho thẻ đề xuất AI */
+function videoRefsOf(x, n){
+  const out = [], seen = {};
+  ((x && x.parts) || []).forEach(p=> (p.blocks || []).forEach(b=>{ if(b.type === "rest") return; const k = (b.type === "run" ? "run" : b.key); if(seen[k]) return; seen[k] = 1; out.push({ type: b.type, key: k, ref: videoRef(b.type, k, blockName(b)) }); }));
+  return out.slice(0, n || 4);
+}
 /** điền tên + mức tạ theo hạng cho máy trạng thái (compile · opts.fill) */
 function filler(division, gender){
   return b=>{ const ld = loadFor(b, division, gender), e = exInfo(b.key);
@@ -606,5 +633,5 @@ function clearLib(){ try{ if(libEl && libEl.parentNode) libEl.parentNode.removeC
 /* icon nét (bộ icon app không có hình khối 3D) — 24×24 stroke như FK_LINE */
 const IC3D = '<svg class="hx-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.3v9.4L12 21.2 4 16.7V7.3z"/><path d="M4 7.3l8 4.6 8-4.6"/><path d="M12 11.9v9.3"/></svg>';
 G.FKHyroxSessions = { NEED, SWAP, equipOf, NONE, needsOf, swapBlock, adapt, IC3D, GROUPS, LIST, EX, SUBS, STATION_KEYS, LOADED, byId, exInfo, blockThumb, loadFor, tierKey, blockName, filler, validate, partLabel, stepsOf, roughSteps,
-  estimateSec, minutesOf, stripHTML, legendHTML, structChips, groupOf, planEx, cardHTML, sectionHTML, renderLib, clearLib, lib };
+  estimateSec, minutesOf, stripHTML, legendHTML, structChips, groupOf, planEx, cardHTML, sectionHTML, renderLib, clearLib, lib, videoRef, videoHTML, videoRefsOf };
 })(typeof window !== "undefined" ? window : globalThis);

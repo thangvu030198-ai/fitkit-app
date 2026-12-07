@@ -235,3 +235,35 @@ Lần đầu vào Hyrox (chưa `setup`, chưa có ngày đua / PB / pace / buổ
 - Ánh xạ: `hyrox-sessions.js EX[].anim` (4 khối), `hyrox-exercises.js` (`M3D_ACTS` 20 → 24, `M3D_OF` + 4, `NO3D` còn 2: kéo xô máy, bật xa — đều có ảnh đúng bài).
 - **Clip minh hoạ kéo xe làm lại:** trước xe ĐỨNG YÊN (dây chạy qua tay); nay VĐV đứng trong ô kéo, xe tiến từ 4,4 m về 2,1 m đúng theo nhịp tay thu dây, cuộn dây lớn dần, cuối vòng xe/dây hoà tan mềm 0,47 s về vị trí xa (nhân vật + nền trùng tuyệt đối nên chỉ xe đổi chỗ) → lặp liền. 3,73 s, ~195 KB.
 - Số đo (Blender LBS + BVH, mọi khung; engine thật 120 Hz) và ảnh kiểm chứng: `E:\khovideogym\clips\_hyrox3d\PHASE_N.md`, `renders\N_<clip>.jpg`, `N_sheet.jpg`. Test: 140 (AM-05 mới), 159 (24 hoạt động, 0 khối thiếu ảnh).
+
+## 14. S — Hết nhiễu/giật nền 3D khi chạy + video YouTube giống Gym ở màn chơi (07/12/2026, gói v113)
+
+Phản hồi chủ app trên bản thật v112: (1) "khi nhân vật chạy, background nhiễu nhiễu, lag lag"; (2) "chưa có video YouTube như bên Gym".
+Số đo trước/sau, ảnh, video: `E:\khovideogym\clips\_hyrox_release\v113\` (`S_so_do.txt`, `S_00…S_14`, công cụ `tools\s_*.js|py`).
+
+**Nguyên nhân đo được (engine thật, Playwright, 390×844 dpr 3, CPU 4×):**
+- Vạch kẻ sàn / viền phát sáng **trùng đúng độ cao sàn** (glb lượng tử hoá int16, bước 0,4–1,3 mm): chồng 37/6/28 m² mỗi ô box, 12 + 2,2 m² mỗi ô arena → z-fighting (vạch vàng "đứt" ở ảnh siêu lấy mẫu).
+- Vạch mảnh 3–10 cm (sàn box, vạch làn) < 1 px ở xa/nhìn xiên → MSAA 4 mẫu không đủ → vạch đứt quãng, bò lấp lánh khi thế giới trôi (bản đồ lỗi `S_02b`).
+- Mức **"low"** (máy ≤ 4 nhân / ≤ 3 GB) tắt hẳn khử răng cưa → nhấp nháy ×1,3–2.
+- Cuối hành lang "nháy" mỗi 24 m: tile xa nhất hiện ở 107–131 m, FogExp2 ở đó mới 85–94 %.
+- Chất lượng tự động: 2 giây < 45 fps (kể cả khung nạp trạm/biên dịch) → hạ dpr ngay, không bao giờ nâng lại; nghẽn CPU cũng hạ (đo: 3 lần hạ 2→1 trong 7,5 s, fps không đổi) — mỗi lần là 1 cú giật + hình nhoè (dpr 1,25 nhấp nháy +40 %).
+- Nội suy bậc 3 quaternion (K) gọi `Math.hypot` (tham số rest) mỗi xương mỗi khung → **1,7 MB/s rác** (tổng 2,6–2,9 MB/s) → GC nhỏ liên tục.
+- Không phải nguyên nhân (đã kiểm): texture (môi trường arena không có texture; atlas box đã mipmap), bóng (app fx:false → không shadow map, chỉ bóng tròn giả), bloom (tắt), LOD (không có), số thực xa gốc (nhân vật ở gốc, thế giới trôi theo `dist` — toạ độ GPU luôn < 150 m; test 161 RS-06 ở 10⁷ m).
+
+**Đã sửa (engine `hyrox-run3d.js` t6.1; glb KHÔNG đổi, tài nguyên giữ `?v=t6.0` → máy đã cài không tải lại 2,4 MB):**
+- `hxFixCoplanar`: lớp phụ ở cùng độ cao với sàn nâng `HX_DECAL_LIFT` = 2 mm (lane box nâng thêm 3 mm để luôn nằm trên vạch).
+- `hxSplitThin` + `hxThinHook` ("phone-wire AA"): tam giác vạch mảnh (ngang, < 25 cm, có nền đỡ ≤ 8 mm bên dưới) được tách đỉnh + thuộc tính `hxO` (lệch tới trục vạch) và `hxB` (màu nền); vertex shader nới tối thiểu 0,6 px nửa bề rộng, màu = mix(nền, vạch, độ phủ) — VẪN ĐỤC (đã thử alpha-to-coverage: +15 % thời gian khung vì tắt early-Z → bỏ), 0 draw call thêm. Box tập: nhấp nháy −32 % (dpr 2), −25 % (dpr 1,25).
+- MSAA mọi mức (cả low); texture môi trường: mipmap trilinear + anisotropy theo máy ≤ 8.
+- Sương khép kín: vá `ShaderChunk.fog_fragment` một lần — hệ số sương → 1 trong 90–108 m (trước nơi tile mới hiện).
+- Chất lượng tự động `_adapt` (HX_Q): bỏ cửa sổ có khung > 100 ms; hạ khi 3 cửa sổ < 45 fps VÀ JS/khung < 70 %; chờ 3 s sau mỗi lần đổi; nâng lại sau 8 cửa sổ ≥ 57 fps (≤ 2 lần/phiên, khoá 12 s sau khi hạ); nhớ dpr theo máy (`localStorage fk_hx3d_q`, 30 ngày).
+- `HxQuatCubic` viết thẳng công thức CubicInterpolant + chuẩn hoá bằng `Math.sqrt` (kết quả trùng three, test RS-07) → cấp phát 2,6 → 1,2 MB/s; JS/khung p95 16,2 → 15,9 ms (arena), 16,1 → 15,0 (box).
+- `getState().stats` thêm `msaa, aniso, dprStart, dprSteps, qChanges, cpuBound, busy` để soi trên máy thật.
+- Còn lại (chưa sửa, cần sửa tài nguyên): dây giằng chéo hàng rào + giàn đèn trần ở nhà thi đấu là hình học mảnh < 1 px (vẫn lấp lánh nhẹ ở dpr ≤ 1,25) — nên làm dày ≥ 2–3 cm trong Blender hoặc thay bằng texture có mipmap.
+
+**Video YouTube giống Gym (dùng đúng `guide-links.js FKYT.stripHTML` / `FKYT.button`, không ID viết tay):**
+- `FKHyroxSessions.videoRef(type, key, name, ctx)` → `{ yt, name }`: trạm/bài Hyrox → `FKHyroxEx.ytKey`; bài lấy từ Gym → khoá Gym (`gym`, `air_squat → bwsquat`); chạy → `hx-run-1k` (buổi tập) / `hx-run-comp` "chạy sau trạm" (thi thử). Không có ID → nút "Xem video trên YouTube" tìm theo tên tiếng Anh. `videoHTML(ref)`, `videoRefsOf(session, n)`.
+- Màn chơi buổi tập: nút "Video hướng dẫn" dưới tên khối (cả AMRAP), khối nghỉ có "Video khối tới". Thi thử: chặng chạy có "Video hướng dẫn" + "Video trạm tới", trạm có video trạm đó.
+- **Hành vi đã chốt: mở video → buổi TỰ TẠM DỪNG (đồng hồ đứng, nhân vật 3D dừng, tắt giọng) — ghi rõ trên sheet; đóng (nút "Đóng video & tập tiếp" / Back / Esc) → chạy tiếp từ chỗ dừng. Người dùng đã tự tạm dừng trước đó thì đóng video không tự chạy lại.**
+- Màn giới thiệu buổi: nút ▶ cạnh từng khối (chỉ mở/đóng). Thẻ đề xuất AI: nút "Video hướng dẫn" ở mỗi buổi đề xuất → sheet các khối chính + "Quay lại trò chuyện". Chi tiết bài kho Hyrox: như M (2 góc quay).
+- Phủ: 26 loại khối trong 40 buổi → 25 có 2 góc đã kiểm (thruster 1 góc), 1 (bật nhảy dang tay) chỉ nút tìm. Kiểm nhúng trên bản thật: 67/67 ID phát được từ nguồn tapeasy.app (`S_yt_embed_check.txt`).
+- Test: 161 (kết xuất), 162 (nút video màn chơi + thi thử, tạm dừng/chạy tiếp), 163 (giới thiệu buổi, thẻ AI, kho bài, phủ, SW v113); sửa 140 AM-01 (t6.[01]), 158 PI-02 (v11[0-3]).

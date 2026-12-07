@@ -186,7 +186,8 @@
         var th = b.type === "rest" || !sx.blockThumb ? "" : sx.blockThumb(b.type === "run" ? "run" : b.key);
         return '<div class="hw-blk' + (b.swapFor ? ' is-swap' : '') + (th ? ' has-img' : '') + '">' + (th ? '<img class="hw-blk-img is-' + esc(b.type) + '" src="' + esc(th) + '" alt="" loading="lazy" decoding="async" width="48" height="36" onerror="this.style.visibility=\'hidden\'">' : '<i class="hw-dot is-' + (b.type === "rest" ? "rest" : b.type) + '"></i>') + '<span class="hw-blk-n">' + esc(bb.name) +
           (b.swapFor ? '<small class="hw-swap">' + ms("swap_horiz") + esc(b.note || "") + '</small>' : '') +
-          (bb.load ? '<small>' + esc(bb.load.text) + '</small>' : (b.note && !b.swapFor ? '<small>' + esc(b.note) + '</small>' : '')) + '</span><b>' + esc(t) + '</b></div>';
+          (bb.load ? '<small>' + esc(bb.load.text) + '</small>' : (b.note && !b.swapFor ? '<small>' + esc(b.note) + '</small>' : '')) + '</span><b>' + esc(t) + '</b>' +
+          (b.type === "rest" ? '' : '<button type="button" class="icon-btn hx-vid-ic" data-act="video" data-k="' + esc(vidKey(b.type, b.type === "run" ? "run" : b.key, bb.name)) + '" aria-label="Video hướng dẫn: ' + esc(bb.name) + '">' + ms("play_circle") + '</button>') + '</div>';
       }).join("");
       return '<div class="hw-part"><div class="hw-part-h"><span>' + esc(p.label || (x.parts.length > 1 ? "Phần " + (pi + 1) : "Toàn buổi")) + '</span><span class="pill">' + esc(sx.partLabel(p)) + '</span></div>' + rows + '</div>';
     }).join("");
@@ -238,7 +239,14 @@
     var sub = [st.t === "rest" ? "" : tgtText(st.target), loadTxt(st), st.note].filter(Boolean).join(" · ");
     return '<div class="hr-st hw-st"><div class="hr-st-no is-' + typeOf(st) + '">' + no + '</div><div class="hw-st-txt">' +
       (kicker ? '<div class="hw-kick">' + esc(kicker) + '</div>' : '') +
-      '<h3 class="hr-st-name">' + esc(stepName(st)) + '</h3>' + (sub ? '<div class="hr-st-sub">' + esc(sub) + '</div>' : '') + '</div></div>';
+      '<h3 class="hr-st-name">' + esc(stepName(st)) + '</h3>' + (sub ? '<div class="hr-st-sub">' + esc(sub) + '</div>' : '') +
+      (st.t === "rest" ? '' : vidBtn(st.bt, st.key, stepName(st))) + '</div></div>';
+  }
+  /* S (v113): nút "Video hướng dẫn" của khối — mở sheet video giống chi tiết bài Gym (FKYT); trong lúc chơi tự TẠM DỪNG buổi, đóng → chạy tiếp */
+  function vidKey(bt, key, name) { return [bt || "", key || "", String(name || "").replace(/\|/g, " ")].join("|"); }
+  function vidBtn(bt, key, name, label) {
+    if (!key || key === "rest" || !SS() || !SS().videoRef) return "";
+    return '<button type="button" class="btn btn-outline btn-sm hx-vid" data-act="video" data-k="' + esc(vidKey(bt, key, name)) + '" aria-label="Video hướng dẫn: ' + esc(name || key) + '">' + ms("play_circle") + esc(label || "Video hướng dẫn") + '</button>';
   }
   /** số thứ tự khối làm việc (bỏ nghỉ) */
   function workNo(st) { var k = 0; for (var i = 0; i <= st.i && i < S.steps.length; i++) if (S.steps[i].t === "work") k++; return k; }
@@ -262,6 +270,7 @@
       return headHtml(st, kick || "Hồi sức") +
         '<div class="hr-grid2"><div class="stat-box hw-clockbox"><div class="cap">Còn lại</div><div class="num hr-big is-accent"><span data-el="clock">0:00</span></div><div class="hw-ring"><i data-el="ring"></i></div></div>' +
         '<div class="stat-box hw-upnext"><div class="cap">Khối tới</div><div class="hw-up-n">' + esc(nw ? stepName(nw) : "Về đích") + '</div><div class="hr-note">' + esc(nw ? [tgtText(nw.target), loadTxt(nw)].filter(Boolean).join(" · ") : "Xong buổi") + '</div></div></div>' +
+        (nw && nw.mode !== "amrap" ? vidBtn(nw.bt, nw.key, stepName(nw), "Video khối tới") : '') +
         '<p class="small-note hw-tip">Thở sâu bằng mũi, đi lại nhẹ. Bíp 3 lần là vào khối tới.</p>';
     }
     if (mode === "amrap") {
@@ -673,6 +682,24 @@
     });
   }
   function resumeRun() { closeModal(); if (S) { C().resume(S, Date.now()); persist(); update(); pause3d(); wakeOn(); } }
+  /* S (v113): sheet video hướng dẫn. Màn chơi: mở → TẠM DỪNG buổi (đồng hồ đứng, nhân vật 3D dừng, tắt giọng); đóng → chạy tiếp từ chỗ dừng.
+     Đang tạm dừng sẵn (người dùng bấm) thì không tự chạy lại. Màn giới thiệu: chỉ mở/đóng. */
+  var vidPaused = false;
+  function openVideo(k) {
+    var p = String(k || "").split("|"), ref = SS() && SS().videoRef ? SS().videoRef(p[0], p[1], p[2] || "") : null;
+    if (!ref) return;
+    vidPaused = false;
+    if (screen === "live" && S && C().isActive(S) && !S.paused) { C().pause(S, Date.now()); persist(); update(); pause3d(); hush(); vidPaused = true; }
+    var body = (SS().videoHTML && SS().videoHTML(ref)) || '<p class="small-note">Chưa có video cho bài này.</p>';
+    modal({
+      kicker: "VIDEO HƯỚNG DẪN", title: ref.name, cls: "is-video",
+      text: vidPaused ? "Buổi tập đang tạm dừng trong lúc xem video — đóng video để tập tiếp, đồng hồ chạy lại từ chỗ dừng." : "",
+      html: '<div class="hx-vid-body">' + body + '</div>',
+      buttons: [{ label: vidPaused ? "Đóng video & tập tiếp" : "Đóng", cls: "btn-primary", fn: closeVideo }],
+      back: closeVideo
+    });
+  }
+  function closeVideo() { var was = vidPaused; vidPaused = false; closeModal(); if (was && S && C().isActive(S)) { C().resume(S, Date.now()); persist(); update(); pause3d(); wakeOn(); } }
   function confirmEnd(keep) {
     modal({
       title: keep ? "Kết thúc buổi tập?" : "Bỏ buổi tập?",
@@ -741,6 +768,7 @@
     if (a === "start") startNow();
     else if (a === "close") close();
     else if (a === "pause") showPause();
+    else if (a === "video") openVideo(k);
     else if (a === "undo") doUndo();
     else if (a === "voice") { prefs.voice = !prefs.voice; prefs.beep = prefs.voice; savePrefs(); if (!prefs.voice) hush(); else { audio(); voiceLoad(); say("Đã bật giọng đọc", true, ["voice_on"], true); } refreshToggles(); }
     else if (a === "no3d") { prefs.no3d = !prefs.no3d; savePrefs(); refreshToggles(); }
@@ -852,7 +880,7 @@
     if (!canWebgl2()) { hide3d("no-webgl2"); return; }
     hxLoading = true;
     var token = ++hxToken, view = els.view, p;
-    try { ensureImportMap(); p = import(runBase() + "hyrox-run3d.js?v=t6.0"); } catch (e) { p = Promise.reject(e); }
+    try { ensureImportMap(); p = import(runBase() + "hyrox-run3d.js?v=t6.1"); } catch (e) { p = Promise.reject(e); }
     p.then(function (mod) {
       if (token !== hxToken || screen !== "live" || !S) return null;
       var H = mod.HyroxRun3D || mod.default;
@@ -939,7 +967,7 @@
     /* dùng cho test / đo */
     _html: { intro: introHtml, live: liveHtml, body: bodyHtml, summary: summaryHtml },
     _state: function () { return S; }, _x: function () { return X; }, _perf: perf, _hx: function () { return hx; }, _prefs: function () { return prefs; },
-    _complete: completeNow, _tick: onTick, _act: act, _modal: function () { return modalEl; },
+    _complete: completeNow, _tick: onTick, _act: act, _modal: function () { return modalEl; }, _closeVideo: closeVideo,
     _voice: { route: voiceRoute, say: say, load: voiceLoad, state: function () { return { st: VO.st, items: VO.meta ? Object.keys(VO.meta.items).length : 0, playing: VO.q.length }; } }
   };
 })();

@@ -169,6 +169,16 @@ html.hr-open .fk-install{ display:none !important; }   /* thanh mời "Cài TapE
   .hr-banner-bar{ display:none; }
 }
 
+/* ===== S (v113): nút + sheet "Video hướng dẫn" (khối buổi tập / trạm thi thử) — chỉ token theme; khối video dùng lớp .ytg của Gym (guide-links.js) ===== */
+.hx-vid-row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.hx-vid{ display:inline-flex; align-items:center; gap:6px; margin-top:8px; }
+.hx-vid-row .hx-vid{ margin-top:0; }
+.hx-vid .hr-ic, .hx-vid .material-symbols-rounded, .hx-vid svg{ width:18px; height:18px; font-size:18px; color:var(--accent); }
+.hx-vid-ic{ flex:0 0 auto; width:36px; height:36px; color:var(--accent); }
+.hr-modal.is-video .sheet{ max-height:92vh; overflow:auto; }
+.hx-vid-body{ margin:6px 0 4px; }
+.hx-vid-body .ytg{ margin:0; }
+.hx-vid-body .yt-btn{ margin-top:6px; }
 /* ===== KHUNG 3D ===== (nội dung: cảnh nhà thi đấu tối — màu cố định có chủ đích; bo góc theo thẻ của app) */
 .hr-stage{ position:relative; flex:1 1 0 !important; min-height:132px; border-radius:var(--radius-lg); overflow:hidden; isolation:isolate; border:1px solid var(--border);
   background:radial-gradient(120% 90% at 50% 100%, #1a2224 0%, #101415 55%, #0c0f10 100%); }

@@ -17,7 +17,7 @@ module.exports = {
     t.test("PI-02: sw.js — 2 file mới trong HX_ASSETS (không trong ASSETS), CACHE giữ fitkit-v110 (M 01/12: v111 — gói Gym bổ sung ảnh 3D); sport-picker HYROX_LIVE giữ true (repo làm việc)", ()=>{
       const sw = read("sw.js"), A = sw.slice(sw.indexOf("const ASSETS"), sw.indexOf("];", sw.indexOf("const ASSETS"))), HX = sw.slice(sw.indexOf("const HX_ASSETS"), sw.indexOf("];", sw.indexOf("const HX_ASSETS")));
       for(const f of ["./hyrox/hyrox-p0.js", "./hyrox/hyrox-p0-ui.js"]){ assert.ok(HX.includes(f), f); assert.ok(!A.includes(f), "không ở ASSETS: " + f); }
-      assert.match(sw, /const CACHE = "fitkit-v11[0-2]";/);   /* R 07/12: v112 = phát hành Hyrox */   // P0 không tăng CACHE; pha M (gói Gym v111) tăng lên v111
+      assert.match(sw, /const CACHE = "fitkit-v11[0-3]";/);   /* R 07/12: v112 = phát hành Hyrox · S 07/12: v113 = sửa nhiễu 3D + video YouTube */   // P0 không tăng CACHE; pha M (gói Gym v111) tăng lên v111
       assert.match(read("sport-picker.js"), /const HYROX_LIVE = true;/);
     });
     t.test("PI-03: giao diện P0 dùng lớp + token của app — không mã hex / rgb cứng trong khối P0 của hyrox.css; không tiền tố .hs-; không style màu nội tuyến", ()=>{

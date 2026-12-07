@@ -231,10 +231,20 @@ function mainBlocks(x){
   const out = []; (x.parts || []).forEach(p=> (p.blocks || []).forEach(b=>{ if(b.type === "rest") return; const n = S().blockName(b); if(!out.includes(n)) out.push(n); }));
   return out.slice(0, 3).join(", ");
 }
-function toHTML(sid){
+function toHTML(sid, at){
   if(!sid) return `<div class="hxp-to"><span class="hxw-tag t-recovery">NGHỈ</span><b>Nghỉ / hồi phục</b><small>Ngủ đủ, đi bộ nhẹ, giãn cơ</small></div>`;
   const x = S().byId(sid), t = X().typeOf(sid);
-  return `<div class="hxp-to"><span class="hxw-tag t-${t}">${esc(X().TYPES[t].label)}</span><b>${esc(x.name)}</b><small>~${S().minutesOf(x)} phút · ${X().blocksOf(x)} khối · ${esc(mainBlocks(x))}</small></div>`;
+  /* S (v113): nút "Video hướng dẫn" — sheet video các khối chính của buổi đề xuất (thành phần Gym FKYT qua FKHyroxSessions.videoHTML) */
+  const vid = at && S().videoRefsOf ? `<button type="button" class="btn btn-ghost btn-sm hxp-vid" data-hxp="video" data-hxp-at="${at}" data-hxp-sid="${esc(sid)}">${ms("play_circle")}Video hướng dẫn</button>` : "";
+  return `<div class="hxp-to"><span class="hxw-tag t-${t}">${esc(X().TYPES[t].label)}</span><b>${esc(x.name)}</b><small>~${S().minutesOf(x)} phút · ${X().blocksOf(x)} khối · ${esc(mainBlocks(x))}</small>${vid}</div>`;
+}
+function openVideos(sid){
+  const x = sid && S().byId(sid); if(!x || !S().videoRefsOf) return;
+  const rows = S().videoRefsOf(x, 4).map(r=> `<div class="hxp-vblk"><div class="card-title">${esc(r.ref.name)}</div>${S().videoHTML(r.ref) || ""}</div>`).join("");
+  openSheet(`<div class="sheet-header"><div><div class="hero-eyebrow">VIDEO HƯỚNG DẪN</div><h3>${esc(x.name)}</h3></div><button class="icon-btn" onclick="closeSheet()" aria-label="Đóng"><span class="material-symbols-rounded">close</span></button></div>
+    <p class="small-note">Các khối chính của buổi — video YouTube hướng dẫn kỹ thuật.</p>${rows}
+    <button type="button" class="btn btn-outline btn-block" data-hxp-back style="margin-top:12px;">Quay lại trò chuyện</button>`);
+  const b = D.querySelector("#sheet-content [data-hxp-back]"); if(b) b.addEventListener("click", ()=>{ try{ closeSheet(); }catch(e){} try{ if(G.FKCoach && G.FKCoach.open) G.FKCoach.open(); }catch(e){} });
 }
 function hasPT(){ try{ return typeof ptData !== "undefined" && ptData && Array.isArray(ptData.asStudent) && ptData.asStudent.length > 0; }catch(e){ return false; } }
 function cardHTML(m){
@@ -243,7 +253,7 @@ function cardHTML(m){
   const stale = pr.mon !== X().monOf(typeof todayStr === "function" ? todayStr() : "");
   const eq = pr.equip ? Object.keys(pr.equip).filter(k=> pr.equip[k] === false).map(k=> ((G.FKHyroxEx && G.FKHyroxEx.EQUIP || []).find(e=> e.id === k) || { label:k }).label) : [];
   const rows = pr.changes.map(c=> `<div class="hxp-row"><div class="hxp-day">${esc(X().DL[c.day])}</div>
-      <div class="hxp-from"><s>${esc(c.from ? nameOf(c.from) : (c.fromName || "Nghỉ"))}</s></div><div class="hxp-arrow">${ms("chevron_right")}</div>${toHTML(c.to)}
+      <div class="hxp-from"><s>${esc(c.from ? nameOf(c.from) : (c.fromName || "Nghỉ"))}</s></div><div class="hxp-arrow">${ms("chevron_right")}</div>${toHTML(c.to, at)}
       ${c.reason ? `<p class="hxp-why">${esc(c.reason)}</p>` : ""}</div>`).join("");
   const acts = stale || st === "stale" ? `<p class="hxp-st">Đề xuất của tuần trước — hỏi lại để có đề xuất cho tuần này.</p>`
     : st === "applied" ? `<div class="hxp-st is-ok">${ms("check_circle")}Đã áp dụng vào giáo án${undoMap[hx.id || m.at] ? `<button type="button" class="btn btn-outline btn-sm" data-hxp="undo" data-hxp-at="${at}">Hoàn tác</button>` : ""}</div>`
@@ -288,6 +298,7 @@ function onCard(btn, chat, save){
   if(act === "undo"){ const u = undoMap[key]; if(u){ u(); delete undoMap[key]; } m.hx.st = "new"; save(); refresh(); say("Đã hoàn tác — giáo án như trước", "undo"); return true; }
   if(act === "no"){ m.hx.st = "dismissed"; save(); return true; }
   if(act === "edit"){ openPicker(m, 0, save); return false; }
+  if(act === "video"){ openVideos(String(btn.dataset.hxpSid || "")); return false; }
   if(act === "pt"){ sendPT(m, save); return false; }
   return false;
 }
@@ -475,5 +486,5 @@ function setupPromptHTML(){
 }
 
 G.FKHyroxP0UI = { bandHTML, barHTML, openWhy, weekHTML, weekFullHTML, dayCardHTML, stripHTML, mountWorkout, clear, onWeekClick, tickDay, missHTML, openReshuffle, keepAsIs,
-  cardHTML, processReply, localReply, onCard, openPicker, openSetup, autoSetup, needsSetup, setupPromptHTML, undoBar, _undoEl: ()=> undoEl, _wz: ()=> wz, _setupClick: onSetupClick, _undoMap: undoMap };
+  cardHTML, processReply, localReply, onCard, openPicker, openVideos, openSetup, autoSetup, needsSetup, setupPromptHTML, undoBar, _undoEl: ()=> undoEl, _wz: ()=> wz, _setupClick: onSetupClick, _undoMap: undoMap };
 })(typeof window !== "undefined" ? window : globalThis);

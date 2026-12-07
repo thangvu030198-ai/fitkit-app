@@ -1,4 +1,4 @@
-# TapEasy — Ghi chú phát triển (cập nhật 07/12/2026 — gói **v112 = PHÁT HÀNH Hyrox** (HYROX_LIVE = true + thư mục hyrox/, §1b) chờ upload; tapeasy.app đang v110; v111 chỉ dùng ở máy thử)
+# TapEasy — Ghi chú phát triển (cập nhật 07/12/2026 — gói **v113 = Hyrox S: hết nhiễu/giật nền 3D + video YouTube ở màn chơi** chờ upload (`E:\khovideogym\clips\_hyrox_release\v113\PLAN.md`); v112 = PHÁT HÀNH Hyrox (HYROX_LIVE = true + thư mục hyrox/, §1b))
 
 Đọc file này trước khi sửa app. Nó ghi lại các quyết định, lỗi đã sửa và "bẫy" dễ làm sai.
 
@@ -26,6 +26,12 @@
 - **07/12 — gói v112 PHÁT HÀNH Hyrox** (`E:\khovideogym\clips\_hyrox_release\DEPLOY_v112.md`): 1 file `deploy-bundle.zip` (~15 MB, dưới giới hạn 25 MB/file của GitHub web) = mọi file khác GitHub main (đã so sha1 blob với cây `main` qua API) trừ `.github/`, `scripts/hyrox3d|intro-video|shorts`, `__pycache__`, `mockup/`, `assets/brand|shop/_build`, `hyrox/race-demo.html`. `sw.js` CACHE **fitkit-v112**. Trang thử `media/hyrox/run/viewer.html` KHÔNG lên (workflow bỏ `media/`; app không dùng) → test 134/140 chỉ kiểm viewer khi file có mặt. Ghi công giọng đọc Piper vi_VN-vais1000 (CC BY 4.0) + Quaternius (CC0): màn giới thiệu buổi Hyrox (`.hw-credit`) + "Nguồn dữ liệu & bản quyền" (`pt.js openCreditsSheet`), test 141 VO-04.
 - Bẫy staging: `media/` trên GitHub main cũ hơn máy làm việc (index `media/ex3d` trước đợt rà 21/11, thiếu vài poster) → trên cây main thật, test 113 VM-03/04 + 116 LT-01/03 đỏ (đỏ cả khi chưa có gói); với `media/ex3d` của máy làm việc thì xanh.
 - **Sửa tận gốc (07/12):** `media/ex3d/index.json` mới = 301 mục (GIỮ 238 clip "hv" đang chạy trên tapeasy.app; 63 mục "local" = bản rà 21/11; luật `FV_EX3D_FIX` ghi thẳng vào dữ liệu + gỡ `Front_Cable_Raise` khỏi clip một tay) + 21 file clip/poster còn thiếu trên GitHub — tải lên cùng commit với gói (`_hyrox_release/media_upload/`, công cụ `tools/merge_ex3d_index.py`). Repo làm việc dùng chính index 301 mục này. Test 116 LT-03 + `scripts/thumb-audit.js` chỉ so mục `src:"local"` với `FK_EX3D_SLUGS` (clip "hv" chưa dùng làm ảnh bìa — chưa rà giấy phép).
+
+- **07/12 — gói v113 (Hyrox S)**: engine `hyrox/run3d/hyrox-run3d.js` t6.1 (glb giữ `?v=t6.0`), nút "Video hướng dẫn" YouTube ở màn chơi buổi tập / thi thử / giới thiệu buổi / thẻ đề xuất AI, `CACHE = fitkit-v113`. Nguyên nhân + số đo + quy tắc: `docs/HYROX-INTEGRATION.md` §14. Bẫy:
+  - Vật liệu `transparent` + `DoubleSide` trong three r170: mỗi khung vẽ 2 lượt và đặt `needsUpdate` → dựng lại tham số shader MỖI khung (+2 MB/s, CPU ×2). Cần thì `forceSinglePass = true`.
+  - `alphaToCoverage` trên vật liệu dùng chung (sàn/khán đài) tắt early-Z → +15 % thời gian khung; vạch mảnh dùng "trộn sẵn màu nền theo độ phủ" (vẫn đục).
+  - Đo nhấp nháy phải so với khung siêu lấy mẫu CÙNG trạng thái (dpr 6, tất định `eng._frame(1/60)`), không dùng sai phân thời gian thô (chuyển động thật cũng tạo sai phân). Ảnh `page.screenshot({scale:'device'})` chỉ đúng điểm ảnh máy khi context tạo với `deviceScaleFactor` (CDP override KHÔNG đổi ảnh chụp).
+  - DOM giả của test không dựng phần tử từ chuỗi HTML → màn race vào live ném lỗi ở `renderMode` (els.body rỗng); test 162 bỏ qua đúng lỗi đó, ảnh app thật trong `v113\S_10–S_12`.
 
 ## 2. AI (Trợ lý, chụp món ăn, đọc InBody)
 

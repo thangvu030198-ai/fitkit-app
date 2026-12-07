@@ -45,7 +45,8 @@
     laps: SV + '<rect x="3" y="7" width="18" height="10" rx="5"/><path d="M9 12h6"/></svg>',
     pause: SV + '<path d="M9 6v12M15 6v12"/></svg>',
     arrow: SV + '<path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-    check: SV + '<path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+    check: SV + '<path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    play: SV + '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/></svg>'
   };
 
   /* =====================================================================
@@ -137,7 +138,14 @@
       '<div class="stat-box"><div class="cap">Km này</div><div class="num hr-big" data-el="leg">0:00</div>' +
       '<div class="hr-note">Nhịp tim <span class="soon-badge">Sắp ra mắt</span></div></div>' +
       '</div>' + lap +
-      '<div class="list-item hr-next">' + IC.arrow + '<div class="info"><div class="meta">Tiếp theo</div><div class="name">' + esc(nx.nameVi && nx.nameVi !== nx.name ? nx.nameVi + " (" + nx.name + ")" : nx.name) + ' · ' + esc(nx.sub) + '</div></div></div>';
+      '<div class="list-item hr-next">' + IC.arrow + '<div class="info"><div class="meta">Tiếp theo</div><div class="name">' + esc(nx.nameVi && nx.nameVi !== nx.name ? nx.nameVi + " (" + nx.name + ")" : nx.name) + ' · ' + esc(nx.sub) + '</div></div></div>' +
+      '<div class="hx-vid-row">' + vidBtn("run", "run", "Chạy") + (k <= 8 ? (function () { var sp = c.stationSpec(k, s.division, s.gender); return sp && sp.key ? vidBtn("station", sp.key, sp.nameVi || sp.name, "Video trạm tới") : ""; })() : "") + '</div>';
+  }
+  /* S (v113): nút "Video hướng dẫn" của chặng/trạm hiện tại — sheet video giống chi tiết bài Gym (FKYT · FKHyroxSessions.videoRef);
+     mở → TẠM DỪNG buổi thi thử (đồng hồ đứng), đóng → chạy tiếp từ chỗ dừng */
+  function vidBtn(type, key, name, label) {
+    var X = G.FKHyroxSessions; if (!key || !X || !X.videoRef) return "";
+    return '<button type="button" class="btn btn-outline btn-sm hx-vid" data-act="video" data-k="' + esc([type, key, String(name || "").replace(/\|/g, " ")].join("|")) + '" aria-label="Video hướng dẫn: ' + esc(name || key) + '">' + IC.play + esc(label || "Video hướng dẫn") + '</button>';
   }
 
   function stationBodyHtml(s) {
@@ -151,7 +159,8 @@
       '<label class="stat-box hr-card-in"><div class="cap">' + esc(inLabel(sp)) + '</div><div class="num hr-big"><input class="hr-val" data-in="val" type="text" inputmode="numeric" maxlength="4" placeholder="0" autocomplete="off" value="' + (v != null ? esc(v) : "") + '">' +
       '<small>/ ' + sp.inMax + ' ' + esc(sp.inUnit) + '</small></div><div class="hr-note">' + esc(sp.inHint) + '</div></label>' +
       '</div>' +
-      '<div class="hr-rox"><span>Roxzone: <b data-el="rox">0:00</b> <span data-el="roxT">(đang đo)</span></span><span>Tiếp: ' + esc(nx.type === "finish" ? "về đích" : "chạy km " + nx.idx) + '</span></div>';
+      '<div class="hr-rox"><span>Roxzone: <b data-el="rox">0:00</b> <span data-el="roxT">(đang đo)</span></span><span>Tiếp: ' + esc(nx.type === "finish" ? "về đích" : "chạy km " + nx.idx) + '</span></div>' +
+      '<div class="hx-vid-row">' + vidBtn("station", sp.key, sp.nameVi || sp.name) + '</div>';
   }
   /* nhãn ô nhập nhanh viết kiểu câu như các màn Gym ("ĐÃ CHÈO" → "Đã chèo") */
   function inLabel(sp) { var t = String(sp.inLabel || "").toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); }
@@ -502,6 +511,22 @@
     });
   }
   function resumeRace() { closeModal(); if (S) { C().resume(S, Date.now()); persist(); update(); pause3d(); wakeOn(); } }
+  var vidPaused = false;
+  function openVideo(k) {
+    var X = G.FKHyroxSessions, p = String(k || "").split("|"); if (!X || !X.videoRef) return;
+    var ref = X.videoRef(p[0], p[1], p[2] || "", "race");
+    vidPaused = false;
+    if (screen === "live" && S && C().isActive(S) && !S.paused) { C().pause(S, Date.now()); persist(); update(); pause3d(); vidPaused = true; }
+    var body = (X.videoHTML && X.videoHTML(ref)) || '<p class="small-note">Chưa có video cho chặng này.</p>';
+    modal({
+      kicker: "VIDEO HƯỚNG DẪN", title: ref.name, cls: "is-video",
+      text: vidPaused ? "Buổi thi thử đang tạm dừng trong lúc xem video — đóng video để tiếp tục, đồng hồ chạy lại từ chỗ dừng." : "",
+      html: '<div class="hx-vid-body">' + body + '</div>',
+      buttons: [{ label: vidPaused ? "Đóng video & tiếp tục" : "Đóng", cls: "btn-primary", fn: closeVideo }],
+      back: closeVideo
+    });
+  }
+  function closeVideo() { var was = vidPaused; vidPaused = false; closeModal(); if (was && S && C().isActive(S)) { C().resume(S, Date.now()); persist(); update(); pause3d(); wakeOn(); } }
   function confirmEnd(keep) {
     modal({
       title: keep ? "Kết thúc buổi mô phỏng?" : "Bỏ buổi mô phỏng?",
@@ -621,6 +646,7 @@
     else if (a === "start") startRace();
     else if (a === "close") close();
     else if (a === "pause") showPause();
+    else if (a === "video") openVideo(t.getAttribute("data-k"));
     else if (a === "undo") doUndo();
     else if (a === "change") changeMethod();
     else if (a === "lap") { var r = C().tapLap(S, Date.now()); if (r) { vib(15); if (r.done) legDone(r.info); else { update(); persist(); } } }
@@ -790,7 +816,7 @@
     hxLoading = true;
     var token = ++hxToken, view = els.view;
     var p;
-    try { ensureImportMap(); p = import(runBase() + "hyrox-run3d.js?v=t6.0"); } catch (e) { p = Promise.reject(e); }
+    try { ensureImportMap(); p = import(runBase() + "hyrox-run3d.js?v=t6.1"); } catch (e) { p = Promise.reject(e); }
     p.then(function (mod) {
       if (token !== hxToken || screen !== "live" || !S) return null;
       var H = mod.HyroxRun3D || mod.default;
@@ -860,6 +886,7 @@
     open: open, resumeIfAny: resumeIfAny, isActive: isActive, isOpen: isOpen, close: close,
     /* dùng cho test / trang thử */
     _html: { setup: setupHtml, options: optionsHtml, runBody: runBodyHtml, stationBody: stationBodyHtml, banner: bannerHtml, summary: summaryHtml, live: liveHtml },
-    _state: function () { return S; }, _perf: perf, _hx: function () { return hx; }, _saveResult: saveResult
+    _state: function () { return S; }, _perf: perf, _hx: function () { return hx; }, _saveResult: saveResult,
+    _video: openVideo, _closeVideo: closeVideo, _modal: function () { return modalEl; }, _modalAct: function (k) { var f = modalActs && modalActs[k]; if (f) f(); }
   };
 })();

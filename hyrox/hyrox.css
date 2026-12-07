@@ -317,6 +317,8 @@ html.fk-light .hxw-tick.on{ color:var(--on-accent); }
 .hxp-from{ grid-column:1 / -1; font-size:13px; color:var(--text-muted); } .hxp-from s{ text-decoration-thickness:1.5px; }
 .hxp-arrow{ display:none; }
 .hxp-to{ grid-column:1 / -1; display:flex; flex-direction:column; gap:3px; margin-top:4px; }
+.hxp-vid{ align-self:flex-start; display:inline-flex; align-items:center; gap:5px; margin-top:4px; padding-left:0; color:var(--accent); } /* S v113: video hướng dẫn buổi đề xuất */
+.hxp-vblk{ margin-top:14px; } .hxp-vblk .card-title{ font-size:14px; margin-bottom:6px; }
 .hxp-to .hxw-tag{ align-self:flex-start; } .hxp-to b{ font-size:15px; color:var(--text); line-height:1.25; } .hxp-to small{ font-size:12px; color:var(--text-muted); line-height:1.35; }
 .hxp-why{ grid-column:1 / -1; margin:6px 0 0 !important; font-size:13px; line-height:1.4; color:var(--text); padding-left:10px; border-left:2px solid rgba(var(--hx-rgb), .6); }
 .hxp-eq{ display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border-radius:12px; background:rgba(var(--hx-rgb), .1); font-size:12.5px; line-height:1.4; margin-top:6px; }
