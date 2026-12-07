@@ -422,7 +422,8 @@ function openLibDetail(key){
   $("#ld-add").addEventListener("click", ()=> openAddToPlan(key));
   libBindDetailTabs();
   const vMeta = { name:x.name, guide:x.guide, equipment: x.src==="fitkit" ? ((EXERCISES[x.id]||{}).equipment || "") : (x.ex && x.ex.equipment || x.equip || ""),   // có dụng cụ → lọc đúng video (BUG-07)
-    exDbId: x.src === "exdb" && x.ex ? x.ex.id : null };   // 30/11: id bài → clip 3D gắn đúng id (trước đây chỉ so tên)
+    exDbId: x.src === "exdb" && x.ex ? x.ex.id : null,   // 30/11: id bài → clip 3D gắn đúng id (trước đây chỉ so tên)
+    hxId: x.src === "hyrox" ? x.id : null, exKey: x.src === "fitkit" ? x.id : null };   // M (v111): bài Hyrox / bài lõi → clip minh hoạ 3D TapEasy (fkOwn3D) + YouTube đúng bài
   mountVideoBlock(vb.id, videoQueryFor({ name:x.name, muscle:x.muscleVi }), { name:x.name, meta:vMeta });
 }
 

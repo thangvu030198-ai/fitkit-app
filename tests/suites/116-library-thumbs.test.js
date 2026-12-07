@@ -54,7 +54,10 @@ module.exports = {
 
     t.test("LT-03: bảng 3D khớp media/ex3d/index.json; id exdb tồn tại; thumb-audit chạy 0 lỗi", ()=>{
       const idx = JSON.parse(read("media/ex3d/index.json"));
-      const want = {}; idx.forEach(x=>{ if((x.ids || []).length) want[x.slug] = x.ids; });
+      /* v112: index trên GitHub = 63 clip riêng ("local") + 238 clip "hv" (chưa dùng làm ảnh bìa — chưa rà giấy phép) → so phần "local" */
+      const want = {}; idx.forEach(x=>{ if(x.src !== "hv" && (x.ids || []).length) want[x.slug] = x.ids; });
+      assert.ok(idx.every(x=> x.src === "local" || x.src === "hv"), "index.json có nguồn lạ: " + [...new Set(idx.map(x=> x.src))].join(","));
+      assert.ok(!Object.values(app.evj("fkThumb.EX3D_CORE")).some(slug=> (idx.find(x=> x.slug === slug) || {}).src === "hv"), "ảnh bìa bài lõi không được dùng clip hv");
       assert.deepEqual(app.evj("fkThumb.EX3D"), want, "FK_EX3D_SLUGS lệch index.json");
       const A = require(path.join(ROOT, "scripts/thumb-audit.js"));
       const res = A.audit(A.load());

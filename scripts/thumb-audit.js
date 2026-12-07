@@ -51,7 +51,9 @@ function audit(G){
   const errors = [], warns = [];
   const idx = JSON.parse(fs.readFileSync(path.join(ROOT, "media/ex3d/index.json"), "utf8"));
   /* 1) bảng 3D khớp index.json */
-  const fromIdx = {}; idx.forEach(x=>{ if((x.ids || []).length) fromIdx[x.slug] = x.ids; });
+  /* v112: chỉ so mục clip riêng (src "local", có giấy phép). Mục "hv" (free-exercise-db-with-videos, workflow media-ex3d nối thêm trên GitHub)
+     CHƯA dùng làm ảnh bìa — chưa rà poster + giấy phép (DEV-NOTES §8) → không nằm trong FK_EX3D_SLUGS. */
+  const fromIdx = {}; idx.forEach(x=>{ if(x.src !== "hv" && (x.ids || []).length) fromIdx[x.slug] = x.ids; });
   if(JSON.stringify(fromIdx) !== JSON.stringify(T.EX3D)) errors.push("FK_EX3D_SLUGS (exdb.js) lệch media/ex3d/index.json — chạy lại bảng");
   Object.entries(T.EX3D_CORE).forEach(([k, slug])=>{ const x = idx.find(i=> i.slug === slug); if(!x || !(x.core || []).includes(k)) errors.push(`FK_EX3D_CORE.${k} → ${slug} không khớp index.json`); });
   idx.forEach(x=>{ (x.core || []).forEach(k=>{ if(T.EX3D_CORE[k] !== x.slug) errors.push(`index.json core ${k} → ${x.slug} chưa có trong FK_EX3D_CORE`); }); });

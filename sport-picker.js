@@ -17,7 +17,7 @@ const D = document;
 const KEY_SEL = "fk_sport", KEY_SEEN = "fk_sport_seen";
 /* CỜ PHÁT HÀNH HYROX — dòng DUY NHẤT khác nhau giữa repo làm việc (true) và bản đưa lên tapeasy.app khi Hyrox chưa phát hành (false).
    Khi phát hành Hyrox: đặt true + đưa thư mục hyrox/ lên (docs/DEV-NOTES.md §1b). */
-const HYROX_LIVE = false;
+const HYROX_LIVE = true;
 
 /* glyph nét (24×24), stroke = currentColor */
 const GL = {
@@ -185,7 +185,7 @@ function go(){
   store.set(KEY_SEL, s.id); buzz(); close(); apply();
 }
 /* ---- 23/11: chuyển bộ môn. Hyrox = nạp lười hyrox/*.js + hyrox.css rồi FKHyrox.activate(); Fitness = FKHyrox.deactivate() (nếu đã nạp) ---- */
-const HX_FILES = ["hyrox/hyrox-core.js", "hyrox/hyrox-exercises.js", "hyrox/hyrox-sessions.js", "hyrox/hyrox-plans.js", "hyrox/hyrox-home.js"];   // T2 24/11: + kho buổi tập (giáo án trỏ tới buổi)
+const HX_FILES = ["hyrox/hyrox-core.js", "hyrox/hyrox-exercises.js", "hyrox/hyrox-sessions.js", "hyrox/hyrox-plans.js", "hyrox/hyrox-p0.js", "hyrox/hyrox-p0-ui.js", "hyrox/hyrox-home.js"];   // P0 01/12: + dự đoán dạng dải, lịch tuần, xếp lại tuần, đề xuất AI, thiết lập 60 giây   // T2 24/11: + kho buổi tập (giáo án trỏ tới buổi)
 let hxP = null;
 function inject(src){
   return new Promise((res, rej)=>{

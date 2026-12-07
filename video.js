@@ -249,8 +249,41 @@ let _vbSeq = 0;
 function videoBlockHTML(){ const id = "vb" + (++_vbSeq); return { id, html:`<div class="vblock" id="${id}"><div class="vplayer skeleton"><div class="spinner"></div></div></div>` }; }
 function fmtDur(s){ s = Math.round(s||0); return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; }
 
+/* M (01/12/2026, v111): CLIP MINH HOẠ 3D TAPEASY ở đầu khối video (bài có hoạt động 3D đúng động tác — exdb.js fkOwn3D):
+   tự chạy CÂM, LẶP, playsinline, nút ▶ / tạm dừng (nhớ trạng thái khi người dùng bấm), nhãn "Minh hoạ 3D TapEasy"; video YouTube (2 góc) / nút tìm
+   vẫn ở NGAY BÊN DƯỚI (gọi lại mountVideoBlock cho phần còn lại). Nạp lười (preload="metadata"), máy bật "giảm chuyển động" → không tự chạy. */
+function own3dOf(opts){
+  try{
+    if(typeof fkOwn3D !== "function" || opts._noOwn) return null;
+    const it = opts.item || null, m = opts.meta || {};
+    const o = it ? fkOwn3D(it) : (m.hxId || m.exKey ? fkOwn3D({ hxId: m.hxId, exKey: m.exKey }) : null);
+    return o && o.mp4 ? o : null;
+  }catch(e){ return null; }
+}
+function own3dHTML(o, name){
+  const reduce = (()=>{ try{ return matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){ return false; } })();
+  return `<div class="vb-own" data-state="${reduce ? "paused" : "playing"}">
+    <video class="vb-own-v" src="${attrUrl(o.mp4)}" poster="${attrUrl(o.poster)}" ${reduce ? "" : "autoplay"} muted loop playsinline preload="metadata" aria-label="${escapeHtml(name || "")} — minh hoạ 3D động tác (không tiếng)" disablepictureinpicture></video>
+    <span class="vb-own-tag"><span class="material-symbols-rounded" aria-hidden="true">view_in_ar</span>${escapeHtml(o.label || "Minh hoạ 3D TapEasy")}</span>
+    <button type="button" class="vb-own-btn" aria-label="${reduce ? "Phát" : "Tạm dừng"} minh hoạ 3D"><span class="material-symbols-rounded" aria-hidden="true">${reduce ? "play_arrow" : "pause"}</span></button>
+  </div>`;
+}
+function wireOwn3d(box){
+  const v = box && box.querySelector("video"), b = box && box.querySelector(".vb-own-btn"); if(!v || !b) return;
+  const set = playing=>{ box.dataset.state = playing ? "playing" : "paused"; b.setAttribute("aria-label", (playing ? "Tạm dừng" : "Phát") + " minh hoạ 3D"); const ic = b.querySelector(".material-symbols-rounded"); if(ic) ic.textContent = playing ? "pause" : "play_arrow"; };
+  b.addEventListener("click", ()=>{ try{ if(v.paused){ const p = v.play(); if(p && p.catch) p.catch(()=>{}); set(true); } else { v.pause(); set(false); } }catch(e){} });
+  v.addEventListener("click", ()=> b.click());
+  v.addEventListener("error", ()=>{ box.classList.add("is-err"); }, { once:true });   // lỗi tải clip → còn ảnh bìa (poster)
+  if(box.dataset.state === "playing"){ try{ const p = v.play(); if(p && p.catch) p.catch(()=>{ set(false); }); }catch(e){} }
+}
 async function mountVideoBlock(id, query, opts={}){
   const host = document.getElementById(id); if(!host) return;
+  { const own = own3dOf(opts);
+    if(own){
+      host.innerHTML = own3dHTML(own, opts.name || (opts.meta && opts.meta.name)) + `<div class="vblock vb-rest" id="${id}r"><div class="vplayer skeleton"><div class="spinner"></div></div></div>`;
+      wireOwn3d(host.querySelector(".vb-own"));
+      return mountVideoBlock(id + "r", query, Object.assign({}, opts, { _noOwn: true, onSave: null }));
+    } }
   let list = [];
   if(opts.stock && opts.stock.url) list.push(Object.assign({ duration:opts.stock.duration||0 }, opts.stock, { _saved:true }));
   // 1) Video hướng dẫn đúng bài (YMove / wger) — ưu tiên tuyệt đối
@@ -285,7 +318,7 @@ async function mountVideoBlock(id, query, opts={}){
   if(!list.length && typeof FKYT === "object" && FKYT && FKYT.button){
     const nm = opts.name || (opts.meta && opts.meta.name) || (Array.isArray(query) ? query[0] : query) || "";
     try{
-      const it = opts.item || (opts.meta && opts.meta.exDbId ? { custom: { name: nm, exDbId: opts.meta.exDbId } } : null);
+      const it = opts.item || (opts.meta && (opts.meta.exDbId || opts.meta.hxId) ? { custom: { name: nm, exDbId: opts.meta.exDbId || null, hxId: opts.meta.hxId || null } } : null);
       const k = FKYT.exKeyOf ? FKYT.exKeyOf(it, nm) : "", strip = k && FKYT.stripHTML ? FKYT.stripHTML(k, nm) : "";
       if(strip){
         const sc = host.closest ? host.closest("#sheet-content") : null;

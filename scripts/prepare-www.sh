@@ -71,6 +71,9 @@ if [ -d hyrox/vendor ] && [ -d hyrox/run3d ]; then
 else echo "⚠️ Chưa có hyrox/vendor hoặc hyrox/run3d — màn mô phỏng race Hyrox sẽ chạy không có khung 3D"; fi
 mkdir -p www/assets/sports && cp assets/sports/*.png www/assets/sports/   # 21/11: logo bộ môn (màn chọn bộ môn)
 mkdir -p www/assets/ex-thumbs && cp assets/ex-thumbs/*.svg www/assets/ex-thumbs/   # 22/11: ô minh hoạ trung tính khi bài chưa có ảnh đúng (exdb.js · fkThumb)
+# 01/12 (v111): ảnh bìa + clip minh hoạ 3D TapEasy (exdb.js FK_T3D_CORE — Gym) + hyrox/media (chỉ khi có thư mục hyrox/ — bản Hyrox)
+if ls assets/ex3d-tapeasy/* >/dev/null 2>&1; then mkdir -p www/assets/ex3d-tapeasy && cp assets/ex3d-tapeasy/*.webp assets/ex3d-tapeasy/*.mp4 www/assets/ex3d-tapeasy/ 2>/dev/null; else echo "⚠️ Chưa có assets/ex3d-tapeasy/ — 5 bài Gym bổ sung sẽ là ô trung tính"; fi
+if [ -d hyrox/media ]; then mkdir -p www/hyrox/media && cp hyrox/media/*.webp hyrox/media/*.mp4 www/hyrox/media/ 2>/dev/null || true; fi
 cp assets/bg-storm.jpg www/assets/
 cp assets/icon-*.png assets/apple-touch-icon-180.png assets/shortcut-*.png www/assets/ 2>/dev/null || echo "⚠️ Thiếu một số icon PNG trong assets/"
 cp assets/favicon.svg assets/favicon-32.png assets/favicon-16.png assets/favicon.ico www/assets/ 2>/dev/null || echo "⚠️ Thiếu favicon trong assets/"

@@ -104,6 +104,19 @@ module.exports = {
       expectNone(found.filter(x=> x.cls === "review" && !/^[\w./*+\-() ]+$/.test(x.expr) ).map(fmt), "Cần người xem");
     });
 
+    /* 07/12 (v112): FKYT.stripHTML / FKYT.button được quét tĩnh coi là "tự escape" (tests/lib/xss-scan.js SAFE) → chứng minh động */
+    t.test("Video hướng dẫn (FKYT.stripHTML/button): tên bài / khoá lạ không chèn được HTML; id video lọc YT_ID", ()=>{
+      const r = app.evj(`(()=>{
+        const evil = ${JSON.stringify(EVIL)}, q = '"><svg onload=alert(1)>';
+        const k = FKYT.exKeyOf({ exerciseId:"deadlift" }, evil);
+        return { k, strip: FKYT.stripHTML(k, evil), strip2: FKYT.stripHTML(k, q), btn: FKYT.button(evil), btn2: FKYT.button(q),
+          bad: FKYT.stripHTML(q, evil) };
+      })()`);
+      assert.ok(r.k && r.strip, "deadlift phải có dải video (để test có nghĩa)");
+      for(const h of [r.strip, r.strip2, r.btn, r.btn2, r.bad]) assert.ok(!hasRawTag(h) && !/"><svg/.test(h), "HTML thô lọt qua FKYT: " + h);
+      for(const m of r.strip.matchAll(/data-ytid="([^"]*)"/g)) assert.ok(/^[A-Za-z0-9_-]{11}$/.test(m[1]), "id video lạ " + m[1]);
+    });
+
     /* ---------- Các kiểm tra đang đạt (giữ để chống hồi quy) ---------- */
     t.test("Nhận xét AI (renderAiResultSheet) được escape — chống prompt-injection thành XSS", ()=>{
       app.run(`renderAiResultSheet({ angle:"front", weightAtCapture:70 }, ${JSON.stringify(EVIL)})`);

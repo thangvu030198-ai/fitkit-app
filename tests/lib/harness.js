@@ -24,6 +24,8 @@ function scriptOrder(){
     .map(m=> m[1]).filter(s=> !/^https?:/i.test(s));
 }
 
+let _appSeq = 0;
+const NO_SHARE = new Set(["exdb.js"]);
 function makeStorage(seed){
   const m = new Map(Object.entries(seed || {}));
   return {
@@ -67,6 +69,7 @@ function seededState(extra){
 }
 
 async function createApp(opts={}){
+  const APP_SEQ = ++_appSeq;
   const dom = makeDom();
   const fetchLog = [], consoleLog = [], loadErrors = [], asyncErrors = [];
   const held = [];                  // timer bị giữ (delay > 1000 ms, setInterval)
@@ -158,6 +161,10 @@ async function createApp(opts={}){
     try{ code = fs.readFileSync(full, "utf8"); }catch(e){ loadErrors.push({ file, error: e }); continue; }
     /* R3: firebase-config.js nay có cấu hình THẬT (project tapeasy) — bộ test luôn chạy ĐỘNG CƠ DEMO (không gọi mạng) nên làm rỗng cấu hình khi nạp */
     if(file === "firebase-config.js" && !opts.keepFirebaseConfig) code = code.replace(/\b(apiKey|authDomain|projectId|storageBucket|messagingSenderId|appId|measurementId):\s*"[^"]*"/g, '$1: ""');
+    /* 02/12 (M3): KHÔNG để V8 dùng chung mã đã biên dịch giữa các app (cùng nguồn + cùng tên file → bộ nhớ đệm biên dịch dùng chung → bộ đệm tra cứu
+       biến toàn cục của app TRƯỚC còn dính: fkOwnGender() ở app Fitness mới đọc FKHyrox của app Hyrox cũ → suite 160 đỏ khi chạy sau 159). Mỗi app 1 dòng chú thích riêng.
+       Chỉ áp cho exdb.js (nơi đã gặp; áp cho MỌI file làm bộ test chậm ~60 %). Gặp lại triệu chứng "đúng khi chạy riêng, sai khi chạy sau suite khác" → thêm file vào NO_SHARE. */
+    if(NO_SHARE.has(file)) code += "\n//# fkApp=" + APP_SEQ;
     try{ new vm.Script(code, { filename: full }).runInContext(ctx); }
     catch(e){ loadErrors.push({ file, error: e }); }
   }

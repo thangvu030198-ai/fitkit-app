@@ -123,7 +123,10 @@ const FV_EX3D_FIX = {
   "dumbbell-upright-row": { drop:["Dumbbell_One-Arm_Upright_Row"] },                                 // 2 tay ≠ 1 tay
   "push-ups": { drop:["Single-Arm_Push-Up"] },                                                       // 2 tay ≠ 1 tay
   "stretching-hamstring-stretch": { drop:["Hamstring_Stretch"] },                                    // đứng ≠ nằm ngửa dùng dây
+  "cable-one-arm-forward-raise": { drop:["Front_Cable_Raise"] },                                     // v112: clip MỘT tay ≠ Front Cable Raise (test 113 VM-03)
 };
+/* 07/12 (v112): các luật trên đã được ghi thẳng vào media/ex3d/index.json trên GitHub (gói media v112 — 301 mục, mục "local" = bản rà 21/11).
+   Giữ bảng này để app vẫn đúng nếu workflow media-ex3d chạy lại scripts/ex3d_github.py và sinh lại ánh xạ "hv" sai. */
 function fvEx3dFix(x){
   const f = FV_EX3D_FIX[x && x.slug]; if(!f) return x;
   const y = Object.assign({}, x);

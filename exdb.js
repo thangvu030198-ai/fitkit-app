@@ -381,8 +381,48 @@ function fkThumbForKey(key){
   const slug = FK_THUMB_NOE3[k] ? "" : (FK_EX3D_CORE[k] || (id && maps.any[id]) || "");
   if(slug && FK_EX3D_SLUGS[slug]) return { kind:"ex3d", src: fkThumbE3Url(slug), ref: slug, exdb: id };
   if(id) return { kind:"exdb", src: fkThumbExdbUrl(id, 0), ref: id, exdb: id };
+  const own = fkOwn3DKey(k); if(own) return { kind:"tapeasy3d", src: own.poster, small: own.small, ref: "t3d:" + own.act, clip: own.mp4 || "" };   // M (v111): chỉ bài ĐANG là ô trung tính
   return Object.assign(fkThumbNeutral(meta), { ref: k });
 }
+/* ---------------------------------------------------------------------------------------------------------------
+   M (01/12/2026, v111) — ẢNH BÌA + CLIP MINH HOẠ 3D TAPEASY (tự dựng bằng engine 3D của app — tài sản tự làm, không bản quyền bên thứ ba).
+   Gym: CHỈ các bài lõi trước đây là ô trung tính VÀ có hoạt động 3D ĐÚNG động tác (danh sách dưới) — ảnh mọi bài Gym khác KHÔNG đổi.
+     kbswing → swing tạ ấm · wallball → ném bóng tường · walking / intervalwalk → đi bộ · zone2 → chạy nhẹ (Zone 2: chạy là một trong các cách tập)
+     · burpee → CHỈ ẢNH (khung ngực chạm sàn — pha chung của burpee; clip 3D là burpee bật XA nên không gắn clip).
+     Còn ô trung tính (không có 3D đúng động tác, không có ảnh free-exercise-db khớp chặt): stretch, bulgarian, Kettlebell_Halo×2, Kettlebell_Overhead_Triceps_Extension.
+   File: assets/ex3d-tapeasy/<act>_<m|f>.webp (640×480) · _s.webp (192×144) · .mp4 (H.264 câm, 3–5 s lặp) — nạp lười, sw.js cache runtime MEDIA3D có giới hạn.
+   Hyrox (hyrox/hyrox-exercises.js · FKHyroxEx.mediaFor): bài có custom.hxId → 3D TapEasy của chính bài (hyrox/media/ hoặc assets/ex3d-tapeasy/).
+   --------------------------------------------------------------------------------------------------------------- */
+const FK_T3D_BASE = "assets/ex3d-tapeasy/";
+const FK_T3D_CORE = { kbswing:"kb_swing", wallball:"wall_ball", walking:"walk", intervalwalk:"walk", zone2:"run", burpee:"burpee" };
+const FK_T3D_NOCLIP = { burpee:1 };
+const FK_T3D_POSTER = { intervalwalk:"walk_alt" };   // cùng clip đi bộ, ảnh bìa góc khác (luật thư viện: 2 bài chuẩn không dùng chung 1 ảnh)
+function fkOwnGender(){
+  try{ const W = typeof window !== "undefined" ? window : globalThis;
+    if(W.FKHyrox && typeof W.FKHyrox.active === "function" && W.FKHyrox.active() && W.FKHyrox.getProfile) return W.FKHyrox.getProfile().gender === "female" ? "f" : "m";
+    return (typeof state !== "undefined" && state && state.profile && state.profile.gender === "female") ? "f" : "m"; }catch(e){ return "m"; }
+}
+function fkOwn3DKey(k){
+  k = String(k || ""); const act = FK_T3D_CORE[k]; if(!act) return null;
+  const g = "_" + fkOwnGender(), b = FK_T3D_BASE + act + g, p = FK_T3D_BASE + (FK_T3D_POSTER[k] || act) + g;
+  return { kind:"tapeasy3d", act, poster: p + ".webp", small: p + "_s.webp", mp4: FK_T3D_NOCLIP[act] ? null : b + ".mp4", label:"Minh hoạ 3D TapEasy" };
+}
+/** media 3D TapEasy của một bài (mục giáo án / buổi tập, mục thư viện, meta chi tiết, khoá bài lõi) → { poster, small, mp4|null, label } | null */
+function fkOwn3D(x){
+  try{
+    if(!x) return null;
+    const W = typeof window !== "undefined" ? window : globalThis;
+    if(typeof x === "string") return fkOwn3DKey(x);
+    const hx = (x.custom && x.custom.hxId) || x.hxId || (x.src === "hyrox" ? x.id : "");
+    if(hx){ const m = W.FKHyroxEx && W.FKHyroxEx.mediaFor ? W.FKHyroxEx.mediaFor(hx) : null; if(m && m.kind === "tapeasy3d") return m; if(m && m.kind === "gym") return fkOwn3DKey(m.gym); return null; }
+    const k = x.exerciseId || x.exKey || (x.src === "fitkit" ? x.id : "") || (x.custom && typeof fkCoreKeyByName === "function" ? fkCoreKeyByName(x.custom.name, true) : "") || "";
+    if(k && FK_T3D_CORE[k] && fkThumbForKeyBase(k).kind === "neutral") return fkOwn3DKey(k);
+  }catch(e){}
+  return null;
+}
+/* ảnh "gốc" của bài lõi (trước bổ sung M) — để chắc chắn 3D TapEasy chỉ thay ô trung tính */
+function fkThumbForKeyBase(k){ const id = FK_THUMB_EXDB[k] || ""; const maps = fkThumbE3Maps(); const slug = FK_THUMB_NOE3[k] ? "" : (FK_EX3D_CORE[k] || (id && maps.any[id]) || "");
+  return (slug && FK_EX3D_SLUGS[slug]) || id ? { kind:"real" } : { kind:"neutral" }; }
 /* id free-exercise-db đã có bài chuẩn "nhận" (để bài exdb cùng id không lặp lại đúng ảnh đó) */
 let _fkClaim = null;
 function fkThumbClaims(){
@@ -484,6 +524,16 @@ function fkThumbForItem(item){
     return t;
   }
   const c = item.custom || {};
+  /* M (01/12): bài Hyrox (custom.hxId) → ảnh bìa 3D TapEasy của chính bài / ảnh bài Gym cùng bài / ảnh free-exercise-db đúng bài (hyrox-exercises.js mediaFor).
+     Không có → ô trung tính như trước. KHÔNG giải theo tên (tên Hyrox "SkiErg (SkiErg)" … không phải bài thư viện). */
+  if(c.hxId){
+    const W = typeof window !== "undefined" ? window : globalThis;
+    const m = W.FKHyroxEx && W.FKHyroxEx.mediaFor ? W.FKHyroxEx.mediaFor(String(c.hxId)) : null;
+    if(m && m.kind === "tapeasy3d") return { kind:"tapeasy3d", src: m.poster, small: m.small, ref: "t3d:" + m.act, clip: m.mp4 || "" };
+    if(m && m.kind === "gym") return fkThumbForKey(m.gym);
+    if(m && m.kind === "exdb") return fkThumbForExdb(m.exdb);
+    return fkThumbNeutral({ name: c.name, equipment: c.equipment, muscle: c.muscle });
+  }
   if(c.exDbId && /^[\w().,'-]{2,90}$/.test(String(c.exDbId))) return fkThumbForExdb(String(c.exDbId));   // id lạ (có "/"…) → bỏ qua, giải từ tên
   /* thứ tự: trùng TRỌN tên bài lõi → bài thư viện (tên Việt trọn / tên tiếng Anh). KHÔNG mượn ảnh bài lõi chỉ vì trùng phần tiếng Anh ngắn
      (vd "Kéo xô xuống tay hẹp (Lat Pulldown)" = Close-Grip Front Lat Pulldown của thư viện, KHÔNG phải bài lõi kéo xô tay rộng) */
@@ -525,6 +575,7 @@ function fkHasGuideVideo(item){
     if(item.clipId) return "own";
     if(item.stock && item.stock.url) return "clip";
     const W = typeof window !== "undefined" ? window : globalThis;
+    { const o = fkOwn3D(item); if(o && o.mp4) return "tapeasy"; }   // M: clip minh hoạ 3D TapEasy của chính bài
     const xid = item.custom ? fkItemExdbId(item) : (FK_THUMB_EXDB[item.exerciseId] || "");
     if(!item.custom && item.exerciseId && FK_EX3D_CORE[item.exerciseId]) return "3d";
     if(xid && fkThumbE3Maps().any[xid]) return "3d";
@@ -554,7 +605,8 @@ function fkThumbHTML(t, o){
   const alt = fkThumbEsc(o.alt || "");
   if(t.kind !== "neutral" && t.src){
     const size = o.w ? ` width="${Number(o.w) || 56}" height="${Number(o.h || o.w) || 56}"` : "";
-    return `<img${cls ? ` class="${cls}"` : ""} src="${fkThumbEsc(t.src)}" data-thumb-src="${fkThumbEsc(t.kind)}"${size} alt="${alt}"${o.lazy === false ? "" : ` loading="lazy" decoding="async"`}${o.style ? ` style="${fkThumbEsc(o.style)}"` : ""} onerror="this.style.visibility='hidden'">`;
+    const src = t.small && o.w && Number(o.w) <= 96 ? t.small : t.src;   // M: ô nhỏ (thẻ danh sách) → bản 192×144
+    return `<img${cls ? ` class="${cls}"` : ""} src="${fkThumbEsc(src)}" data-thumb-src="${fkThumbEsc(t.kind)}"${size} alt="${alt}"${o.lazy === false ? "" : ` loading="lazy" decoding="async"`}${o.style ? ` style="${fkThumbEsc(o.style)}"` : ""} onerror="this.style.visibility='hidden'">`;
   }
   fkThumbInjectCss();
   const path = FK_THUMB_ICONS[t.equip] || FK_THUMB_ICONS.other;

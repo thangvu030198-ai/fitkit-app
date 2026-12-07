@@ -1013,8 +1013,11 @@ function openSheet(html, opts){
   const body = opts && opts.text ? `<p class="small-note">${escapeHtml(toastPlain(html))}</p>` : html;
   const wasOpen = bd.classList.contains("open");
   sc.innerHTML = `<div class="sheet-handle"></div>` + body;
+  /* 02/12 (M3): sheet MỚI mở luôn ở đầu — trước đây giữ vị trí cuộn của sheet trước (cuộn xuống video YouTube của SkiErg rồi đóng → chi tiết bài
+     kế tiếp mở ở giữa, mất khối minh hoạ 3D + ảnh đầu sheet). Sheet đang mở được vẽ lại (wasOpen) thì giữ nguyên vị trí. */
   try{ fkSheetAddBack(sc); }catch(e){}
   bd.classList.add("open");
+  if(!wasOpen){ try{ sc.scrollTop = 0; }catch(e){} }   // sau khi hiện (khi nền còn ẩn, gán scrollTop bị bỏ qua)
   try{ fkSheetA11yOpen(sc, bd, wasOpen); }catch(e){}
 }
 /* 21/11 (góp ý người dùng): mọi sheet KHÔNG có đầu (tiêu đề + nút đóng/quay lại) — VD chi tiết bài, sheet video — có nút "Quay lại"

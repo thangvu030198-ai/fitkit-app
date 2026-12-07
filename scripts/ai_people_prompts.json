@@ -5101,16 +5101,19 @@
   ],
   "size": "1024x1536",
   "cutout": false,
+  "no_people": true,
   "prompt": "Vertical black-and-white documentary photograph of an EMPTY modern gym interior with absolutely no people, a long row of squat racks with barbells racked, low wide-angle view down the aisle. Monochrome, rich deep blacks and bright highlights, soft natural film grain, dramatic window or overhead light with long shadows, realistic architectural photography, 35mm lens, calm and premium mood, the top 35% of the frame is darker and uncluttered for headline text. No people, no body parts, no reflections of people in mirrors, no text, no logos, no brand names, no signage, no numbers.",
   "must_have": [
-   "empty gym",
-   "black and white"
+   "empty gym, no people",
+   "black and white",
+   "darker uncluttered upper third for headline text"
   ],
   "must_not": [
-   "people",
-   "text",
-   "logos"
-  ]
+   "no people, body parts or reflections of people in mirrors",
+   "no text, numbers, signage or watermark",
+   "no logos or brand names on equipment or walls"
+  ],
+  "replaces_pexels": []
  },
  {
   "id": "hero-gym-2",
@@ -5121,16 +5124,19 @@
   ],
   "size": "1024x1536",
   "cutout": false,
+  "no_people": true,
   "prompt": "Vertical black-and-white documentary photograph of an EMPTY modern gym interior with absolutely no people, rows of hexagonal dumbbells on a rack receding into the distance, close side angle. Monochrome, rich deep blacks and bright highlights, soft natural film grain, dramatic window or overhead light with long shadows, realistic architectural photography, 35mm lens, calm and premium mood, the top 35% of the frame is darker and uncluttered for headline text. No people, no body parts, no reflections of people in mirrors, no text, no logos, no brand names, no signage, no numbers.",
   "must_have": [
-   "empty gym",
-   "black and white"
+   "empty gym, no people",
+   "black and white",
+   "darker uncluttered upper third for headline text"
   ],
   "must_not": [
-   "people",
-   "text",
-   "logos"
-  ]
+   "no people, body parts or reflections of people in mirrors",
+   "no text, numbers, signage or watermark",
+   "no logos or brand names on equipment or walls"
+  ],
+  "replaces_pexels": []
  },
  {
   "id": "hero-gym-3",
@@ -5141,16 +5147,19 @@
   ],
   "size": "1024x1536",
   "cutout": false,
+  "no_people": true,
   "prompt": "Vertical black-and-white documentary photograph of an EMPTY modern gym interior with absolutely no people, a cable crossover machine seen straight on, symmetrical composition, pulleys and cables. Monochrome, rich deep blacks and bright highlights, soft natural film grain, dramatic window or overhead light with long shadows, realistic architectural photography, 35mm lens, calm and premium mood, the top 35% of the frame is darker and uncluttered for headline text. No people, no body parts, no reflections of people in mirrors, no text, no logos, no brand names, no signage, no numbers.",
   "must_have": [
-   "empty gym",
-   "black and white"
+   "empty gym, no people",
+   "black and white",
+   "darker uncluttered upper third for headline text"
   ],
   "must_not": [
-   "people",
-   "text",
-   "logos"
-  ]
+   "no people, body parts or reflections of people in mirrors",
+   "no text, numbers, signage or watermark",
+   "no logos or brand names on equipment or walls"
+  ],
+  "replaces_pexels": []
  },
  {
   "id": "hero-gym-4",
@@ -5161,16 +5170,19 @@
   ],
   "size": "1024x1536",
   "cutout": false,
+  "no_people": true,
   "prompt": "Vertical black-and-white documentary photograph of an EMPTY modern gym interior with absolutely no people, a loaded barbell resting on a rubber floor with chalk dust, ground-level angle. Monochrome, rich deep blacks and bright highlights, soft natural film grain, dramatic window or overhead light with long shadows, realistic architectural photography, 35mm lens, calm and premium mood, the top 35% of the frame is darker and uncluttered for headline text. No people, no body parts, no reflections of people in mirrors, no text, no logos, no brand names, no signage, no numbers.",
   "must_have": [
-   "empty gym",
-   "black and white"
+   "empty gym, no people",
+   "black and white",
+   "darker uncluttered upper third for headline text"
   ],
   "must_not": [
-   "people",
-   "text",
-   "logos"
-  ]
+   "no people, body parts or reflections of people in mirrors",
+   "no text, numbers, signage or watermark",
+   "no logos or brand names on equipment or walls"
+  ],
+  "replaces_pexels": []
  },
  {
   "id": "hero-gym-5",
@@ -5181,16 +5193,19 @@
   ],
   "size": "1024x1536",
   "cutout": false,
+  "no_people": true,
   "prompt": "Vertical black-and-white documentary photograph of an EMPTY modern gym interior with absolutely no people, a flat bench press station seen from directly above, top-down geometric view. Monochrome, rich deep blacks and bright highlights, soft natural film grain, dramatic window or overhead light with long shadows, realistic architectural photography, 35mm lens, calm and premium mood, the top 35% of the frame is darker and uncluttered for headline text. No people, no body parts, no reflections of people in mirrors, no text, no logos, no brand names, no signage, no numbers.",
   "must_have": [
-   "empty gym",
-   "black and white"
+   "empty gym, no people",
+   "black and white",
+   "darker uncluttered upper third for headline text"
   ],
   "must_not": [
-   "people",
-   "text",
-   "logos"
-  ]
+   "no people, body parts or reflections of people in mirrors",
+   "no text, numbers, signage or watermark",
+   "no logos or brand names on equipment or walls"
+  ],
+  "replaces_pexels": []
  },
  {
   "id": "hero-gym-6",
@@ -5201,16 +5216,19 @@
   ],
   "size": "1024x1536",
   "cutout": false,
+  "no_people": true,
   "prompt": "Vertical black-and-white documentary photograph of an EMPTY modern gym interior with absolutely no people, a row of rowing machines and treadmills beside tall industrial windows, side light. Monochrome, rich deep blacks and bright highlights, soft natural film grain, dramatic window or overhead light with long shadows, realistic architectural photography, 35mm lens, calm and premium mood, the top 35% of the frame is darker and uncluttered for headline text. No people, no body parts, no reflections of people in mirrors, no text, no logos, no brand names, no signage, no numbers.",
   "must_have": [
-   "empty gym",
-   "black and white"
+   "empty gym, no people",
+   "black and white",
+   "darker uncluttered upper third for headline text"
   ],
   "must_not": [
-   "people",
-   "text",
-   "logos"
-  ]
+   "no people, body parts or reflections of people in mirrors",
+   "no text, numbers, signage or watermark",
+   "no logos or brand names on equipment or walls"
+  ],
+  "replaces_pexels": []
  },
  {
   "id": "hero-gym-7",
@@ -5221,15 +5239,18 @@
   ],
   "size": "1024x1536",
   "cutout": false,
+  "no_people": true,
   "prompt": "Vertical black-and-white documentary photograph of an EMPTY modern gym interior with absolutely no people, a quiet corner with kettlebells, foam rollers and a yoga mat in soft morning light, rest-day calm. Monochrome, rich deep blacks and bright highlights, soft natural film grain, dramatic window or overhead light with long shadows, realistic architectural photography, 35mm lens, calm and premium mood, the top 35% of the frame is darker and uncluttered for headline text. No people, no body parts, no reflections of people in mirrors, no text, no logos, no brand names, no signage, no numbers.",
   "must_have": [
-   "empty gym",
-   "black and white"
+   "empty gym, no people",
+   "black and white",
+   "darker uncluttered upper third for headline text"
   ],
   "must_not": [
-   "people",
-   "text",
-   "logos"
-  ]
+   "no people, body parts or reflections of people in mirrors",
+   "no text, numbers, signage or watermark",
+   "no logos or brand names on equipment or walls"
+  ],
+  "replaces_pexels": []
  }
 ]

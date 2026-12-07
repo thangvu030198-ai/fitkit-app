@@ -1,0 +1,610 @@
+/* =========================================================================
+   TapEasy · HYROX — KHO BUỔI TẬP (hyrox/hyrox-sessions.js) · T2 · 24/11/2026
+   CHỈ nạp khi bộ môn = hyrox (sport-picker.js · HX_FILES). Dữ liệu thuần + giao diện mục "Kho buổi tập" của màn Tập luyện.
+   40 buổi có cấu trúc thật, 8 nhóm: chạy sau trạm · kỹ năng trạm · engine (EMOM/AMRAP) · ngưỡng chạy · sức mạnh Hyrox ·
+   Roxzone/chuyển trạm · mô phỏng 1/4 – 1/2 race · bài kiểm tra (cập nhật PB + dự đoán).
+   Nguyên tắc huấn luyện (báo cáo "Nghiên cứu chế độ HYROX TapEasy"): chạy là trục chính, chạy sau trạm là buổi cốt lõi,
+   sức mạnh : sức bền ≈ 1 : 2, mô phỏng nửa race mỗi 2–3 tuần, kiểm tra 5 km đầu/giữa giáo án, taper giữ cường độ giảm khối lượng.
+   Khối: {type:'run'|'station'|'exercise'|'rest', key, target:{m|reps|sec|cal}, load?} — load:"race" = mức tạ thi đấu theo hạng
+   (FKHyrox.stationSpec), hoặc {om, of, pm, pf} kg cho Open Nam / Open Nữ / Pro Nam / Pro Nữ (Doubles dùng mức Open).
+   Máy trạng thái chạy buổi: hyrox/hyrox-workout-core.js · màn chơi: hyrox/hyrox-workout.js (nạp lười khi mở buổi).
+   ========================================================================= */
+(function(G){
+"use strict";
+const H = ()=> G.FKHyrox;
+const esc = s=> String(s == null ? "" : s).replace(/[&<>"']/g, c=> ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- danh mục bài (ngoài 8 trạm + chạy) ----------
+   anim = khoá hoạt động của engine 3D (setActivity) — null = không có clip (màn chơi ẩn khung 3D cho khối đó).
+   T4: mọi bài đều có clip; bài có tạ dùng clip CÓ dụng cụ (back_squat/goblet_squat/deadlift/kb_swing có đạo cụ thật; thruster tạ đơn →
+   wall_ball (bóng), lunge tạ đơn → sandbag_lunge (bao cát), slam_ball → wall_ball (bóng), goblet_carry → farmers_carry (xách tạ)) — test 140.
+   N (05/12, engine t6.0): 4 bài cuối có clip RIÊNG đúng dụng cụ — thruster → db_thruster (2 tạ đơn), goblet_carry → goblet_carry (ôm tạ ấm),
+   treadmill_push → treadmill_push (máy chạy bộ, băng tải quay theo bước), cable_pull → cable_hand_over_hand (cột puli + dây theo tay). Không còn bài nào mượn clip.
+   gym  = id bài trong kho Fitness (giáo án / lịch sử dùng chung) · hx = id bài trong kho Hyrox (hyrox-exercises.js) */
+const STATION_KEYS = ["skierg", "sled_push", "sled_pull", "burpee_broad_jump", "row", "farmers_carry", "sandbag_lunge", "wall_ball"];
+const ST_HX = { skierg:"hx-skierg", sled_push:"hx-sled-push", sled_pull:"hx-sled-pull", burpee_broad_jump:"hx-bbj", row:"hx-row", farmers_carry:"hx-farmers", sandbag_lunge:"hx-lunge", wall_ball:"hx-wallball" };
+const LOADED = { sled_push:1, sled_pull:1, farmers_carry:1, sandbag_lunge:1, wall_ball:1 };
+const EX = {
+  run:            { vi:"Chạy",                  en:"Run",                 anim:"run" },
+  walk:           { vi:"Đi bộ hồi phục",        en:"Recovery Walk",       anim:"walk",          gym:"walking" },
+  air_squat:      { vi:"Squat tay không",       en:"Air Squat",           anim:"air_squat",     m3d:"air_squat" },
+  push_up:        { vi:"Hít đất",               en:"Push-up",             anim:"push_up",       gym:"pushup" },
+  plank:          { vi:"Plank",                 en:"Plank",               anim:"plank",         gym:"plank" },
+  jumping_jack:   { vi:"Bật nhảy dang tay",     en:"Jumping Jack",        anim:"jumping_jack",  m3d:"jumping_jack" },
+  burpee:         { vi:"Burpee",                en:"Burpee",              anim:"burpee_broad_jump", gym:"burpee" },
+  lunge:          { vi:"Lunge bước đi",         en:"Walking Lunge",       anim:"sandbag_lunge", hx:"hx-walk-lunge" },
+  kb_swing:       { vi:"Swing tạ ấm",           en:"Kettlebell Swing",    anim:"kb_swing",            gym:"kbswing" },
+  thruster:       { vi:"Thruster tạ đơn",       en:"Dumbbell Thruster",   anim:"db_thruster",   hx:"hx-thruster" },
+  goblet_squat:   { vi:"Goblet squat",          en:"Goblet Squat",        anim:"goblet_squat",  gym:"gobletsquat" },
+  back_squat:     { vi:"Squat đòn sau",         en:"Back Squat",          anim:"back_squat",    gym:"squat" },
+  deadlift:       { vi:"Deadlift",              en:"Deadlift",            anim:"deadlift",      gym:"deadlift" },
+  slam_ball:      { vi:"Ném bóng slam",         en:"Medicine Ball Slam",  anim:"slam_ball",     hx:"hx-alt-slam" },
+  treadmill_push: { vi:"Đẩy máy chạy tắt điện", en:"Treadmill Push",      anim:"treadmill_push", hx:"hx-tm-push" },
+  cable_pull:     { vi:"Kéo cáp tay đổi tay",   en:"Hand-over-Hand Pull", anim:"cable_hand_over_hand", hx:"hx-cable-pull" },
+  broad_jump:     { vi:"Bật xa",                en:"Broad Jump",          anim:"burpee_broad_jump", hx:"hx-broad-jump" },
+  dead_hang:      { vi:"Treo xà",               en:"Dead Hang",           anim:"dead_hang",     hx:"hx-hang" },
+  goblet_carry:   { vi:"Đi bộ ôm tạ",           en:"Goblet Carry",        anim:"goblet_carry",  hx:"hx-goblet-carry" },
+  mountain_climber:{ vi:"Leo núi",              en:"Mountain Climber",    anim:"plank",         gym:"mountainclimber" },
+  bike:           { vi:"Xe đạp gió",            en:"Air Bike",            anim:"air_bike",      m3d:"air_bike" },
+  /* T5: bài thay thế khi không có máy — clip 3D đúng dụng cụ (bóng slam, 2 dây chun trên rig, puli cao, tạ đơn, đĩa trên khăn) */
+  band_ski_pull:  { vi:"Kéo dây chun kiểu ski", en:"Band Ski Pull",       anim:"band_ski_pull", hx:"hx-alt-band-ski" },
+  straight_arm_pulldown:{ vi:"Kéo cáp tay thẳng", en:"Straight-Arm Cable Pulldown", anim:"straight_arm_pulldown", hx:"hx-alt-sa-pulldown" },
+  lat_pulldown:   { vi:"Kéo xô máy",            en:"Lat Pulldown",        anim:"straight_arm_pulldown", hx:"hx-alt-lat-pulldown", gym:"latpulldown" },
+  db_row:         { vi:"Row tạ đơn cúi người",  en:"Dumbbell Bent-Over Row", anim:"db_bent_over_row", hx:"hx-alt-db-row" },
+  plate_push:     { vi:"Đẩy đĩa tạ trên khăn",  en:"Plate Push",          anim:"plate_push",    hx:"hx-alt-plate-push" },
+  rope_pull:      { vi:"Kéo dây thừng buộc tạ", en:"Rope Pull with Weight", anim:"sled_pull",   hx:"hx-alt-rope-pull" }
+};
+const ST_VI = { skierg:"SkiErg", sled_push:"Đẩy xe trượt", sled_pull:"Kéo xe trượt", burpee_broad_jump:"Burpee bật xa", row:"Chèo thuyền", farmers_carry:"Xách tạ đi bộ", sandbag_lunge:"Lunge bao cát", wall_ball:"Ném bóng tường" };
+const ST_EN = { skierg:"SkiErg", sled_push:"Sled Push", sled_pull:"Sled Pull", burpee_broad_jump:"Burpee Broad Jump", row:"Rowing", farmers_carry:"Farmers Carry", sandbag_lunge:"Sandbag Lunge", wall_ball:"Wall Balls" };
+/* bài thay thế khi thiếu máy (báo cáo nghiên cứu: giống mẫu vận động → giống thời lượng → giống RPE 7–8; KHÔNG quy đổi kg tạ đơn sang lực cản xe) */
+const SUBS = {
+  skierg:"Không có SkiErg → máy chèo cùng quãng, Air bike (≈ 1 cal / 12 m) hoặc ném bóng slam 6–10 kg (1000 m ≈ 70 lần).",
+  sled_push:"Không có xe trượt → đẩy máy chạy bộ TẮT điện (≈ 40 giây cho 12,5 m) hoặc đặt bánh tạ lên khăn đẩy 15–25 m.",
+  sled_pull:"Không có xe trượt → kéo cáp tay đổi tay ở tư thế ĐỨNG, 40–60 kg (≈ 10 lần cho 12,5 m). Luật cấm ngồi kéo.",
+  burpee_broad_jump:"Sân hẹp → burpee tại chỗ + bật xa tách riêng (1 lần ≈ 1,6 m; 80 m ≈ 50 lần).",
+  row:"Không có máy chèo → swing tạ ấm 16–24 kg (1000 m ≈ 80 lần) hoặc deadlift + row tạ đơn.",
+  farmers_carry:"Không có tạ ấm → tạ đơn / trap bar đúng mức tạ, hoặc xô cát 25–30 kg.",
+  sandbag_lunge:"Không có bao cát → lunge bước đi, tạ đơn / đòn tạ / áo tạ đặt TRÊN VAI, đúng 100 m.",
+  wall_ball:"Không có đích ném → thruster tạ đơn cùng số lần, hoặc ném bóng lên mốc vẽ sẵn ngoài trời.",
+  run:"Trời nóng ẩm → máy chạy dốc 1% hoặc chạy sáng sớm.",
+  bike:"Không có Air bike → máy chèo hoặc SkiErg cùng số cal."
+};
+const GROUPS = [
+  { id:"comp",      label:"Chạy sau trạm",      sub:"Compromised running — buổi cốt lõi của Hyrox", icon:"directions_run" },
+  { id:"skill",     label:"Kỹ năng trạm",       sub:"Kỹ thuật + khối lượng từng trạm",              icon:"flag" },
+  { id:"engine",    label:"Engine",             sub:"EMOM · AMRAP · sức bền hỗn hợp",               icon:"bolt" },
+  { id:"threshold", label:"Ngưỡng chạy",        sub:"Biến tốc · tempo · nền Zone 2",                icon:"show_chart" },
+  { id:"strength",  label:"Sức mạnh Hyrox",     sub:"Squat · lunge · carry · đẩy",                  icon:"fitness_center" },
+  { id:"roxzone",   label:"Roxzone",            sub:"Chuyển trạm không đứng thở",                   icon:"swap_horiz" },
+  { id:"sim",       label:"Mô phỏng race",      sub:"1/4 và 1/2 race",                              icon:"sports_score" },
+  { id:"test",      label:"Bài kiểm tra",       sub:"Cập nhật PB + dự đoán thời gian thi",          icon:"timer" },
+  { id:"nomach",    label:"Không có máy",       sub:"Chỉ tạ đơn · bóng slam · dây chun · thân người", icon:"swap_horiz" }
+];
+
+/* ---------- dựng khối ---------- */
+const O = (a, b)=> Object.assign(a, b || {});
+const run  = (m, o)=> O({ type:"run", key:"run", target:{ m } }, o);
+const runT = (sec, o)=> O({ type:"run", key:"run", target:{ sec } }, o);
+const st   = (key, tgt, o)=> O(LOADED[key] ? { type:"station", key, target:tgt, load:"race" } : { type:"station", key, target:tgt }, o);
+const ex   = (key, tgt, load, o)=> O(load ? { type:"exercise", key, target:tgt, load } : { type:"exercise", key, target:tgt }, o);
+const rest = sec=> ({ type:"rest", key:"rest", target:{ sec } });
+const L = (om, of, pm, pf, o)=> O({ om, of, pm, pf }, o);       // kg theo hạng: Open Nam · Open Nữ · Pro Nam · Pro Nữ
+const m = v=> ({ m:v }), n = v=> ({ reps:v }), s = v=> ({ sec:v }), cal = v=> ({ cal:v });
+const ft = (blocks, o)=> O({ kind:"ft", blocks }, o);
+const rounds = (k, blocks, o)=> O({ kind:"rounds", rounds:k, blocks }, o);
+const interval = (k, blocks, o)=> O({ kind:"interval", rounds:k, blocks }, o);
+const emom = (min, blocks, o)=> O({ kind:"emom", minutes:min, blocks }, o);
+const amrap = (min, blocks, o)=> O({ kind:"amrap", minutes:min, blocks }, o);
+const ladder = (rungs, blocks, o)=> O({ kind:"ladder", rungs, blocks }, o);
+
+/* ---------- T5: "Tôi không có máy" — đổi khối cần máy sang bài thay thế, GIỮ cấu trúc + thời lượng ----------
+   NEED: khoá khối → thiết bị (id trong FKHyroxEx.EQUIP; hồ sơ Hyrox "Dụng cụ có ở phòng tập"). SWAP: bài thay chính + quy đổi
+   (per = giây/lần → số lần theo thời gian ước của khối gốc · keepM = giữ nguyên quãng m · spm = giây/m). Quy đổi là ƯỚC LƯỢNG. */
+const NEED = { skierg:"skierg", row:"rower", sled_push:"sled", sled_pull:"sled", bike:"air_bike", treadmill_push:"treadmill", wall_ball:"wallball", sandbag_lunge:"sandbag" };
+const SWAP = {
+  skierg:        { to:"slam_ball", per:2.6, load:L(9, 6, 10, 8, { note:"bóng slam" }) },
+  row:           { to:"db_row", per:4.0, load:L(17.5, 10, 22.5, 15, { pair:true }) },
+  sled_push:     { to:"plate_push", keepM:true, load:L(25, 20, 25, 20, { note:"đĩa trên khăn" }) },
+  sled_pull:     { to:"rope_pull", keepM:true, load:L(30, 20, 40, 30, { note:"tạ buộc đầu dây" }) },
+  bike:          { to:"run", spm:0.30 },
+  treadmill_push:{ to:"plate_push", spm:1.5, load:L(25, 20, 25, 20, { note:"đĩa trên khăn" }) },
+  wall_ball:     { to:"thruster", keepN:true, load:L(10, 7.5, 12.5, 10, { pair:true }) },
+  sandbag_lunge: { to:"lunge", keepM:true, load:L(10, 7.5, 12.5, 10, { pair:true, note:"tạ đơn trên vai" }) }
+};
+function equipOf(o){ const E = (G.FKHyroxEx && G.FKHyroxEx.EQUIP) || []; const out = {}; E.forEach(e=> out[e.id] = !(o && o[e.id] === false)); return out; }
+const NONE = ()=>{ const o = {}; ((G.FKHyroxEx && G.FKHyroxEx.EQUIP) || []).forEach(e=> o[e.id] = false); return o; };
+/** thiết bị buổi x cần (id) */
+function needsOf(x){ const out = []; (x.parts || []).forEach(p=> (p.blocks || []).forEach(b=>{ const n = NEED[b.key]; if(n && out.indexOf(n) < 0) out.push(n); })); return out; }
+const r5 = v=> v > 20 ? Math.round(v / 5) * 5 : Math.max(5, Math.round(v));
+function swapBlock(b, eq){
+  const need = NEED[b.key]; if(!need || eq[need] !== false || b.type === "rest") return null;
+  const W = SWAP[b.key]; if(!W) return null;
+  const t = b.target || {}, sec = estB(b); let tgt;
+  if(t.sec || t.ladder) tgt = Object.assign({}, t);
+  else if(W.keepM && t.m) tgt = { m: t.m };
+  else if(W.keepN && t.reps) tgt = { reps: t.reps };
+  else if(W.spm) tgt = { m: Math.max(10, Math.round(sec / W.spm / 10) * 10) };
+  else if(W.per) tgt = { reps: r5(sec / W.per) };
+  else tgt = { sec: Math.round(sec) };
+  const from = exInfo(b.key), ft = tgtTxt(t), nb = W.to === "run" ? { type:"run", key:"run", target: tgt.m ? tgt : { m: Math.max(100, Math.round(sec / 0.33 / 10) * 10) } }
+    : { type:"exercise", key: W.to, target: tgt };
+  if(W.load && nb.type === "exercise") nb.load = W.load;
+  nb.note = "thay " + (from ? from.vi : b.key) + (ft ? " " + ft : ""); nb.swapFor = b.key;
+  return nb;
+}
+/** bản sao buổi đã đổi khối cần máy (eq = {skierg:false,…}); swaps = [{part, i, from, to}] — cấu trúc phần / vòng / nghỉ giữ nguyên */
+function adapt(x, eq){
+  eq = equipOf(eq); const swaps = [];
+  const parts = (x.parts || []).map((p, pi)=> Object.assign({}, p, { blocks: (p.blocks || []).map((b, i)=>{ const nb = swapBlock(b, eq); if(!nb) return b; swaps.push({ part:pi, i, from:b.key, to:nb.key }); return nb; }) }));
+  return { x: swaps.length ? Object.assign({}, x, { parts, adapted:true }) : x, swaps };
+}
+
+const W_RUN = ["5 phút chạy rất nhẹ", "Xoay hông – gối – cổ chân, 10 lần mỗi chiều", "3 × 20 m tăng tốc dần"];
+const W_ST  = ["5 phút chèo hoặc SkiErg nhẹ", "10 squat tay không + 10 hít đất + 10 swing nhẹ", "Làm thử 1 lượt nhẹ mỗi trạm sắp tập"];
+const W_STR = ["5 phút xe đạp / chèo nhẹ", "Mở hông: 8 lunge xoay thân mỗi bên", "2 hiệp khởi động tăng dần cho bài nặng đầu tiên"];
+const C_RUN = ["5 phút đi bộ / chạy rất nhẹ", "Giãn bắp chân, gân kheo, đùi trước — 30 giây mỗi bên"];
+const C_ALL = ["5 phút đi bộ, thở chậm bằng mũi", "Giãn đùi trước, gân kheo, hông, ngực — 30 giây mỗi chỗ"];
+
+/* ====================== 40 BUỔI ======================
+   int = cường độ (Nhẹ / Vừa / Cao / Rất cao) cho thẻ & giáo án; thời lượng hiển thị = ước lượng từ các khối + 10 phút khởi động/thả lỏng (minutesOf) */
+const LIST = [
+  /* ---- CHẠY SAU TRẠM (compromised running) ---- */
+  { id:"cr-4x1k", group:"comp", name:"Chạy sau trạm · 4 vòng", level:"Mới", int:"Cao",
+    goal:"Buổi cốt lõi: chạy 1 km NGAY sau mỗi trạm, không nghỉ. Ghi split từng km để thấy chân \"nặng\" tụt bao nhiêu so với lúc tươi.",
+    warm:W_RUN, cool:C_RUN,
+    parts:[ ft([ run(1000), st("row", m(1000)), run(1000), st("farmers_carry", m(200)), run(1000), st("sandbag_lunge", m(100)), run(1000), st("burpee_broad_jump", m(80)) ]) ],
+    tips:["Chạy km đầu ở pace race, không đua", "Ra khỏi trạm: 100 m đầu ngắn bước, nhịp chân nhanh"] },
+  { id:"cr-wb-sandwich", group:"comp", name:"Kẹp wall ball · 3 vòng", level:"Trung bình", int:"Cao",
+    goal:"Wall ball là trạm cuối và nặng nhất về đùi. Tập chạy rồi ném, ném rồi chạy để quen cảm giác đùi cháy mà vẫn giữ pace.",
+    warm:W_RUN, cool:C_RUN,
+    parts:[ rounds(3, [ run(1000), st("wall_ball", n(30)) ], { rest:60 }) ],
+    tips:["Chia 30 quả thành 15-15, nghỉ 5 giây", "Rời bóng là chạy ngay, không đứng thở"] },
+  { id:"cr-sled-run", group:"comp", name:"Chân nặng: xe trượt + chạy", level:"Nâng cao", int:"Rất cao",
+    goal:"Hai trạm xe trượt làm đùi \"đơ\" rõ nhất. Buổi này dạy bạn chạy lại pace race chỉ sau 200 m.",
+    warm:W_ST, cool:C_RUN,
+    parts:[ rounds(4, [ st("sled_push", m(25)), run(600), st("sled_pull", m(25)), run(600) ], { rest:90 }) ],
+    tips:["Đẩy: bước ngắn, hông thấp, tay duỗi", "Kéo: ngả người lùi, dây gọn trong làn"] },
+  { id:"cr-bbj-run5", group:"comp", name:"Chạy 5 sau burpee", level:"Trung bình", int:"Cao",
+    goal:"Chạy 5 (ngay sau burpee bật xa) là km chậm nhất của đa số người thi. Tập riêng đoạn này để giới hạn mức tụt trong 10 giây.",
+    warm:W_RUN, cool:C_RUN,
+    parts:[ rounds(3, [ st("burpee_broad_jump", m(40)), run(1000, { note:"pace race" }) ], { rest:120 }) ],
+    tips:["Burpee đều nhịp, đừng bật quá xa", "Km sau burpee: thả lỏng vai, thở sâu 30 giây đầu"] },
+
+  /* ---- KỸ NĂNG TRẠM ---- */
+  { id:"sk-intro-a", group:"skill", name:"Làm quen trạm A + sức mạnh", level:"Mới", int:"Vừa",
+    goal:"Kỹ thuật SkiErg, đẩy xe trượt, xách tạ — rồi nền sức mạnh chân và thân. Tập nhẹ nhàng, ưu tiên làm đúng.",
+    warm:W_ST, cool:C_ALL,
+    parts:[ rounds(2, [ st("skierg", m(500), { note:"35–40 nhịp/phút" }) ], { rest:90, label:"SkiErg" }),
+      rounds(4, [ st("sled_push", m(12.5)) ], { rest:60, label:"Đẩy xe 4 lượt" }),
+      rounds(2, [ st("farmers_carry", m(100)) ], { rest:60, label:"Xách tạ" }),
+      rounds(3, [ ex("back_squat", n(8), L(50, 35, 70, 45, { note:"hoặc ~65% 1RM" })), ex("plank", s(45)) ], { rest:90, label:"Sức mạnh" }) ],
+    tips:["SkiErg: gập hông, siết bụng, tay đi sát đùi", "Xe trượt: thân nghiêng 45°, đạp bằng mũi chân"] },
+  { id:"sk-intro-b", group:"skill", name:"Làm quen trạm B", level:"Mới", int:"Vừa",
+    goal:"Chèo, lunge bao cát, wall ball, burpee bật xa — bốn trạm của nửa sau race, kỹ thuật trước, tốc độ sau.",
+    warm:W_ST, cool:C_ALL,
+    parts:[ rounds(2, [ st("row", m(500), { note:"24–28 nhịp/phút" }) ], { rest:90, label:"Chèo" }),
+      rounds(2, [ st("sandbag_lunge", m(50)) ], { rest:60, label:"Lunge bao cát" }),
+      rounds(3, [ st("wall_ball", n(20)) ], { rest:60, label:"Wall ball" }),
+      rounds(2, [ st("burpee_broad_jump", m(20)) ], { rest:60, label:"Burpee bật xa" }),
+      rounds(3, [ ex("deadlift", n(8), L(60, 40, 80, 55, { note:"lưng phẳng, ~65% 1RM" })) ], { rest:90, label:"Thân sau" }) ],
+    tips:["Chèo: chân → lưng → tay, trả về ngược lại", "Wall ball: hông thấp hơn gối mới tính"] },
+  { id:"sk-sled", group:"skill", name:"Xe trượt đủ cự ly", level:"Trung bình", int:"Cao",
+    goal:"Đẩy và kéo đúng 50 m mức tạ thi, chia lượt 12,5 m như race. Học nhịp nghỉ ở vạch thay vì dừng giữa lượt.",
+    warm:W_ST, cool:C_ALL,
+    parts:[ rounds(3, [ st("sled_push", m(50)), rest(60), st("sled_pull", m(50)) ], { rest:150 }) ],
+    tips:["Đẩy: 4 lượt × 12,5 m, nghỉ ≤ 5 giây ở vạch", "Kéo: đứng trong ô, cấm ngồi"] },
+  { id:"sk-wallball", group:"skill", name:"100 wall ball chia hiệp", level:"Trung bình", int:"Cao",
+    goal:"Học chiến thuật chia hiệp cho 100 quả: 5 × 20 với nghỉ ngắn có kiểm soát, rồi một hiệp dài kiểm tra sức bền vai.",
+    warm:W_ST, cool:C_ALL,
+    parts:[ interval(5, [ st("wall_ball", n(20)) ], { rest:40 }), ft([ rest(120), st("wall_ball", n(30), { note:"không đặt bóng" }) ]) ],
+    tips:["Bắt bóng là xuống squat luôn", "Thở ra khi ném, hít vào khi bóng rơi"] },
+  { id:"sk-carry-lunge", group:"skill", name:"Sức nắm + lunge chuẩn", level:"Trung bình", int:"Vừa",
+    goal:"Xách tạ và lunge bao cát là hai trạm \"mất phút\" vì tuột tạ và bị bắt lỗi. Buổi này xây sức nắm và lunge đúng chuẩn.",
+    warm:W_ST, cool:C_ALL,
+    parts:[ rounds(3, [ st("farmers_carry", m(100)), st("sandbag_lunge", m(25)), ex("dead_hang", s(40)) ], { rest:90 }) ],
+    tips:["Đặt tạ xuống nghỉ 5 giây tốt hơn tuột tạ", "Bao trên HAI vai suốt trạm"] },
+
+  { id:"tp-light", group:"skill", name:"Trạm nhẹ trước đua", level:"Mới", int:"Nhẹ",
+    goal:"Tuần taper: chạm vào mọi kỹ năng với nửa khối lượng, giữ cường độ vừa. Kết thúc với cảm giác còn sức.",
+    warm:W_ST, cool:C_ALL,
+    parts:[ ft([ st("skierg", m(500)), rest(60), st("sled_push", m(25)), rest(60), st("farmers_carry", m(100)) ]), interval(2, [ st("wall_ball", n(20)) ], { rest:60 }) ],
+    tips:["Không làm tới mỏi — đây là buổi nhắc kỹ thuật"] },
+  /* ---- ENGINE: EMOM / AMRAP ---- */
+  { id:"en-emom-20", group:"engine", name:"EMOM 20 · 4 trạm xoay vòng", level:"Trung bình", int:"Cao",
+    goal:"Mỗi phút một trạm, làm xong thì nghỉ tới hết phút. Rèn khả năng hồi sức nhanh giữa các nỗ lực ngắn — đúng nhịp race.",
+    warm:W_ST, cool:C_ALL,
+    parts:[ emom(20, [ st("skierg", cal(12)), st("wall_ball", n(15)), st("row", cal(14)), ex("burpee", n(10)) ]) ],
+    tips:["Mỗi phút nên xong trong 35–45 giây", "Không xong kịp → giảm 20% số lần ở vòng sau"] },
+  { id:"en-amrap-20", group:"engine", name:"AMRAP 20 · động cơ Hyrox", level:"Trung bình", int:"Cao",
+    goal:"Tối đa vòng trong 20 phút: chạy 400 m, 15 wall ball, 20 m lunge bao cát. Giữ nhịp đều — vòng cuối phải nhanh bằng vòng đầu.",
+    warm:W_RUN, cool:C_ALL,
+    parts:[ amrap(20, [ run(400), st("wall_ball", n(15)), st("sandbag_lunge", m(20)) ]) ],
+    tips:["Mục tiêu: 5–7 vòng (Open)", "Ghi số vòng để so lần sau"] },
+  { id:"en-amrap-bw", group:"engine", name:"AMRAP 12 không dụng cụ", level:"Mới", int:"Vừa",
+    goal:"Tập ở nhà hoặc khi phòng tập đông: burpee, squat, bật nhảy, hít đất — xây nền tim phổi và sức bền cơ.",
+    warm:["3 phút bật nhảy nhẹ + xoay khớp", "10 squat chậm + 5 hít đất"], cool:C_ALL,
+    parts:[ amrap(12, [ ex("burpee", n(8)), ex("air_squat", n(20)), ex("jumping_jack", n(30)), ex("push_up", n(10)) ]) ],
+    tips:["Burpee: ngực chạm sàn mỗi lần", "Mục tiêu: 5+ vòng"] },
+  /* ---- NGƯỠNG CHẠY ---- */
+  { id:"th-6x400", group:"threshold", name:"Biến tốc 6 × 400 m", level:"Mới", int:"Cao",
+    goal:"6 lần 400 m nhanh hơn pace race 10–15 giây/km, nghỉ đi bộ 90 giây. Lần cuối phải giữ được tốc độ như lần đầu.",
+    warm:W_RUN, cool:C_RUN,
+    parts:[ interval(6, [ run(400, { note:"nhanh hơn pace race" }) ], { rest:90 }) ],
+    tips:["Tụt quá 5 giây so với lần đầu thì dừng"] },
+  { id:"th-8x400", group:"threshold", name:"Biến tốc 8 × 400 m", level:"Trung bình", int:"Cao",
+    goal:"Khối lượng tốc độ của giai đoạn chuyên biệt: 8 lần 400 m, nghỉ 75 giây — nâng trần tốc độ để pace race trở nên dễ thở.",
+    warm:W_RUN, cool:C_RUN,
+    parts:[ interval(8, [ run(400, { note:"pace 5 km" }) ], { rest:75 }) ],
+    tips:["Giữ đều — chênh giữa các lần ≤ 3 giây"] },
+  { id:"th-4x1k", group:"threshold", name:"4 × 1 km pace race", level:"Trung bình", int:"Cao",
+    goal:"Khoá pace race: 4 lần 1 km đúng pace mục tiêu, nghỉ 2 phút. Cảm nhận nhịp này để không xuất phát quá nhanh ngày thi.",
+    warm:W_RUN, cool:C_RUN,
+    parts:[ interval(4, [ run(1000, { note:"đúng pace mục tiêu" }) ], { rest:120 }) ],
+    tips:["Pace mục tiêu ≈ pace bán marathon", "Ghi từng km — app cập nhật pace gần nhất"] },
+  { id:"th-tempo", group:"threshold", name:"Chạy tempo 25 phút", level:"Trung bình", int:"Vừa",
+    goal:"25 phút ở mức \"khó nhưng nói được từng câu ngắn\" (RPE 6–7). Nâng ngưỡng lactate để pace race thấp tim hơn.",
+    warm:W_RUN, cool:C_RUN,
+    parts:[ ft([ runT(300, { name:"Chạy nhẹ" }), runT(1500, { name:"Chạy tempo", note:"RPE 6–7" }), runT(300, { name:"Chạy nhẹ" }) ]) ],
+    tips:["Không nhìn pace — nghe hơi thở"] },
+  { id:"th-z2", group:"threshold", name:"Chạy nền Zone 2 · 40 phút", level:"Mới", int:"Nhẹ",
+    goal:"Nền sức bền quyết định thành tích Hyrox nhiều hơn sức mạnh. Chạy rất nhẹ, nói chuyện được cả câu dài.",
+    warm:["Đi bộ nhanh 3 phút", "Xoay khớp cổ chân, gối, hông"], cool:C_RUN,
+    parts:[ ft([ runT(2400, { name:"Chạy Zone 2", note:"nói được cả câu" }) ]) ],
+    tips:["Đừng biến buổi này thành chạy nhanh"] },
+  { id:"th-shake", group:"threshold", name:"Chạy nhẹ 20 phút + 4 lần tăng tốc", level:"Mới", int:"Nhẹ",
+    goal:"Buổi giảm tải (taper): giữ cảm giác chân nhanh mà không mỏi — 20 phút nhẹ, 4 lần 20 giây tăng tốc.",
+    warm:["Đi bộ 3 phút"], cool:C_RUN,
+    parts:[ ft([ runT(1200, { name:"Chạy nhẹ" }) ]), interval(4, [ runT(20, { name:"Tăng tốc", note:"95% sức" }), ex("walk", s(40)) ]) ],
+    tips:["Tăng tốc mượt, không nước rút hết sức"] },
+  { id:"th-openers", group:"threshold", name:"Mở chân 4 × 400 m", level:"Mới", int:"Vừa",
+    goal:"2–3 ngày trước đua: 4 lần 400 m ở pace race, nghỉ dài. Nhắc cơ thể nhịp thi mà không gây mỏi.",
+    warm:W_RUN, cool:C_RUN,
+    parts:[ interval(4, [ run(400, { note:"pace race" }) ], { rest:120 }) ],
+    tips:["Kết thúc với cảm giác còn sức"] },
+  { id:"rc-walk", group:"threshold", name:"Hồi phục chủ động", level:"Mới", int:"Nhẹ",
+    goal:"Đi bộ + giãn cơ sau buổi nặng. Máu lưu thông giúp hồi phục nhanh hơn nằm nghỉ.",
+    warm:["Không cần khởi động"], cool:["Giãn toàn thân 10 phút"],
+    parts:[ ft([ ex("walk", s(1500), null, { note:"đi bộ nhanh vừa" }), ex("plank", s(30)), ex("air_squat", n(15), null, { note:"chậm, biên độ đủ" }) ]) ],
+    tips:["Nhịp thở mũi suốt buổi"] },
+
+  /* ---- SỨC MẠNH HYROX ---- */
+  { id:"st-legs", group:"strength", name:"Sức mạnh chân cho xe trượt", level:"Trung bình", int:"Vừa",
+    goal:"Squat nặng + lunge + đẩy xe: lực đạp chân là thứ quyết định trạm 2 và 7. Nghỉ đủ để mỗi hiệp chất lượng.",
+    warm:W_STR, cool:C_ALL,
+    parts:[ rounds(4, [ ex("back_squat", n(6), L(70, 45, 90, 60, { note:"~75% 1RM" })) ], { rest:150, label:"Squat nặng" }),
+      rounds(3, [ ex("lunge", m(20), L(16, 10, 22, 14, { pair:true })) ], { rest:90, label:"Lunge tạ đơn" }),
+      rounds(3, [ st("sled_push", m(25)) ], { rest:120, label:"Đẩy xe" }) ],
+    tips:["Squat: 2 giây xuống, đứng lên dứt khoát"] },
+  { id:"st-post", group:"strength", name:"Thân sau + sức nắm", level:"Trung bình", int:"Vừa",
+    goal:"Deadlift, swing, xách tạ, treo xà — chuỗi sau và cẳng tay cho kéo xe, chèo và xách tạ.",
+    warm:W_STR, cool:C_ALL,
+    parts:[ rounds(4, [ ex("deadlift", n(5), L(90, 60, 120, 80, { note:"~80% 1RM" })) ], { rest:150, label:"Deadlift" }),
+      rounds(3, [ ex("kb_swing", n(20), L(24, 16, 32, 20)), st("farmers_carry", m(50)), ex("dead_hang", s(40)) ], { rest:90, label:"Mạch sức nắm" }) ],
+    tips:["Swing: lực từ hông, tay chỉ dẫn hướng"] },
+  { id:"st-push", group:"strength", name:"Đẩy + thân giữa vững", level:"Mới", int:"Vừa",
+    goal:"Thruster, hít đất, plank, wall ball — vai và thân giữa chịu được 100 quả bóng cuối race.",
+    warm:W_STR, cool:C_ALL,
+    parts:[ rounds(4, [ ex("thruster", n(12), L(15, 10, 20, 12.5, { pair:true })), ex("push_up", n(12)), ex("plank", s(45)) ], { rest:90 }),
+      ft([ st("wall_ball", n(40), { note:"không đặt bóng nếu được" }) ]) ],
+    tips:["Thruster liền nhịp: squat bật lên đẩy tạ"] },
+  { id:"st-circuit", group:"strength", name:"Mạch sức mạnh toàn thân", level:"Nâng cao", int:"Cao",
+    goal:"Goblet squat, lunge bao cát, kéo xe, hít đất — 4 vòng sức mạnh-bền đúng các mẫu vận động của Hyrox.",
+    warm:W_STR, cool:C_ALL,
+    parts:[ rounds(4, [ ex("goblet_squat", n(12), L(24, 16, 32, 20)), st("sandbag_lunge", m(20)), st("sled_pull", m(25)), ex("push_up", n(12)) ], { rest:120 }) ],
+    tips:["Giữ kỹ thuật dù mỏi — giảm tạ trước khi gãy form"] },
+
+  /* ---- ROXZONE / CHUYỂN TRẠM ---- */
+  { id:"rx-transitions", group:"roxzone", name:"Chuyển trạm không đứng thở", level:"Trung bình", int:"Cao",
+    goal:"Roxzone tính giờ riêng và ngốn 5–8 phút cả race. Chạy 200 m → vào trạm ngay → ra chạy tiếp, không dừng ở cửa trạm.",
+    warm:W_RUN, cool:C_RUN,
+    parts:[ rounds(5, [ run(200), st("wall_ball", n(10)), run(200), ex("burpee", n(6)) ], { rest:60 }) ],
+    tips:["Đi bộ nhanh còn hơn đứng thở"] },
+  { id:"rx-in-out", group:"roxzone", name:"Vào – ra trạm: 4 vòng", level:"Trung bình", int:"Cao",
+    goal:"Chạy 400 m vào máy chèo 250 m, chạy 400 m vào xách tạ 50 m. Tập bước đầu tiên ra khỏi trạm thật nhanh.",
+    warm:W_RUN, cool:C_RUN,
+    parts:[ rounds(4, [ run(400), st("row", m(250)), run(400), st("farmers_carry", m(50)) ]) ],
+    tips:["Rời máy chèo: đứng dậy, 3 bước chạy ngay"] },
+  { id:"rx-pace-lock", group:"roxzone", name:"Khoá pace sau trạm", level:"Nâng cao", int:"Cao",
+    goal:"15 wall ball rồi chạy 300 m đúng pace race — học giữ pace khi tim còn cao, không bù bằng chạy nhanh rồi gục.",
+    warm:W_RUN, cool:C_RUN,
+    parts:[ interval(6, [ st("wall_ball", n(15)), run(300, { note:"pace race" }) ], { rest:60 }) ],
+    tips:["300 m pace 5:00/km ≈ 1:30"] },
+
+  /* ---- MÔ PHỎNG 1/4 – 1/2 RACE ---- */
+  { id:"sim-q1", group:"sim", name:"1/4 race đầu · 2 km + 2 trạm", level:"Mới", int:"Cao",
+    goal:"Hai km đầu và hai trạm đầu ở mức tạ thi: SkiErg và đẩy xe. Tập xuất phát có kiểm soát.",
+    warm:W_ST, cool:C_RUN,
+    parts:[ ft([ run(1000), st("skierg", m(1000)), run(1000), st("sled_push", m(50)) ]) ],
+    tips:["Km 1 chậm hơn pace race 5 giây"] },
+  { id:"sim-q4", group:"sim", name:"1/4 race cuối · 2 km + 2 trạm", level:"Trung bình", int:"Rất cao",
+    goal:"Hai km cuối và hai trạm nặng nhất: lunge bao cát, wall ball. Làm khi đã mỏi (sau buổi chạy nhẹ) để giống race.",
+    warm:W_ST, cool:C_ALL,
+    parts:[ ft([ run(1000), st("sandbag_lunge", m(100)), run(1000), st("wall_ball", n(100)) ]) ],
+    tips:["Wall ball: chia 25-25-20-15-15"] },
+  { id:"sim-half-a", group:"sim", name:"Nửa đầu race · 4 km + 4 trạm", level:"Nâng cao", int:"Rất cao",
+    goal:"Mô phỏng trạm 1–4 đủ cự ly, mức tạ thi. Làm mỗi 2–3 tuần ở giai đoạn chuyên biệt để chốt chiến thuật pace.",
+    warm:W_ST, cool:C_ALL,
+    parts:[ ft([ run(1000), st("skierg", m(1000)), run(1000), st("sled_push", m(50)), run(1000), st("sled_pull", m(50)), run(1000), st("burpee_broad_jump", m(80)) ]) ],
+    tips:["So split với buổi trước — chạy 4 đừng tụt quá 15%"] },
+  { id:"sim-half-b", group:"sim", name:"Nửa sau race · 4 km + 4 trạm", level:"Nâng cao", int:"Rất cao",
+    goal:"Mô phỏng trạm 5–8: chèo, xách tạ, lunge, wall ball — nửa race quyết định thành tích.",
+    warm:W_ST, cool:C_ALL,
+    parts:[ ft([ run(1000), st("row", m(1000)), run(1000), st("farmers_carry", m(200)), run(1000), st("sandbag_lunge", m(100)), run(1000), st("wall_ball", n(100)) ]) ],
+    tips:["Chèo như trạm hồi sức, không dốc sức"] },
+  { id:"sim-full", group:"sim", name:"Mô phỏng race đủ · 8 km + 8 trạm", level:"Nâng cao", int:"Rất cao",
+    goal:"Một lần duy nhất, cách ngày thi 3–4 tuần: đủ 8 km + 8 trạm theo đúng thứ tự. Cần 3–5 ngày hồi phục sau đó.",
+    warm:W_ST, cool:C_ALL,
+    parts:[ ft([ run(1000), st("skierg", m(1000)), run(1000), st("sled_push", m(50)), run(1000), st("sled_pull", m(50)), run(1000), st("burpee_broad_jump", m(80)),
+      run(1000), st("row", m(1000)), run(1000), st("farmers_carry", m(200)), run(1000), st("sandbag_lunge", m(100)), run(1000), st("wall_ball", n(100)) ]) ],
+    tips:["Có thể dùng \"Mô phỏng race\" trên trang chủ để đo cả roxzone"] },
+
+
+  /* ---- T5: KHÔNG CÓ MÁY — chỉ tạ đơn, bóng slam, dây chun, thân người ---- */
+  { id:"nm-ski", group:"nomach", name:"SkiErg không máy · slam + dây chun", level:"Mới", int:"Cao",
+    goal:"Thay SkiErg bằng hai bài cùng mẫu kéo: ném bóng slam (gập hông dồn trọng lượng) và kéo dây chun kiểu ski (gập khuỷu rồi gập hông), xen chạy ngắn như race.",
+    warm:["3 phút chạy nhẹ + xoay vai", "10 slam nhẹ + 10 kéo dây chun chậm", "5 gập hông tay không (good morning)"], cool:C_ALL,
+    parts:[ rounds(4, [ ex("slam_ball", n(20), L(9, 6, 10, 8, { note:"bóng slam" })), ex("band_ski_pull", n(30)), run(400) ], { rest:60 }) ],
+    tips:["Slam: vươn cao + kiễng chân rồi mới đập", "Dây chun: tay kết thúc sát đùi, hồi chậm hơn kéo"] },
+  { id:"nm-row", group:"nomach", name:"Chèo không máy · row tạ đơn + chạy", level:"Mới", int:"Vừa",
+    goal:"Thay máy chèo bằng row tạ đơn cúi người — cùng nhóm cơ lưng, tay trước, thân sau — xen chạy 400 m để giữ phần tim mạch của trạm chèo.",
+    warm:W_STR, cool:C_ALL,
+    parts:[ rounds(5, [ ex("db_row", n(15), L(17.5, 10, 22.5, 15, { pair:true })), run(400), ex("burpee", n(8)) ], { rest:60 }) ],
+    tips:["Lưng phẳng, gập hông ~45°", "Kéo tạ về hông, không giật thân"] },
+  { id:"nm-sled", group:"nomach", name:"Chân xe trượt không máy · đẩy đĩa + lunge", level:"Trung bình", int:"Cao",
+    goal:"Đẩy đĩa tạ trên khăn (hoặc tạ đơn trên khăn) thay xe đẩy, lunge tạ đơn thay đoạn chân nặng — tập chạy lại khi đùi đã mỏi.",
+    warm:W_ST, cool:C_RUN,
+    parts:[ rounds(4, [ ex("plate_push", m(12.5), L(25, 20, 25, 20, { note:"đĩa / tạ đơn trên khăn" })), ex("lunge", m(20), L(10, 7.5, 12.5, 10, { pair:true })), run(400) ], { rest:90 }) ],
+    tips:["Đẩy: thân nghiêng, bước ngắn bằng mũi chân", "Không có sàn trơn: đẩy tường 20 giây"] },
+  { id:"nm-amrap", group:"nomach", name:"AMRAP 16 không máy", level:"Trung bình", int:"Cao",
+    goal:"Động cơ Hyrox chỉ với bóng, dây chun và thân người: chạy, slam, kéo dây kiểu ski, burpee — giữ nhịp đều như race.",
+    warm:W_RUN, cool:C_ALL,
+    parts:[ amrap(16, [ run(200), ex("slam_ball", n(12), L(9, 6, 10, 8, { note:"bóng slam" })), ex("band_ski_pull", n(20)), ex("burpee", n(8)) ]) ],
+    tips:["Mục tiêu: 6+ vòng", "Ghi số vòng để so lần sau"] },
+  { id:"nm-emom", group:"nomach", name:"EMOM 20 không máy", level:"Trung bình", int:"Cao",
+    goal:"Mỗi phút một bài thay thế trạm: slam (SkiErg), row tạ đơn (chèo), đẩy đĩa (xe đẩy), kéo dây chun — hồi sức nhanh giữa các nỗ lực ngắn.",
+    warm:W_ST, cool:C_ALL,
+    parts:[ emom(20, [ ex("slam_ball", n(15), L(9, 6, 10, 8, { note:"bóng slam" })), ex("db_row", n(15), L(17.5, 10, 22.5, 15, { pair:true })), ex("plate_push", m(12.5), L(25, 20, 25, 20, { note:"đĩa / tạ đơn trên khăn" })), ex("band_ski_pull", n(25)) ]) ],
+    tips:["Mỗi phút xong trong 35–45 giây", "Không kịp → giảm 20% số lần"] },
+  { id:"nm-strength", group:"nomach", name:"Sức mạnh tạ đơn cho Hyrox", level:"Mới", int:"Vừa",
+    goal:"Một đôi tạ đơn là đủ: row, thruster, lunge, plank — nền sức mạnh cho kéo xe, wall ball và lunge bao cát khi phòng tập thiếu dụng cụ.",
+    warm:W_STR, cool:C_ALL,
+    parts:[ rounds(4, [ ex("db_row", n(12), L(20, 12.5, 25, 15, { pair:true })), ex("thruster", n(10), L(12.5, 7.5, 15, 10, { pair:true })), ex("lunge", m(20), L(12.5, 7.5, 15, 10, { pair:true })), ex("plank", s(40)) ], { rest:90 }) ],
+    tips:["Tạ vừa sức: còn 2 lần trong bình", "Thruster: đẩy tạ bằng lực chân"] },
+  { id:"nm-sim-half", group:"nomach", name:"Mô phỏng nửa race không máy · 4 km", level:"Nâng cao", int:"Rất cao",
+    goal:"Mô phỏng trạm 1–4 không cần máy: slam thay SkiErg, đẩy đĩa thay đẩy xe, row tạ đơn nặng thay kéo xe, burpee bật xa — đủ 4 km chạy xen kẽ.",
+    warm:W_ST, cool:C_ALL,
+    parts:[ ft([ run(1000), ex("slam_ball", n(100), L(9, 6, 10, 8, { note:"bóng slam" })), run(1000), ex("plate_push", m(50), L(25, 20, 25, 20, { note:"đĩa / tạ đơn trên khăn" })),
+      run(1000), ex("db_row", n(40), L(22.5, 15, 27.5, 17.5, { pair:true, note:"nặng" })), run(1000), st("burpee_broad_jump", m(80)) ]) ],
+    tips:["Slam chia 25-25-25-25", "So split với buổi mô phỏng có máy"] },
+  { id:"nm-sim-full", group:"nomach", name:"Mô phỏng race không máy · 8 km + 8 trạm thay thế", level:"Nâng cao", int:"Rất cao",
+    goal:"Race đủ 8 km với 8 trạm thay thế chỉ dùng tạ đơn, bóng và thân người — đúng thứ tự thi. Một lần, cách ngày thi 3–4 tuần.",
+    warm:W_ST, cool:C_ALL,
+    parts:[ ft([ run(1000), ex("slam_ball", n(100), L(9, 6, 10, 8, { note:"bóng slam" })), run(1000), ex("plate_push", m(50), L(25, 20, 25, 20, { note:"đĩa / tạ đơn trên khăn" })),
+      run(1000), ex("db_row", n(40), L(22.5, 15, 27.5, 17.5, { pair:true, note:"nặng" })), run(1000), st("burpee_broad_jump", m(80)),
+      run(1000), ex("db_row", n(65), L(15, 10, 17.5, 12.5, { pair:true })), run(1000), st("farmers_carry", m(200), { note:"2 tạ đơn" }),
+      run(1000), ex("lunge", m(100), L(10, 7.5, 12.5, 10, { pair:true })), run(1000), ex("thruster", n(100), L(10, 7.5, 12.5, 10, { pair:true })) ]) ],
+    tips:["Ghi split từng km như race thật", "Cần 3–5 ngày hồi phục sau buổi"] },
+
+  /* ---- BÀI KIỂM TRA (cập nhật PB + dự đoán) ---- */
+  { id:"t-1k", group:"test", name:"Kiểm tra chạy 1 km", level:"Mới", int:"Cao", test:{ kind:"run", m:1000 },
+    goal:"Chạy 1 km hết sức có kiểm soát. Kết quả thành \"pace 1 km gần nhất\" trên trang chủ và dùng để dự đoán thời gian thi.",
+    warm:W_RUN, cool:C_RUN, parts:[ ft([ run(1000, { note:"hết sức có kiểm soát" }) ]) ], tips:["Khởi động kỹ, 2 lần tăng tốc 100 m"] },
+  { id:"t-5k", group:"test", name:"Kiểm tra chạy 5 km", level:"Trung bình", int:"Cao", test:{ kind:"run", m:5000 },
+    goal:"Bài kiểm tra sức bền chuẩn ở tuần 1 và giữa giáo án. Pace 5 km cập nhật pace chạy của bạn.",
+    warm:W_RUN, cool:C_RUN, parts:[ ft([ run(5000, { note:"đều sức, km cuối nhanh nhất" }) ]) ], tips:["Chia đều: 5 km chênh nhau ≤ 10 giây"] },
+  { id:"t-ski", group:"test", name:"Kiểm tra 1000 m SkiErg", level:"Mới", int:"Cao", test:{ kind:"station", key:"skierg" },
+    goal:"1000 m SkiErg hết sức. Ghi PB trạm 1 — trạm này chênh rất ít giữa người nhanh và chậm, đừng dốc sức ngày thi.",
+    warm:W_ST, cool:C_ALL, parts:[ ft([ st("skierg", m(1000)) ]) ], tips:["500 m đầu giữ pace, 500 m sau tăng dần"] },
+  { id:"t-row", group:"test", name:"Kiểm tra 1000 m chèo", level:"Mới", int:"Cao", test:{ kind:"station", key:"row" },
+    goal:"1000 m chèo hết sức, damper 6. Ghi PB trạm 5.",
+    warm:W_ST, cool:C_ALL, parts:[ ft([ st("row", m(1000)) ]) ], tips:["Nhịp 28–32 khi kiểm tra"] },
+  { id:"t-wb", group:"test", name:"Kiểm tra 100 wall ball", level:"Trung bình", int:"Cao", test:{ kind:"station", key:"wall_ball" },
+    goal:"100 quả wall ball đúng mức tạ hạng thi, tính giờ. Ghi PB trạm 8.",
+    warm:W_ST, cool:C_ALL, parts:[ ft([ st("wall_ball", n(100)) ]) ], tips:["Chia hiệp từ đầu, đừng ném tới kiệt"] },
+  { id:"t-bbj", group:"test", name:"Kiểm tra 80 m burpee bật xa", level:"Trung bình", int:"Cao", test:{ kind:"station", key:"burpee_broad_jump" },
+    goal:"80 m burpee bật xa đúng chuẩn (ngực chạm sàn, hai chân song song). Ghi PB trạm 4.",
+    warm:W_ST, cool:C_ALL, parts:[ ft([ st("burpee_broad_jump", m(80)) ]) ], tips:["Nhịp đều, không bật quá xa"] },
+  { id:"t-farmers", group:"test", name:"Kiểm tra 200 m xách tạ", level:"Mới", int:"Vừa", test:{ kind:"station", key:"farmers_carry" },
+    goal:"200 m xách tạ mức thi. Ghi PB trạm 6 — và biết mình phải đặt tạ xuống mấy lần.",
+    warm:W_ST, cool:C_ALL, parts:[ ft([ st("farmers_carry", m(200)) ]) ], tips:["Bước ngắn, nhanh; vai kéo ra sau"] },
+];
+
+const byId = id=> LIST.find(x=> x.id === id) || null;
+const exInfo = key=> STATION_KEYS.includes(key) ? { vi: ST_VI[key], en: ST_EN[key], anim:key, hx: ST_HX[key] } : (EX[key] || null);
+/* M (01/12): ảnh bài của MỘT khối (màn giới thiệu buổi) — CÙNG nguồn với kho bài / chi tiết / giáo án (exdb.js fkThumbFor + FKHyroxEx.mediaFor):
+   trạm / bài kho Hyrox → ảnh bìa 3D TapEasy (hoặc ảnh đúng bài khi không có 3D); bài Gym → ảnh bài Gym; bài chỉ có trong khối (squat tay không,
+   bật nhảy dang tay, xe đạp gió, chạy) → 3D TapEasy theo m3d. Không có ảnh ĐÚNG bài → "" (giữ chấm màu như trước, KHÔNG mượn ảnh bài khác). */
+function blockThumb(key){
+  try{
+    const E = G.FKHyroxEx, e = exInfo(key) || {}, W = G;
+    if(key === "rest") return "";
+    /* M3 (02/12): khối Burpee (ghi lịch sử vào bài Gym "burpee") dùng ảnh burpee RIÊNG của Hyrox — ảnh Gym dùng chung dính cột biển trạm sau lưng */
+    if(key === "burpee" && E && E.mediaOfAct){ const m = E.mediaOfAct("burpee"); if(m) return m.small; }
+    const hx =e.hx || (key === "run" ? "hx-run-1k" : "");
+    if(hx && H() && H().makeItem && typeof W.fkThumbFor === "function"){ const t = W.fkThumbFor(H().makeItem(hx)); return t && t.kind !== "neutral" ? (t.small || t.src) : ""; }
+    if(e.gym && typeof W.fkThumbFor === "function"){ const t = W.fkThumbFor(e.gym); return t && t.kind !== "neutral" ? (t.small || t.src) : ""; }
+    if(e.m3d && E && E.mediaOfAct){ const m = E.mediaOfAct(e.m3d); return m ? m.small : ""; }
+  }catch(err){}
+  return "";
+}
+
+/* ---------- mức tạ theo hạng ---------- */
+function tierKey(division, gender){ const f = gender === "female"; return division === "pro" ? (f ? "pf" : "pm") : (f ? "of" : "om"); }
+const vn = x=> String(x).replace(".", ",");
+/** {kg, text, note} hoặc null — "race" lấy đúng mức tạ thi đấu của hạng */
+function loadFor(block, division, gender){
+  const ld = block && block.load; if(!ld) return null;
+  if(ld === "race"){
+    const sp = H() && H().stationSpec ? H().stationSpec(block.key, division, gender) : null;
+    return sp && sp.loadKg ? { kg: sp.loadKg, text: sp.loadText.replace(" (cả xe)", " cả xe") } : null;
+  }
+  const kg = Number(ld[tierKey(division, gender)]); if(!(kg > 0)) return null;
+  return { kg, text: (ld.pair ? `2 × ${vn(kg)} kg` : `${vn(kg)} kg`) + (ld.note ? ` · ${ld.note}` : ""), note: ld.note || "" };
+}
+function blockName(b){ if(b.name) return b.name; const e = exInfo(b.key); return e ? e.vi : b.key === "rest" ? "Nghỉ" : b.key; }
+/** điền tên + mức tạ theo hạng cho máy trạng thái (compile · opts.fill) */
+function filler(division, gender){
+  return b=>{ const ld = loadFor(b, division, gender), e = exInfo(b.key);
+    return Object.assign({}, b, { name: blockName(b), en: e ? e.en : "", anim: b.type === "rest" ? "rest" : (e ? e.anim : null), load: ld }); };
+}
+
+/* ---------- kiểm tra hợp lệ (test 136) ---------- */
+function validate(){
+  const bad = [], tiers = ["om", "of", "pm", "pf"];
+  const ids = new Set();
+  LIST.forEach(x=>{
+    if(ids.has(x.id)) bad.push(x.id + ": trùng id"); ids.add(x.id);
+    if(!GROUPS.some(g=> g.id === x.group)) bad.push(x.id + ": nhóm lạ");
+    if(!x.name || !x.goal || !x.int || !x.level || !Array.isArray(x.warm) || !Array.isArray(x.cool) || !x.parts || !x.parts.length) bad.push(x.id + ": thiếu trường");
+    x.parts.forEach((p, pi)=> (p.blocks || []).forEach((b, bi)=>{
+      const at = `${x.id}[${pi}.${bi}]`;
+      if(!["run", "station", "exercise", "rest"].includes(b.type)) bad.push(at + ": type");
+      if(b.type === "station" && !STATION_KEYS.includes(b.key)) bad.push(at + ": khoá trạm " + b.key);
+      if(b.type === "exercise" && !EX[b.key]) bad.push(at + ": khoá bài " + b.key);
+      if(b.type === "run" && b.key !== "run") bad.push(at + ": khoá chạy");
+      const t = b.target || {}, k = Object.keys(t).filter(z=> z !== "ladder");
+      if(!(k.length === 1 && ["m", "reps", "sec", "cal"].includes(k[0]) && t[k[0]] > 0) && !(p.kind === "ladder" && t.ladder)) bad.push(at + ": mục tiêu");
+      if(b.load){
+        if(b.load === "race"){ if(!LOADED[b.key]) bad.push(at + ": load race cho trạm không tạ"); }
+        else if(!tiers.every(z=> Number(b.load[z]) > 0)) bad.push(at + ": thiếu mức tạ 4 hạng");
+      } else if(LOADED[b.key]) bad.push(at + ": trạm có tạ nhưng thiếu load");
+    }));
+  });
+  return bad;
+}
+
+/* ---------- cấu trúc / ước lượng ---------- */
+const PEN = { ft:"Lần lượt", rounds:"vòng", interval:"lần", emom:"EMOM", amrap:"AMRAP", ladder:"Thang" };
+function partLabel(p){
+  if(p.kind === "rounds") return `${p.rounds} vòng${p.rest ? ` · nghỉ ${secTxt(p.rest)}` : ""}`;
+  if(p.kind === "interval") return `${p.rounds} lần${p.rest ? ` · nghỉ ${secTxt(p.rest)}` : ""}`;
+  if(p.kind === "emom") return `EMOM ${p.minutes} phút`;
+  if(p.kind === "amrap") return `AMRAP ${p.minutes} phút`;
+  if(p.kind === "ladder") return `Thang ${(p.rungs || []).join("-")}`;
+  return "Làm liên tục";
+}
+function secTxt(sec){ return sec >= 60 ? (sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}` : `${sec / 60} phút`) : `${sec} giây`; }
+function core(){ return G.FKHyroxWorkoutCore || null; }
+/** các bước đã trải (cần hyrox-workout-core.js; chưa nạp → ước lượng thô theo khối) */
+function stepsOf(x, division, gender){
+  const C = core(); const p = H() ? H().getProfile() : { division:"open", gender:"male" };
+  if(C) return C.compile(x, { fill: filler(division || p.division, gender || p.gender) });
+  return roughSteps(x);
+}
+/* bản rút gọn của compile() để vẽ dải chặng khi lõi chưa nạp (thẻ kho buổi tập) — chỉ cần loại + thời lượng ước */
+const SPM = { plate_push:1.5, rope_pull:4.5, run:0.33, skierg:0.27, row:0.26, sled_push:3.4, sled_pull:5.2, burpee_broad_jump:3.8, farmers_carry:0.75, sandbag_lunge:2.9, walk:0.8, lunge:2.6, treadmill_push:3.2, goblet_carry:0.8 };
+function estB(b){ const t = b.target || {}; if(t.sec) return t.sec; if(t.m) return t.m * (SPM[b.key] || 1.2); if(t.cal) return t.cal * 4.2; if(t.reps) return t.reps * (b.key === "wall_ball" ? 3.2 : 2.5); return 60; }
+function roughSteps(x){
+  const out = [];
+  (x.parts || []).forEach((p, pi)=>{
+    const B = p.blocks || [];
+    const push = (b, o)=> out.push(Object.assign({ t: b.type === "rest" ? "rest" : "work", bt: b.type, key: b.key, sec: estB(b), part: pi }, o || {}));
+    if(p.kind === "emom"){ for(let r = 0; r < p.minutes; r++){ const b = B[r % B.length]; push(b, { sec:60 }); } }
+    else if(p.kind === "amrap"){ push(B[0], { sec: p.minutes * 60, amrap:true }); }
+    else if(p.kind === "ladder"){ (p.rungs || [1]).forEach(v=> B.forEach(b=> push(b, { sec: estB(Object.assign({}, b, { target: b.target && b.target.ladder ? { reps:v } : b.target })) }))); }
+    else { const N = p.kind === "ft" ? 1 : p.rounds; for(let r = 1; r <= N; r++){ B.forEach(b=> push(b)); if(p.rest && r < N) push(rest(p.rest)); } }
+    if(p.restAfter) push(rest(p.restAfter));
+  });
+  return out;
+}
+const stepSec = s=> s.sec != null ? s.sec : (core() ? core().estStep(s, H() ? H().getProfile().runPaceSec : 0) : 60);
+function estimateSec(x){ return Math.round(stepsOf(x).reduce((a, s)=> a + stepSec(s), 0)); }
+/** loại màu của một bước trong dải chặng */
+const segType = s=> s.t === "rest" ? "rest" : s.bt === "run" ? "run" : s.bt === "station" ? "station" : "exercise";
+/** dải chặng: các đoạn tỉ lệ thời gian ước; gộp đoạn liền kề cùng loại cho gọn (thẻ thu nhỏ) */
+function stripHTML(x, o){
+  o = o || {};
+  const S = Array.isArray(x) ? x : stepsOf(x), segs = [];
+  S.forEach((s, i)=>{ const t = segType(s), w = Math.max(4, stepSec(s)); const last = segs[segs.length - 1];
+    if(o.merge && last && last.t === t) last.w += w; else segs.push({ t, w, i, amrap: s.mode === "amrap" || s.amrap }); });
+  const all = segs.reduce((a, g)=> a + g.w, 0) || 1;
+  return `<div class="hxs-strip${o.big ? " is-big" : ""}" aria-hidden="true">${segs.map(g=> `<i class="hxs-seg is-${g.t}${g.amrap ? " is-amrap" : ""}" data-seg="${g.i}" style="flex-grow:${(g.w / all * 1000).toFixed(0)}"></i>`).join("")}</div>`;
+}
+function legendHTML(){ return `<div class="hxs-legend"><span><i class="is-run"></i>Chạy</span><span><i class="is-station"></i>Trạm</span><span><i class="is-exercise"></i>Bài bổ trợ</span><span><i class="is-rest"></i>Nghỉ</span></div>`; }
+function structChips(x){ const seen = []; x.parts.forEach(p=>{ const l = partLabel(p).replace(/ · nghỉ.*$/, ""); if(!seen.includes(l)) seen.push(l); }); return seen.slice(0, 3); }
+const groupOf = id=> GROUPS.find(g=> g.id === id) || GROUPS[0];
+/** thời lượng hiển thị (phút): ước lượng thật từ các bước + 10 phút khởi động/thả lỏng, làm tròn 5 */
+function minutesOf(x){ const e = estimateSec(x) / 60 + 10; return Math.max(15, Math.round(e / 5) * 5); }
+
+/* ---------- giáo án: buổi → danh sách bài của ngày tập (lịch tuần, màn Tập luyện, lịch sử Gym dùng chung) ---------- */
+const tgtTxt = t=> t.m ? (t.m >= 1000 && t.m % 1000 === 0 ? `${t.m / 1000} km` : `${vn(t.m)} m`) : t.reps ? `${t.reps} lần` : t.cal ? `${t.cal} cal` : t.sec ? (t.sec >= 60 ? `${Math.round(t.sec / 60)} phút` : `${t.sec} giây`) : "";
+function runHx(b, x){
+  const t = b.target || {};
+  if(x.group === "roxzone") return "hx-roxzone";
+  if(t.sec) return t.sec >= 1800 ? "hx-run-z2" : "hx-run-tempo";
+  if(x.group === "comp" && t.m >= 1000) return "hx-run-comp";
+  return t.m >= 1000 ? "hx-run-1k" : "hx-run-interval";
+}
+/** [{hx|gym, sets, reps, restSec}] — một mục cho mỗi bài khác nhau, số hiệp = số lần xuất hiện trong buổi */
+function planEx(x){
+  const out = [], idx = {};
+  (x.parts || []).forEach(p=>{
+    const B = p.blocks || [];
+    const times = b=> p.kind === "rounds" || p.kind === "interval" ? (p.rounds || 1) : p.kind === "ladder" ? (p.rungs || [1]).length
+      : p.kind === "emom" ? B.reduce((a, z, i)=> a + (z === b ? Math.ceil((p.minutes - i) / B.length) : 0), 0) : 1;
+    B.forEach(b=>{
+      if(b.type === "rest") return;
+      let id = null, kind = "hx";
+      if(b.type === "run") id = runHx(b, x);
+      else if(b.type === "station") id = ST_HX[b.key];
+      else { const e = EX[b.key]; if(e && e.hx) id = e.hx; else if(e && e.gym){ id = e.gym; kind = "gym"; } }
+      if(!id) return;
+      const k = kind + ":" + id, n = Math.max(1, times(b));
+      if(idx[k] != null){ out[idx[k]].sets += n; return; }
+      idx[k] = out.length;
+      const t = b.target && b.target.ladder ? { reps: (p.rungs || [1])[0] } : (b.target || {});
+      out.push({ [kind]: id, sets:n, reps: tgtTxt(t) || "—", restSec: p.rest || 0 });
+    });
+  });
+  return out;
+}
+
+/* =========================== GIAO DIỆN: KHO BUỔI TẬP ===========================
+   Mục trên màn Tập luyện Hyrox (dưới thẻ "Buổi hôm nay"): lọc theo nhóm, thẻ buổi có dải chặng thu nhỏ, chạm → màn giới thiệu buổi (màn chơi 3D). */
+const lib = { grp:"all", more:false };
+function cardHTML(x, o){
+  o = o || {};
+  const g = groupOf(x.group), p = H().getProfile();
+  return `<div class="card hxs-card${o.today ? " is-today" : ""}" data-hs-open="${esc(x.id)}" role="button" tabindex="0" aria-label="Mở buổi ${esc(x.name)}">
+    <div class="hxs-card-top"><span class="hxs-grp"><span class="material-symbols-rounded" aria-hidden="true">${g.icon}</span>${esc(g.label)}</span>${x.test ? `<span class="pill hxs-pill-pb">Cập nhật PB</span>` : ""}<span class="pill">${esc(x.level)}</span></div>
+    <div class="hxs-card-main"><div class="hxs-card-txt"><b class="hxs-name">${esc(x.name)}</b><small class="hxs-goal">${esc(x.goal)}</small></div>
+      <span class="hxs-play" aria-hidden="true"><span class="material-symbols-rounded">play_arrow</span></span></div>
+    ${stripHTML(x, { merge:true })}
+    <div class="hxs-meta"><span>~${minutesOf(x)} phút</span>${structChips(x).map(c=> `<span>${esc(c)}</span>`).join("")}<span>${esc(H().divisionLabel(p.division, p.gender))}</span></div>
+  </div>`;
+}
+function listFor(grp){ return grp === "all" ? LIST : LIST.filter(x=> x.group === grp); }
+function sectionHTML(){
+  const L = listFor(lib.grp), cap = lib.grp === "all" && !lib.more ? 6 : 99;
+  return `<div class="section-title hxs-sec"><h3><span class="material-symbols-rounded" aria-hidden="true">view_week</span>Kho buổi tập</h3><small>${LIST.length} buổi · ${GROUPS.length} nhóm</small></div>
+    <p class="small-note hxs-intro">Mỗi buổi là một màn chơi 3D: đồng hồ, giọng đọc, nhân vật tập cùng bạn. Mức tạ theo hạng của bạn.</p>
+    <div class="exlib-chips hxs-chips" role="group" aria-label="Nhóm buổi tập">${[{ id:"all", label:"Tất cả" }].concat(GROUPS).map(g=> `<button type="button" class="pill ${lib.grp === g.id ? "active" : ""}" data-hs-grp="${g.id}" aria-pressed="${lib.grp === g.id}">${esc(g.label)}</button>`).join("")}</div>
+    ${lib.grp !== "all" ? `<p class="small-note hxs-gsub">${esc(groupOf(lib.grp).sub)}</p>` : ""}
+    <div class="hxs-list">${L.slice(0, cap).map(x=> cardHTML(x)).join("")}</div>
+    ${L.length > cap ? `<button type="button" class="btn btn-outline btn-block hxs-more" data-hs-more="1">Xem thêm ${L.length - cap} buổi</button>` : ""}`;
+}
+let libEl = null;
+function onLibClick(e){
+  const t = e.target && e.target.closest ? e.target : null; if(!t || !H() || !H().active()) return;
+  const c = t.closest("[data-hs-grp]"); if(c){ lib.grp = c.dataset.hsGrp; lib.more = false; renderLib(); return; }
+  if(t.closest("[data-hs-more]")){ lib.more = true; renderLib(); return; }
+  const o = t.closest("[data-hs-open]"); if(o) H().openWorkout(o.dataset.hsOpen, { from:"lib" }, o);
+}
+function onLibKey(e){ if((e.key === "Enter" || e.key === " ") && e.target && e.target.matches && e.target.matches("[data-hs-open]")){ e.preventDefault(); e.target.click(); } }
+/** vẽ (hoặc vẽ lại) mục Kho buổi tập ngay sau #today-card của màn Tập luyện */
+function renderLib(){
+  const D = document, anchor = D.getElementById("today-card"); if(!anchor || !H() || !H().active()) return;
+  if(!libEl || !libEl.parentNode){
+    libEl = D.createElement("section"); libEl.id = "hx-sess-lib"; libEl.className = "hxs-lib";
+    libEl.addEventListener("click", onLibClick); libEl.addEventListener("keydown", onLibKey);
+    if(anchor.parentNode && anchor.parentNode.insertBefore) anchor.parentNode.insertBefore(libEl, anchor.nextSibling); else D.body.appendChild(libEl);
+  }
+  libEl.innerHTML = sectionHTML();
+}
+function clearLib(){ try{ if(libEl && libEl.parentNode) libEl.parentNode.removeChild(libEl); }catch(e){} libEl = null; }
+
+/* icon nét (bộ icon app không có hình khối 3D) — 24×24 stroke như FK_LINE */
+const IC3D = '<svg class="hx-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.3v9.4L12 21.2 4 16.7V7.3z"/><path d="M4 7.3l8 4.6 8-4.6"/><path d="M12 11.9v9.3"/></svg>';
+G.FKHyroxSessions = { NEED, SWAP, equipOf, NONE, needsOf, swapBlock, adapt, IC3D, GROUPS, LIST, EX, SUBS, STATION_KEYS, LOADED, byId, exInfo, blockThumb, loadFor, tierKey, blockName, filler, validate, partLabel, stepsOf, roughSteps,
+  estimateSec, minutesOf, stripHTML, legendHTML, structChips, groupOf, planEx, cardHTML, sectionHTML, renderLib, clearLib, lib };
+})(typeof window !== "undefined" ? window : globalThis);

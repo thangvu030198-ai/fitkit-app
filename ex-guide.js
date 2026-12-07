@@ -142,6 +142,7 @@ async function mount3D(){
   if(my !== seq) return;
   const slides = [];
   if(v && v.ex3d) slides.push({ k: "3d", label: "3D", url: v.url, thumb: v.thumb });
+  else { try{ const o = typeof G.fkOwn3D === "function" ? G.fkOwn3D(item) : null; if(o && o.mp4) slides.push({ k: "3d", label: "3D TapEasy", url: o.mp4, thumb: o.poster }); }catch(e){} }   // M (v111): clip minh hoạ 3D TapEasy (bài Hyrox / bài lõi bổ sung)
   yt.forEach((id, i)=> slides.push({ k: "yt", label: "Góc " + (i + 1), id }));
   if(!slides.length) return;
   const sc2 = D.getElementById("sheet-content"); if(!sc2 || sc2.querySelector(".exm")) return;

@@ -1023,6 +1023,7 @@ function openCreditsSheet(){
       <p><b>Video bài tập bổ sung:</b> Pexels (Pexels License) và Wikimedia Commons — tác giả Taco Fleur (CC BY-SA 4.0), FitnessScape (CC BY 3.0), U.S. Army (public domain). Đã cắt ngắn và nén lại; tên tác giả & giấy phép hiển thị dưới mỗi video.</p>
       <p><b>Giá trị dinh dưỡng:</b> tham khảo USDA FoodData Central (dữ liệu công khai của Chính phủ Hoa Kỳ).</p>
       <p><b>Công thức khoa học:</b> Mifflin-St Jeor (1990), khuyến nghị đạm ISSN (2017), khuyến nghị giấc ngủ National Sleep Foundation &amp; CDC.</p>
+      <p><b>Hyrox — nhân vật 3D &amp; giọng đọc:</b> nhân vật 3D dựa trên mô hình của Quaternius (quaternius.com, CC0), động tác do TapEasy chỉnh sửa; thư viện 3D three.js (MIT). Giọng đọc ghi sẵn tạo bằng Piper, giọng vi_VN-vais1000 (giấy phép CC BY 4.0).</p>
       <p><b>Biểu tượng:</b> Font Awesome 4.7 của Dave Gandy (SIL Open Font License 1.1).</p>
       <p><b>Phông chữ:</b> Oswald &amp; Hanken Grotesk (SIL Open Font License).</p>
     </div>

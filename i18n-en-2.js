@@ -65,7 +65,7 @@
     "Đã đăng xuất": "Logged out", "với tài khoản {s} ({s}).": "with account {s} ({s}).", "vào tài khoản của bạn": "to your account", "Xem cài đặt app": "View app settings",
     "Nguồn dữ liệu & bản quyền": "Data sources & licences", "Nguồn video minh hoạ": "Demo video sources", "Ảnh minh hoạ:": "Illustrations:", "Video minh hoạ:": "Demo videos:",
     "Video tham khảo:": "Reference videos:", "Video hướng dẫn bài tập:": "Exercise how-to videos:", "Video bài tập bổ sung:": "Additional exercise videos:", "Thư viện 800+ bài tập:": "Library of 800+ exercises:",
-    "Phân tích ảnh bằng AI:": "AI photo analysis:", "Giá trị dinh dưỡng:": "Nutrition values:", "Công thức khoa học:": "Scientific formulas:", "Phông chữ:": "Fonts:", "Biểu tượng:": "Icons:",
+    "Phân tích ảnh bằng AI:": "AI photo analysis:", "Giá trị dinh dưỡng:": "Nutrition values:", "Công thức khoa học:": "Scientific formulas:", "Phông chữ:": "Fonts:", "Biểu tượng:": "Icons:", "Hyrox — nhân vật 3D & giọng đọc:": "Hyrox — 3D athletes & voice:",
     "Lưu ý sức khoẻ:": "Health note:", "Số liệu minh hoạ": "Sample figures", "Phiên bản {s} ·": "Version {s} ·", "Hỗ trợ khách hàng": "Customer support", "Liên hệ": "Contact",
     "Đã kết nối Pexels / Pixabay": "Pexels / Pixabay connected", "Chưa kết nối — chạm để thêm API key": "Not connected — tap to add an API key", "Chưa kết nối máy chủ": "Not connected to server",
     "● Đã kết nối": "● Connected", "● Chưa kết nối": "● Not connected", "đã kết nối": "connected", "Đang làm mới...": "Refreshing...", "Đang tải dữ liệu...": "Loading data...", "Đang lưu...": "Saving...",

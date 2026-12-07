@@ -612,7 +612,8 @@ function fmt(text){
 let ui = { tab: "chat", busy: false, ptab: "workout", form: null };
 const SUGGEST_VI = ["Lập lịch tập 4 buổi/tuần tăng cơ", "Sau buổi chân nên cardio thế nào?", "Mình cần ăn bao nhiêu đạm?", "Gợi ý bữa sáng nhiều đạm", "Ngủ ít có ảnh hưởng tăng cơ không?", "Cách đổi dụng cụ khi máy bận"];
 const SUGGEST_EN = ["Build me a 4-day muscle gain plan", "What cardio after leg day?", "How much protein do I need?", "High-protein breakfast ideas", "Does poor sleep hurt muscle gain?", "How do I change equipment when a machine is busy?"];
-const suggest = ()=> EN() ? SUGGEST_EN : SUGGEST_VI;
+const SUGGEST_HX = ["Gối hơi đau, tuần này tập sao?", "Tuần này bận, chỉ tập 3 buổi", "Phòng tập không có SkiErg", "Hôm nay mệt, muốn tập nhẹ"];
+const suggest = ()=> EN() ? SUGGEST_EN : (HXU() ? SUGGEST_HX.concat(SUGGEST_VI.slice(1, 3)) : SUGGEST_VI);   // 01/12: ở Hyrox gợi ý các câu đổi giáo án
 
 function mount(){
   css();
@@ -660,7 +661,11 @@ function render(){
 /* ---------------- trò chuyện ---------------- */
 function msgHTML(m){
   if(m.role === "user") return `<div class="fkc-msg u"><div class="fkc-b" data-no-i18n>${esc(m.content)}</div></div>`;
-  return `<div class="fkc-msg a"><div class="fkc-b" data-no-i18n>${fmt(m.content)}${m.src === "local" ? `<span class="src">${T("Trả lời từ kho kiến thức của app", "Answered from the app's knowledge library")}${_status.why === "signin" ? T(" · đăng nhập để hỏi AI", " · sign in to ask the AI") : ""}</span>` : ""}</div></div>`;
+  return `<div class="fkc-msg a"><div class="fkc-b" data-no-i18n>${fmt(m.content)}${hxCard(m)}${m.src === "local" ? `<span class="src">${m.hx ? T("Đề xuất từ bộ luật trên máy (chưa dùng AI)", "Suggested by the app's on-device rules (no AI)") : T("Trả lời từ kho kiến thức của app", "Answered from the app's knowledge library")}${_status.why === "signin" ? T(" · đăng nhập để hỏi AI", " · sign in to ask the AI") : ""}</span>` : ""}</div></div>`;
+}
+/* 01/12 (Hyrox P0-2): thẻ "Đề xuất đổi giáo án" — chỉ khi bộ môn Hyrox đã nạp (hyrox/hyrox-p0-ui.js); Fitness: không làm gì */
+const HXU = ()=>{ try{ return G.FKHyrox && G.FKHyrox.active && G.FKHyrox.active() && G.FKHyroxP0UI ? G.FKHyroxP0UI : null; }catch(e){ return null; } };
+function hxCard(m){ try{ return m && m.hx && G.FKHyroxP0UI ? G.FKHyroxP0UI.cardHTML(m) : ""; }catch(e){ return ""; }
 }
 function chatHTML(){
   const a = store();
@@ -692,15 +697,23 @@ async function send(text){
     const st = await status(false);
     if(st.enabled){
       const hist = a.chat.slice(-9).map(m=> ({ role: m.role, content: String(m.content).slice(0, 1800) }));
-      const r = await askAI("chat", hist, buildContext(text, "chat"));
-      if(r && r.text) reply = { role: "assistant", content: r.text, src: "ai", at: Date.now() };
+      const hu = HXU();   // Hyrox: kèm cách trả đề xuất đổi buổi (khối hx-change) vào câu hỏi gửi đi — KHÔNG lưu vào lịch sử chat
+      if(hu && G.FKHyroxP0 && hist.length){ const note = G.FKHyroxP0.aiNote(), last = hist[hist.length - 1]; last.content = String(last.content).slice(0, 1990 - note.length) + note; }
+      let ctx = buildContext(text, "chat");
+      if(hu && G.FKHyroxP0){ try{ const cat = G.FKHyroxP0.aiCatalog(); if(cat) ctx = ctx.slice(0, Math.max(2000, 13900 - cat.length)) + "\n\n" + cat; }catch(e){} }   // kho buổi Hyrox + lịch tuần: AI chỉ được chọn id có ở đây
+      const r = await askAI("chat", hist, ctx);
+      if(r && r.text){
+        reply = { role: "assistant", content: r.text, src: "ai", at: Date.now() };
+        if(hu){ try{ const px = hu.processReply(r.text, text, "ai"); reply.content = px.content || r.text; if(px.hx) reply.hx = px.hx; }catch(e){} }
+      }
     }
   }catch(e){
     const msg = String(e && e.message || "");
     if(/hết .* lượt|resource-exhausted/i.test(msg + (e && e.code || ""))) say(T(msg || "Đã hết lượt AI hôm nay", "You have used all of today's AI questions — try again tomorrow"), "info");
     if(/failed-precondition|chưa được bật/i.test(msg + (e && e.code || ""))) _status = { at: Date.now(), enabled: false, why: "off" };
   }
-  if(!reply) reply = { role: "assistant", content: localAnswer(text), src: "local", at: Date.now() };
+  if(!reply){ const hu = HXU(); let lr = null; try{ lr = hu ? hu.localReply(text) : null; }catch(e){}
+    reply = lr ? Object.assign({ role: "assistant", content: lr.content, src: "local", at: Date.now() }, lr.hx ? { hx: lr.hx } : {}) : { role: "assistant", content: localAnswer(text), src: "local", at: Date.now() }; }
   a.chat.push(reply); if(a.chat.length > 40) a.chat = a.chat.slice(-40);
   save(); ui.busy = false;
   const w = document.getElementById("fkc-wait");
@@ -832,6 +845,8 @@ function openExercise(id){
   });
 }
 function onClick(e){
+  const hb = e.target.closest ? e.target.closest("[data-hxp]") : null;
+  if(hb){ try{ if(G.FKHyroxP0UI && G.FKHyroxP0UI.onCard(hb, store().chat, save)) render(); }catch(err){} return; }
   const b = e.target.closest ? e.target.closest("[data-fkc]") : null; if(!b) return;
   const v = b.dataset.fkc, i = v.indexOf(":"), k = i < 0 ? v : v.slice(0, i), arg = i < 0 ? "" : v.slice(i + 1);
   if(k === "close") return close();

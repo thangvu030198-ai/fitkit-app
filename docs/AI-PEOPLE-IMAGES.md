@@ -243,3 +243,12 @@ Kiểm kê bằng: grep `pexels|pixabay|unsplash|wikimedia|randomuser|pravatar|p
 | `hero-f-3` | app.js HERO_CYCLE theo giới tính |
 | `hero-f-4` | app.js HERO_CYCLE theo giới tính |
 | `ob-gym-empty` | index.html onboarding bước 0, app.js |
+| `hero-gym-1` | app.js renderWorkoutScreen — hero lịch tuần Thứ 2 (phòng tập trống đen trắng, `no_people`) |
+| `hero-gym-2` | app.js renderWorkoutScreen — hero lịch tuần Thứ 3 (phòng tập trống đen trắng, `no_people`) |
+| `hero-gym-3` | app.js renderWorkoutScreen — hero lịch tuần Thứ 4 (phòng tập trống đen trắng, `no_people`) |
+| `hero-gym-4` | app.js renderWorkoutScreen — hero lịch tuần Thứ 5 (phòng tập trống đen trắng, `no_people`) |
+| `hero-gym-5` | app.js renderWorkoutScreen — hero lịch tuần Thứ 6 (phòng tập trống đen trắng, `no_people`) |
+| `hero-gym-6` | app.js renderWorkoutScreen — hero lịch tuần Thứ 7 (phòng tập trống đen trắng, `no_people`) |
+| `hero-gym-7` | app.js renderWorkoutScreen — hero lịch tuần Chủ nhật (phòng tập trống đen trắng, `no_people`) |
+
+> 07/12 (v112): `hero-gym-1..7` là ảnh KHÔNG có người → manifest gắn `no_people: true`, `replaces_pexels: []`; test 70 kiểm prompt/must_not cấm người, chữ/watermark, logo (không áp yêu cầu tay/ngón, người nổi tiếng). Prompt giữ nguyên → hash không đổi, workflow không tạo lại ảnh.

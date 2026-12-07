@@ -47,10 +47,18 @@ module.exports = {
         assert.equal(x.cutout, false, "cutout phải false " + x.id);
         assert.ok(x.name && Array.isArray(x.used_in) && x.used_in.length, "thiếu name/used_in " + x.id);
         assert.ok(typeof x.prompt === "string" && x.prompt.length > 200, "prompt ngắn " + x.id);
-        assert.ok((x.extra || /Vietnamese/.test(x.prompt)) && /no logos/i.test(x.prompt) && /No text, no watermark/.test(x.prompt), "thiếu chuỗi phong cách " + x.id);
         assert.ok(Array.isArray(x.must_have) && x.must_have.length >= 3, "must_have " + x.id);
         const mn = (x.must_not || []).join(" | ");
-        assert.ok(/finger/i.test(mn) && /logo/i.test(mn) && /celebrit/i.test(mn) && /tattoo/i.test(mn), "must_not thiếu tay/logo/người nổi tiếng/xăm chữ " + x.id);
+        if(x.no_people){
+          /* 07/12 (v112): ảnh KHÔNG có người (hero-gym-1..7 — phòng tập trống đen trắng) — yêu cầu tay/ngón, người nổi tiếng, hình xăm,
+             "Vietnamese" không áp dụng; thay bằng: prompt + must_not cấm người, chữ/watermark, logo. (Không đổi prompt → không tạo lại ảnh.) */
+          assert.ok(/no people/i.test(x.prompt) && /no text/i.test(x.prompt) && /no logos/i.test(x.prompt), "ảnh không người: prompt phải cấm người/chữ/logo " + x.id);
+          assert.ok(/people/i.test(mn) && /logo/i.test(mn) && /text/i.test(mn) && /watermark/i.test(mn), "must_not ảnh không người thiếu người/logo/chữ/watermark " + x.id);
+          assert.ok(!/\b(man|woman|person|athlete)\b/i.test(x.prompt.replace(/no people|no reflections of people/gi, "")), "ảnh no_people nhưng prompt tả người " + x.id);
+        } else {
+          assert.ok((x.extra || /Vietnamese/.test(x.prompt)) && /no logos/i.test(x.prompt) && /No text, no watermark/.test(x.prompt), "thiếu chuỗi phong cách " + x.id);
+          assert.ok(/finger/i.test(mn) && /logo/i.test(mn) && /celebrit/i.test(mn) && /tattoo/i.test(mn), "must_not thiếu tay/logo/người nổi tiếng/xăm chữ " + x.id);
+        }
         assert.ok(Array.isArray(x.replaces_pexels) && x.replaces_pexels.every(p=> /^\d+$/.test(p)), "replaces_pexels " + x.id);
       });
       const by = s=> P.filter(x=> x.size === s).length;

@@ -1,0 +1,147 @@
+/* =========================================================================
+   hyrox/hyrox-workout.css — màn chơi BUỔI TẬP Hyrox 3D (T2 · 24/11/2026)
+   Nạp lười cùng hyrox-workout.js, SAU hyrox-race.css: dùng lại toàn bộ khung .hr-* của màn race H3 (sheet toàn màn hình,
+   .sess-back, .sf-bar/.sf-done, .stat-box, .list-item, .card, .btn-*) — file này chỉ thêm bố cục .hw-*.
+   Màu 100 % token theme (Sáng / Tối / mọi gói giao diện); màu cứng CHỈ trong khối "KHUNG 3D" cuối file (cảnh Box tập ban ngày).
+   ========================================================================= */
+.hw-root .hr-top{ gap:8px; }
+.hw-root .hr-top .sess-back{ flex:1 1 auto; }
+.hw-root .hr-top .icon-btn .material-symbols-rounded{ font-size:21px; }
+.hw-root .hr-top .icon-btn .hr-ic{ width:20px; height:20px; }
+.hw-sw > .hr-ic{ width:22px; height:22px; color:var(--text-muted); }
+.hw-sw[aria-pressed="true"] > .hr-ic{ color:var(--accent); }
+.hw-pbrow .hr-ic, .hr-next .hr-ic{ color:var(--accent); }
+.btn .hr-ic, .sf-undo .hr-ic{ width:18px; height:18px; }
+.hw-root .hr-top .icon-btn{ display:grid; place-items:center; flex:none; }
+
+/* ---------- giới thiệu buổi ---------- */
+.hw-intro{ overflow-y:auto; }
+.hw-intro .hr-title{ font-size:28px; }
+.hw-sum3 .stat-box .num{ font-variant-numeric:tabular-nums; }
+.hw-sum3 .stat-box .num small{ font-size:13px; font-weight:500; color:var(--text-muted); }
+.hw-num-sm{ font-size:17px !important; line-height:1.35; }
+.hw-struct{ padding:14px; }
+.hw-struct-h{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.hw-struct-pills{ display:flex; gap:6px; }
+.hw-struct-h .pill{ font-size:11px; padding:3px 9px; }
+.hw-part{ margin-top:12px; padding-top:10px; border-top:1px solid var(--border); }
+.hw-part:first-of-type{ margin-top:12px; }
+.hw-part-h{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px; font-weight:700; color:var(--text); margin-bottom:4px; }
+.hw-part-h .pill{ font-size:11px; padding:3px 9px; white-space:nowrap; }
+.hw-blk{ display:flex; align-items:center; gap:10px; padding:6px 0; font-size:14px; color:var(--text); }
+.hw-blk-n{ flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.3; }
+.hw-blk-n small{ font-size:11.5px; color:var(--text-muted); }
+.hw-blk b{ font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.hw-dot{ flex:none; width:9px; height:9px; border-radius:3px; display:inline-block; background:rgba(var(--fk-ov-rgb), .2); }
+/* M (01/12): ảnh bài trong cấu trúc buổi (màn giới thiệu) — viền trái theo loại khối như chấm màu cũ */
+.hw-blk-img{ flex:none; width:48px; height:36px; border-radius:8px; object-fit:cover; background:rgba(var(--fk-ov-rgb), .08); border:1px solid var(--border); border-left:3px solid rgba(var(--fk-ov-rgb), .55); }
+.hw-blk-img.is-run{ border-left-color:var(--accent); }
+.hw-blk-img.is-station{ border-left-color:rgb(var(--cta-rgb)); }
+.hw-dot.is-run{ background:var(--accent); }
+.hw-dot.is-station{ background:rgb(var(--cta-rgb)); }
+.hw-dot.is-exercise{ background:rgba(var(--fk-ov-rgb), .55); }
+.hw-tips{ margin-top:12px; padding-top:10px; border-top:1px solid var(--border); }
+.hw-ul{ margin:6px 0 0; padding-left:18px; font-size:13.5px; line-height:1.55; color:var(--text); }
+.hw-ul li{ opacity:.92; }
+.hw-det summary{ display:flex; align-items:center; }
+.hw-switch{ display:flex; flex-direction:column; gap:8px; }
+.hw-sw{ width:100%; text-align:left; font:inherit; color:var(--text); cursor:pointer; align-items:center; }
+.hw-sw > .material-symbols-rounded{ font-size:22px; color:var(--text-muted); }
+.hw-sw .info .name{ font-size:14.5px; }
+.hw-sw .info .meta{ font-size:12.5px; }
+.hw-sw .pill{ flex:none; font-size:11.5px; padding:4px 11px; }
+.hw-sw .pill.is-on{ background:var(--accent); color:var(--on-accent); border-color:transparent; }
+.hw-sw[aria-pressed="true"] > .material-symbols-rounded{ color:var(--accent); }
+
+/* ---------- đang chơi ---------- */
+.hw-live .hr-total{ font-size:34px; }
+.hw-body{ gap:10px; }
+.hw-st .hr-st-no{ font-size:17px; }
+.hw-st .hr-st-no .material-symbols-rounded{ font-size:22px; }
+.hr-st-no.is-run{ background:rgba(var(--accent-rgb), .16); border-color:rgba(var(--accent-rgb), .4); color:var(--link); }
+.hr-st-no.is-station{ background:rgba(var(--cta-rgb), .14); border-color:rgba(var(--cta-rgb), .45); color:var(--text); }
+.hr-st-no.is-exercise{ background:rgba(var(--fk-ov-rgb), .08); border-color:var(--border-strong); color:var(--text); }
+.hr-st-no.is-rest{ background:rgba(var(--fk-ov-rgb), .06); border-color:var(--border); color:var(--text-muted); }
+.hw-st-txt{ min-width:0; flex:1; }
+.hw-kick{ font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); margin-bottom:2px; }
+.hw-live .hr-st-name{ font-size:26px; overflow-wrap:anywhere; }
+.hw-live[data-mode="rest"] .hr-st-name{ color:var(--text-muted); }
+.hw-clockbox{ position:relative; overflow:hidden; }
+.hw-clockbox .hr-big{ font-size:36px !important; }
+.hw-clockbox.is-low .hr-big, .hw-clockbox .is-low{ color:var(--warn) !important; }
+.hr-big.is-low > span{ color:var(--warn); }
+.hw-ring{ position:absolute; left:0; right:0; bottom:0; height:4px; background:rgba(var(--fk-ov-rgb), .08); }
+.hw-ring i{ display:block; height:100%; background:var(--accent); transform-origin:left center; transform:scaleX(0); transition:transform .25s linear; }
+.hw-upnext .hw-up-n{ font-size:19px; font-weight:700; line-height:1.2; color:var(--text); margin-top:6px; }
+.hw-tip{ margin:0 2px; }
+.hw-val{ width:3.2em; }
+.hw-am-head .hr-st{ margin:0; }
+.hw-am{ padding:4px 12px; }
+.hw-am-row{ display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--border); font-size:14px; color:var(--text-muted); transition:color .2s; }
+.hw-am-row:first-child{ border-top:0; }
+.hw-am-row span{ flex:1; }
+.hw-am-row b{ font-variant-numeric:tabular-nums; }
+.hw-am-row.is-cur{ color:var(--text); font-weight:600; }
+.hw-am-row.is-cur .hw-dot{ box-shadow:0 0 0 3px rgba(var(--accent-rgb), .25); }
+
+/* dải chặng toàn buổi (dưới thân màn) */
+.hw-prog{ padding:0 2px; }
+.hw-prog .hxs-strip{ margin:0; }
+.hw-prog .hxs-seg{ opacity:.38; }
+.hw-prog .hxs-seg.is-done{ opacity:1; }
+.hw-prog .hxs-seg.is-cur{ opacity:1; transform:scaleY(1.5); box-shadow:0 0 0 1.5px var(--text); }
+.hw-prog-l{ display:flex; justify-content:space-between; margin-top:6px; font-size:12px; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+.hw-live .hr-hold[data-mode="off"]{ background:rgba(var(--fk-ov-rgb), .08); color:var(--text-muted); border:1px solid var(--border); pointer-events:none; }
+.hw-live .hr-hold[data-mode="off"] .hr-hold-fill{ display:none; }
+
+/* ---------- tổng kết ---------- */
+.hw-sum .hr-total{ font-size:48px; }
+.hw-pbs{ padding:6px 14px; }
+.hw-pbrow{ display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--border); font-size:14px; color:var(--text); }
+.hw-pbrow:first-child{ border-top:0; }
+.hw-pbrow .material-symbols-rounded{ font-size:20px; color:var(--accent); }
+.hw-pbrow span{ flex:1; }
+.hw-pbrow b{ font-variant-numeric:tabular-nums; }
+.hw-pbrow.is-dim{ color:var(--text-muted); }
+.hw-table{ padding:4px 12px; }
+.hw-srow{ display:grid; grid-template-columns:26px 1fr auto; gap:8px; align-items:center; padding:8px 0; border-top:1px solid var(--border); font-variant-numeric:tabular-nums; }
+.hw-srow.is-head{ border-top:0; font-size:12px; font-weight:600; color:var(--text-muted); }
+.hw-srow.is-part{ grid-template-columns:1fr; padding:10px 0 2px; font-size:11.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--text-muted); }
+.hw-srow.is-cut{ opacity:.55; }
+.hw-sname{ min-width:0; display:flex; flex-wrap:wrap; align-items:center; column-gap:6px; font-size:14px; color:var(--text); }
+.hw-sname small{ flex:0 0 100%; padding-left:15px; font-size:11.5px; color:var(--text-muted); }
+.hw-stime{ display:flex; flex-direction:column; align-items:flex-end; }
+.hw-stime b{ font-family:var(--font-head); font-weight:600; font-size:16px; color:var(--text); }
+.hw-stime em{ font-style:normal; font-size:11px; color:var(--text-muted); }
+
+@media (max-height:700px){ .hw-live .hr-st-name{ font-size:22px; } .hw-clockbox .hr-big{ font-size:30px !important; } .hw-live .hr-total{ font-size:28px; } }
+@media (prefers-reduced-motion:reduce){ .hw-ring i, .hw-prog .hxs-seg{ transition:none; } }
+
+/* ===== KHUNG 3D ===== (nội dung: "Box tập" — nhà kho functional ban ngày, màu cố định có chủ đích; bo góc theo thẻ của app) */
+.hw-stage{ background:radial-gradient(120% 90% at 50% 100%, #3a352e 0%, #24211d 55%, #171512 100%); }
+.hw-stage .hr-stage-load{ color:rgba(255,255,255,.72); }
+.hw-noclip{ position:absolute; left:0; right:0; bottom:10px; display:flex; justify-content:center; z-index:2; pointer-events:none; }
+.hw-noclip span{ display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:99px; background:rgba(10,12,14,.62); color:#fff; font-size:12px; font-weight:600; }
+.hw-noclip .material-symbols-rounded{ font-size:16px; }
+.hw-count{ position:absolute; inset:0; z-index:3; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; background:radial-gradient(closest-side, rgba(8,10,12,.62), rgba(8,10,12,.30)); color:#fff; pointer-events:none; }
+.hw-count[hidden]{ display:none !important; }
+.hw-count b{ font-family:var(--font-head); font-size:120px; line-height:1; font-weight:600; letter-spacing:-.04em; text-shadow:0 2px 0 rgba(0,0,0,.35), 0 6px 30px rgba(0,0,0,.6); animation:hw-pop 1s ease-out infinite; }
+.hw-count small{ font-size:14px; font-weight:600; opacity:.92; }
+@keyframes hw-pop{ 0%{ transform:scale(1.25); opacity:.2; } 25%{ transform:scale(1); opacity:1; } 100%{ transform:scale(.92); opacity:.9; } }
+.hw-stage.is-off .hw-count{ position:static; background:none; color:var(--text); padding:8px 0; }
+.hw-stage.is-off .hw-count b{ text-shadow:none; font-size:88px; }
+.hw-stage.is-off .hw-noclip{ display:none; }
+@media (prefers-reduced-motion:reduce){ .hw-count b{ animation:none; } }
+/* T5: "Tôi không có máy" + dụng cụ có ở phòng tập + khối đã đổi */
+.hw-equip{ display:flex; flex-direction:column; gap:10px; padding:12px; }
+.hw-equip .hw-nomach{ margin:0; }
+.hw-eq-h{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.hw-eq-h small{ color:var(--text-muted); font-size:12px; }
+.hw-eq-row{ display:flex; flex-wrap:wrap; gap:6px; }
+.hw-eq{ display:inline-flex; align-items:center; gap:4px; font:inherit; font-size:12.5px; cursor:pointer; padding:5px 11px; color:var(--text-muted); }
+.hw-eq .material-symbols-rounded, .hw-eq .hr-ic{ font-size:16px; width:16px; height:16px; }
+.hw-eq.is-on{ color:var(--text); border-color:var(--accent); }
+.hw-eq.is-on .material-symbols-rounded, .hw-eq.is-on .hr-ic{ color:var(--accent); }
+.hw-blk.is-swap .hw-blk-n{ color:var(--text); }
+.hw-swap{ display:inline-flex; align-items:center; gap:3px; color:var(--accent) !important; }
+.hw-swap .material-symbols-rounded, .hw-swap .hr-ic{ font-size:14px; width:14px; height:14px; }

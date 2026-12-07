@@ -37,8 +37,10 @@ function extractExpr(src, start){
 
 const TEXTY = /(\bname\b|Name\b|\.title\b|\btitle\b|\bnote\b|\.note\b|\btext\b|\bmsg\b|\bmessage\b|\bfeedback\b|ptNote|\bbio\b|\bphone\b|\bemail\b|brand|\bwho\b|\blabel\b|\bdesc\b|\bgoal\b|\bcity\b|\bquote\b|\bcaption\b)/;
 /* Bộ lọc an toàn. Vòng 2: escAttr (events/shop: esc + thoát dấu `), avatarHTML (pt-connect: ảnh qua esc, chữ cái đầu qua esc),
-   brandMark (SVG logo hằng), ic(GOAL_IC[…]) (tra bảng hằng → tên icon; khoá lạ chỉ ra "[object Object]", không có thẻ) */
-const SAFE = /escapeHtml\(|richText\(|attrUrl\(|safeUrl\(|\besc\(|\bescAttr\(|\bavatarHTML\(|\bbrandMark\(\s*["'`]\w*["'`]?\s*\)|\bic\(GOAL_IC\[|encodeURIComponent\(|\.toFixed\(|toLocaleString\(|Math\.|\.length\b|fmtDur\(|fmtDay\(|relDay\(|pad2\(|\bfmt1\(|\bNumber\(|ringSVG\(|foodPic\(|row\(|JSON\.stringify|\.map\(|\.join\(|clipThumbHTML|\? ?`/;
+   brandMark (SVG logo hằng), ic(GOAL_IC[…]) (tra bảng hằng → tên icon; khoá lạ chỉ ra "[object Object]", không có thẻ).
+   07/12 (v112): FKYT.stripHTML / FKYT.button (guide-links.js) — hàm DỰNG HTML tự escape: tên bài qua esc(), id video lọc YT_ID,
+   link qua esc(url()) — đã chứng minh bằng test động 06-security "Video hướng dẫn (FKYT.stripHTML/button)…" */
+const SAFE = /escapeHtml\(|\bFKYT\.(stripHTML|button)\(|richText\(|attrUrl\(|safeUrl\(|\besc\(|\bescAttr\(|\bavatarHTML\(|\bbrandMark\(\s*["'`]\w*["'`]?\s*\)|\bic\(GOAL_IC\[|encodeURIComponent\(|\.toFixed\(|toLocaleString\(|Math\.|\.length\b|fmtDur\(|fmtDay\(|relDay\(|pad2\(|\bfmt1\(|\bNumber\(|ringSVG\(|foodPic\(|row\(|JSON\.stringify|\.map\(|\.join\(|clipThumbHTML|\? ?`/;
 /* toast() đã tự escape (textContent) từ bản sửa BUG-01 → không còn là ngữ cảnh HTML; confirmDialog vẫn nhận HTML */
 const HTML_CTX = /<\/?[a-zA-Z][^>]*>?|innerHTML|insertAdjacentHTML|openSheet\(|confirmDialog\(/;
 const LIT = "(?:\"[^\"$]*\"|'[^'$]*'|`[^`$]*`)";

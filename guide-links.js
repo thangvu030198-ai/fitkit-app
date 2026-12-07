@@ -124,12 +124,20 @@ function loadExdbIndex(){
 loadExdbIndex();
 function idsFor(exId){
   exId = String(exId || "");
+  /* M (v111): bài Hyrox "hx:<id>" — ID đã kiểm oEmbed trong hyrox/hyrox-exercises.js (YT) + góc 2 dùng chung bài Gym (YT_GYM) nếu thiếu */
+  if(exId.indexOf("hx:") === 0){
+    const E = G.FKHyroxEx, id = exId.slice(3); if(!E || !E.ytIds) return [];
+    const own = E.ytIds(id).filter(x=> YT_ID.test(x)), x = E.byId && E.byId(id), g = x && x.ytGym && EX_YT[x.ytGym] ? EX_YT[x.ytGym] : [];
+    return own.concat(g.filter(v=> own.indexOf(v) < 0)).slice(0, 2);
+  }
   if(exId.indexOf("x:") === 0){ const k = exId.slice(2), a = YT_EXDB[k]; return Array.isArray(a) ? a.filter(x=> YT_ID.test(x) && ytOk(k, x)) : []; }
   const a = EX_YT[exId]; return Array.isArray(a) ? a.filter(x=> YT_ID.test(x)) : [];
 }
 /** khoá bài của item (bài app / bài thư viện qua bảng FV_CORE_EXDB / theo tên tiếng Anh trong ngoặc) */
 function exKeyOf(item, name){
   try{
+    /* M (v111): bài Hyrox (custom.hxId) → khoá riêng của kho Hyrox (KHÔNG đoán theo tên: "Ném bóng tường (Wall Balls)" ≠ tên bài Gym) */
+    if(item && item.custom && item.custom.hxId){ const E = G.FKHyroxEx; const k = E && E.ytKey ? E.ytKey(String(item.custom.hxId)) : ""; return k && idsFor(k).length ? k : ""; }
     if(item && item.exerciseId && EX_YT[item.exerciseId]) return item.exerciseId;
     /* 30/11 (v110): bài chỉ còn tên (giáo án chia sẻ / PT / kho mẫu / bản cũ) → giải id thư viện từ tên (exdb.js fkItemExdbId / fkExdbIdByName) */
     const xid = (item && item.custom && (typeof fkItemExdbId === "function" ? fkItemExdbId(item) : item.custom.exDbId))
@@ -148,12 +156,14 @@ function exKeyOf(item, name){
   }catch(e){}
   return "";
 }
+/* Y2 (02/12): bài Hyrox dùng video GẦN NHẤT → ghi chú ngắn (hyrox-exercises.js YT_NOTE) */
+function hxNote(exId){ try{ const E = G.FKHyroxEx; if(String(exId).indexOf("hx:") !== 0 || !E || !E.ytNote) return ""; const n = E.ytNote(String(exId).slice(3)); return n ? `<p class="ytg-note">${esc(n)}</p>` : ""; }catch(e){ return ""; } }
 function stripHTML(exId, name){
   const ids = idsFor(exId); if(!ids.length) return "";
   return `<div class="ytg" data-ytg="${esc(exId)}"><div class="ytg-h"><span class="material-symbols-rounded">play_circle</span>Video hướng dẫn kỹ thuật<small>${ids.length} góc quay · YouTube</small></div>
     <div class="ytg-row">${ids.map((id, i)=> `<button type="button" class="ytg-card" data-ytid="${id}" aria-label="Phát video hướng dẫn ${i + 1}: ${esc(name || "")}">
       <img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"><span class="ytg-play"><span class="material-symbols-rounded">play_arrow</span></span><span class="ytg-n">Góc ${i + 1}</span></button>`).join("")}</div>
-    <button type="button" class="ytg-more" data-yt="${esc(url(name))}"><span class="material-symbols-rounded">search</span>Tìm thêm trên YouTube</button></div>`;
+    ${hxNote(exId)}<button type="button" class="ytg-more" data-yt="${esc(url(name))}"><span class="material-symbols-rounded">search</span>Tìm thêm trên YouTube</button></div>`;
 }
 function playIn(card){
   const id = card && card.getAttribute("data-ytid"); if(!YT_ID.test(id || "")) return;
