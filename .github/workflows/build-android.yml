@@ -48,6 +48,22 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }     # AGP 8.9 / API 36 chạy trên JDK 17–21
+      # v112: commit tải gói lên (deploy-bundle.zip ở gốc, CHƯA giải nén) → áp gói ngay trong máy ảo, giống hệt workflow "Giải nén gói"
+      #   (bỏ .git .github media _test node_modules www android ios, bỏ tệp bí mật, từ chối symlink) — để lần chạy này kiểm/xây
+      #   đúng mã SẼ lên main. Commit giải nén của bot (GITHUB_TOKEN) không tự kích hoạt workflow này nên đây là lần kiểm duy nhất.
+      - name: Áp gói deploy-bundle.zip (nếu có — như workflow giải nén)
+        run: |
+          set -e
+          if [ ! -f deploy-bundle.zip ]; then echo "Không có deploy-bundle.zip — dùng mã trong repo"; exit 0; fi
+          rm -rf /tmp/ci-bundle && mkdir -p /tmp/ci-bundle
+          unzip -q -o deploy-bundle.zip -d /tmp/ci-bundle
+          rm -rf /tmp/ci-bundle/.git /tmp/ci-bundle/.github /tmp/ci-bundle/media /tmp/ci-bundle/_test /tmp/ci-bundle/node_modules \
+                 /tmp/ci-bundle/www /tmp/ci-bundle/android /tmp/ci-bundle/ios
+          find /tmp/ci-bundle -type f \( -name "*.keystore" -o -name "*.jks" -o -name "*.p12" -o -name "*.p8" -o -name "*.mobileprovision" \
+               -o -name "google-services.json" -o -name "GoogleService-Info.plist" -o -name ".env" \) -print -delete
+          if find /tmp/ci-bundle -type l | grep -q .; then echo "::error::Gói chứa symlink — từ chối"; exit 1; fi
+          cp -a /tmp/ci-bundle/. . && rm -f deploy-bundle.zip
+          echo "Đã áp gói: $(find /tmp/ci-bundle -type f | wc -l) file"
 
       # QS-16: bản nộp store KHÔNG được chạy "chế độ demo" (bảng quản trị / tài khoản chỉ trên máy).
       #   AAB phát hành (có khoá ký) → firebase-config.js phải có apiKey; APK thử thì chỉ cảnh báo.
