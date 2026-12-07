@@ -241,6 +241,8 @@ const lib = { cat:"all", q:"", _items:null,
         <div><h5>Khi thực hiện</h5><p>${esc(sents.length > 1 ? sents.slice(1).join(" ") : sents[0] || "")}</p></div>
         ${ex.rules && ex.rules.length ? `<div class="hx-rules"><h5>Chuẩn thi đấu & lỗi bị phạt</h5><ul>${ex.rules.map(r=> `<li>${esc(r)}</li>`).join("")}</ul></div>` : ""}
         ${ex.how && ex.how.length ? `<div class="hx-how"><h5>Kỹ thuật đúng</h5><ul>${ex.how.map(r=> `<li>${esc(r)}</li>`).join("")}</ul></div>` : ""}
+        ${ex.mistakes && ex.mistakes.length ? `<div class="hx-how hx-mistakes"><h5>Lỗi thường gặp</h5><ul>${ex.mistakes.map(r=> `<li>${esc(r)}</li>`).join("")}</ul></div>` : ""}
+        ${ex.breath ? `<div class="hx-breath"><h5>Thở</h5><p>${esc(ex.breath)}</p></div>` : ""}
         ${ex.cat === "alt" ? altForHTML(ex) : ""}
         ${ex.alternatives && ex.alternatives.length ? altListHTML(ex) : (ex.alt ? `<div><h5>Phòng tập thiếu dụng cụ</h5><p>${esc(ex.alt)}</p></div>` : "")}
       </div>

@@ -42,7 +42,8 @@ module.exports = {
       const T = app.evj(`FKHyroxPlans.TPLS.map(t=> ({ id:t.id, name:t.name, weeks:t.weeks, phases:t.phases }))`);
       assert.deepEqual(T.map(x=> [x.id, x.weeks]), [["hx-8w", 8], ["hx-12w", 12], ["hx-sim-week", 1]]);
       assert.match(T[0].name, /8 tuần — lần đầu về đích/); assert.match(T[1].name, /12 tuần — cải thiện thành tích/); assert.match(T[2].name, /Tuần mô phỏng race/);
-      assert.deepEqual(T[0].phases, ["base","base","build","build","build","spec","spec","taper"]);
+      assert.deepEqual(T[0].phases, ["base","base","build","build","deload","spec","spec","taper"]);   // X (07/12): tuần 5 giảm tải
+      assert.deepEqual(T[1].phases.map((p, i)=> p === "deload" ? i + 1 : 0).filter(Boolean), [4, 8], "12 tuần: giảm tải tuần 4 và 8");
       assert.equal(T[1].phases.filter(p=> p === "taper").length, 1);
       for(const id of ["hx-8w", "hx-12w"]) for(const w of [1, 4, 7, 12]){
         const d = app.evj(`(()=>{ const t = FKHyroxPlans.TPLS.find(x=> x.id === ${JSON.stringify(id)}); if(${w} > t.weeks) return null; const D = FKHyroxPlans.weekDef(t, ${w}).days; let run = 0, str = 0, n = 0;

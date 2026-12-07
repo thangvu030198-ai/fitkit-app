@@ -18,15 +18,15 @@ const CATS = [
 /* st = khoá trạm (FKHyrox.STATIONS) → mức tạ tự hiện theo hạng */
 const LIST = [
   { id:"hx-skierg", st:"skierg", cat:"station", name:"SkiErg (SkiErg)", muscle:"Lưng xô / Tay sau / Bụng", equipment:"Máy SkiErg", sets:1, reps:"1000 m", restSec:0, fields:["m","t"],
-    guide:"Đứng hai chân trên bệ, rộng bằng hông, tay nắm hai tay cầm trên cao. Kéo xuống bằng cả thân người: gập hông, siết bụng, tay đi sát đùi rồi trả lên có kiểm soát. Giữ nhịp đều 35–45 nhịp/phút, đừng dốc sức — trạm này chênh rất ít giữa người nhanh và chậm.",
+    guide:"Đứng hai chân trên bệ, rộng bằng hông, tay nắm hai tay cầm trên cao. Kéo xuống bằng cả thân người: gập khuỷu kéo tay về ngang mặt rồi gập hông, siết bụng, tay đi sát đùi; trả lên chậm hơn lúc kéo. Giữ nhịp đều 35–45 nhịp/phút, đừng dốc sức — trạm này chênh rất ít giữa người nhanh và chậm.",
     rules:["Hai chân trên bệ, gót không chạm sàn", "Xong 1000 m giơ tay chờ trọng tài xác nhận", "Rời bệ sớm: phạt từ 10 giây"],
     alt:"Máy chèo, Assault bike, BikeErg; hoặc ném bóng slam 6–10 kg (50–80 lần), kéo dây chun hai tay (80–120 lần) — quy theo thời gian và RPE 7–8." },
   { id:"hx-sled-push", st:"sled_push", cat:"station", name:"Đẩy xe trượt (Sled Push)", muscle:"Đùi trước / Mông / Bắp chân", equipment:"Xe trượt", sets:1, reps:"50 m", restSec:0, fields:["m","t","kg"],
-    guide:"Tay duỗi hoặc gập đặt trên cọc, thân nghiêng khoảng 45°, lưng phẳng. Đạp từng bước ngắn, dứt khoát bằng mũi bàn chân, hông thấp. Chia 4 lượt 12,5 m: nghỉ ngắn ở vạch thay vì dừng giữa lượt.",
+    guide:"Hai tay nắm phần THẤP của hai cọc (ngang hông), khuỷu gập khoảng 90° ép sát thân hoặc tay duỗi khoá khi hông đã rất thấp; thân đổ về trước thấp, khoảng 30–45° so với mặt sàn, lưng thẳng, đầu theo cột sống. Đạp từng bước ngắn, nhanh, liên tục bằng nửa trước bàn chân (gót không chạm), chân sau duỗi gần hết. Giữ xe trôi đều — dừng giữa lượt thì khởi động lại rất tốn sức; cần nghỉ thì nghỉ ngắn ở vạch đổi chiều.",
     rules:["Xe và người xuất phát sau vạch", "Cả xe qua vạch 12,5 m mới được đổi chiều", "Mùa 26/27: mặt quay theo hướng di chuyển", "Thiếu một lượt: phạt 3 phút"],
     alt:"Đẩy máy chạy bộ tắt điện 30–45 giây × 4–6; đặt bánh tạ lên khăn/tấm trượt (40–80 kg, 15–25 m); đi bộ ôm tạ goblet nặng. Không quy đổi kg tạ đơn sang lực cản xe." },
   { id:"hx-sled-pull", st:"sled_pull", cat:"station", name:"Kéo xe trượt (Sled Pull)", muscle:"Lưng / Tay trước / Gân kheo", equipment:"Xe trượt + dây", sets:1, reps:"50 m", restSec:0, fields:["m","t","kg"],
-    guide:"Đứng trong ô, chân rộng, hạ hông như tư thế deadlift. Kéo dây tay đổi tay hoặc ngả người lùi bước trong ô rồi thu dây. Giữ dây gọn trong làn để không vướng chân.",
+    guide:"Đứng trong ô, chân rộng hơn vai, gối chùng, hạ hông như tư thế deadlift, lưng thẳng. Căng dây trước khi kéo, rồi kéo bằng cả thân: ngả người + lùi bước trong ô (ô dài khoảng 2 m) kết hợp tay đổi tay đưa dây về sát hông. Thả dây thừa gọn trong làn để không vướng chân.",
     rules:["Đứng trong ô, không giẫm vạch trước hoặc sau", "CẤM ngồi hay quỳ để kéo", "Dây giữ trong làn", "Thiếu một lượt: phạt 3 phút"],
     alt:"Kéo cáp tay đổi tay ở tư thế ĐỨNG (40–60 kg, 30–50 lần); row nặng 15–25 lần." },
   { id:"hx-bbj", st:"burpee_broad_jump", cat:"station", name:"Burpee bật xa (Burpee Broad Jump)", muscle:"Toàn thân", equipment:"Trọng lượng cơ thể", sets:1, reps:"80 m", restSec:0, fields:["m","t"],
@@ -34,15 +34,15 @@ const LIST = [
     rules:["Ngực chạm sàn mỗi lần", "Hai bàn chân song song khi bật và khi đáp (26/27: lệch tối đa 5 cm)", "Tay đặt không quá 30 cm trước mũi chân", "Chân chạm vạch đích phải làm thêm một lần"],
     alt:"Burpee tại chỗ + bật xa tách riêng; hoặc 40–60 burpee liên tục theo thời gian." },
   { id:"hx-row", st:"row", cat:"station", name:"Chèo thuyền (Rowing)", muscle:"Lưng / Chân / Tay trước", equipment:"Máy chèo", sets:1, reps:"1000 m", restSec:0, fields:["m","t"],
-    guide:"Ngồi vững, chân trên bàn đạp rồi mới cầm tay kéo. Đạp chân trước, ngả lưng nhẹ, kéo tay về xương sườn dưới; trả về theo thứ tự tay → lưng → chân. Nhịp 24–28 lần/phút, coi đây là trạm hồi sức có kiểm soát.",
+    guide:"Ngồi vững, chân trên bàn đạp rồi mới cầm tay kéo. Đạp chân trước, ngả lưng nhẹ, kéo tay về xương sườn dưới; trả về theo thứ tự tay → lưng → chân, thời gian trả về khoảng gấp đôi lúc đạp. Nhịp 24–28 lần/phút, coi đây là trạm hồi sức có kiểm soát.",
     rules:["Đã ngồi và đặt chân lên bàn đạp trước khi cầm tay kéo", "Ngồi yên đến khi trọng tài xác nhận", "Rời máy sớm: phạt từ 10 giây"],
     alt:"Swing tạ ấm 16–24 kg (60–100 lần trong 3–5 phút); deadlift kết hợp row tạ đơn." },
   { id:"hx-farmers", st:"farmers_carry", cat:"station", name:"Xách tạ đi bộ (Farmers Carry)", muscle:"Cẳng tay / Cầu vai / Bụng", equipment:"2 tạ ấm", sets:1, reps:"200 m", restSec:0, fields:["m","t","kg"],
-    guide:"Nắm chặt hai tạ, vai kéo ra sau, bụng siết, bước nhanh và ngắn. Thả lỏng nắm tay trước khi mỏi hẳn: đặt tạ xuống nghỉ 5 giây tốt hơn là tuột tạ.",
+    guide:"Nắm chặt hai tạ ở giữa quai, tay duỗi, vai kéo ra sau – xuống, ngực mở, bụng siết. Bước nhanh và ngắn, gần như đi bộ nhanh / chạy bước nhỏ. Đặt tạ xuống nghỉ vài giây trước khi tay mỏi hẳn — tốt hơn là tuột tạ.",
     rules:["Tay duỗi, mang cả hai quả", "Được đặt xuống nghỉ nhưng không được đẩy tạ tiến lên", "Trả tạ sai ô / không dựng đứng: phạt 30 giây", "Sai mức tạ phải làm lại trạm"],
     alt:"Tạ đơn hoặc trap bar đúng mức tạ thi; xô cát 25–30 kg." },
   { id:"hx-lunge", st:"sandbag_lunge", cat:"station", name:"Lunge vác bao cát (Sandbag Lunges)", muscle:"Đùi trước / Mông", equipment:"Bao cát", sets:1, reps:"100 m", restSec:0, fields:["m","t","kg"],
-    guide:"Bao nằm trên hai vai suốt trạm. Bước dài vừa phải, gối sau chạm sàn rõ ràng rồi đứng thẳng hoàn toàn, đổi chân luân phiên, không bước đệm. Giữ nhịp thở 1 bước 1 hơi.",
+    guide:"Bao nằm trên hai vai, sau gáy, suốt trạm. Bước dài vừa phải, thân thẳng hoặc hơi đổ trước, gối sau chạm sàn rõ ràng rồi đứng thẳng hoàn toàn (hông duỗi hết), đổi chân luân phiên, không bước đệm. Giữ nhịp đều: chậm mà chắc nhanh hơn bị trọng tài bắt lỗi.",
     rules:["Bao trên HAI vai suốt trạm", "Gối sau chạm sàn, đứng thẳng hoàn toàn mỗi lần", "Đổi chân luân phiên, không bước đệm", "Rơi bao: phạt 15 giây mỗi lần (26/27)"],
     alt:"Lunge bước đi với tạ đơn, đòn tạ hoặc áo tạ — đúng 100 m, tải đặt trên vai." },
   { id:"hx-wallball", st:"wall_ball", cat:"station", name:"Ném bóng tường (Wall Balls)", muscle:"Đùi / Mông / Vai", equipment:"Bóng tạ + đích", sets:1, reps:"100 lần", restSec:0, fields:["n","t","kg"],
@@ -172,13 +172,64 @@ const GYM_REFS = ["squat", "frontsquat", "gobletsquat", "deadlift", "rdl", "lung
 ALT_LIST.forEach(x=> LIST.push(x));
 /* bài cũ dùng làm bài thay thế: thêm 3–4 ý kỹ thuật */
 const HOW_EXTRA = {
-  "hx-tm-push": ["Máy chạy CƠ hoặc tắt điện, hai tay chống tay vịn / thân máy", "Thân nghiêng ~45°, hông thấp, đạp băng chạy bằng mũi bàn chân", "Bước ngắn, dứt khoát, 30–45 giây mỗi lượt", "Đừng dùng máy chạy điện đang bật"],
+  "hx-tm-push": ["Máy chạy CƠ hoặc TẮT điện, hai tay nắm chắc tay vịn đứng / thân máy, khuỷu hơi gập", "Thân nghiêng ~40° về trước, lưng thẳng, hông thấp, đạp băng chạy bằng nửa trước bàn chân", "Bước ngắn, dứt khoát, chân sau duỗi — 30–45 giây mỗi lượt", "Đừng dùng máy chạy điện đang bật; kiểm tra máy chịu được lực đẩy"],
   "hx-thruster": ["Tạ đơn đặt trên vai, khuỷu hướng trước, chân rộng bằng vai", "Squat sâu tới ngang đùi, gót bám sàn", "Bật đứng dậy dùng lực chân đẩy tạ thẳng lên đầu", "Hạ tạ về vai và vào lần kế liền mạch"],
   "hx-walk-lunge": ["Tạ đơn / đòn / áo tạ đặt TRÊN VAI như bao cát", "Bước dài, gối sau chạm nhẹ sàn mỗi bước", "Thân thẳng, gối trước không đổ vào trong", "Đổi chân liên tục, đủ quãng"]
 };
 const KEY_EXTRA = { "hx-tm-push":"treadmill_push", "hx-thruster":"thruster", "hx-walk-lunge":"lunge" };
 LIST.forEach(x=>{ if(HOW_EXTRA[x.id] && !x.how) x.how = HOW_EXTRA[x.id]; if(KEY_EXTRA[x.id] && !x.key) x.key = KEY_EXTRA[x.id]; });
 LIST.forEach(x=>{ const k = x.st || (x.id === "hx-tm-push" ? "treadmill_push" : null); if(k && ALTS[k]) x.alternatives = ALTS[k].list.map(a=> a.id); });
+
+/* ---------- X (07/12/2026): CHUYÊN MÔN — kỹ thuật đúng (how), lỗi thường gặp (mistakes), cách thở (breath) cho 8 trạm + chạy ----------
+   Nguồn: báo cáo "Hyrox chuyên môn — kỹ thuật, thở, giáo án" (E:\khovideogym\clips\reports) — HYROX rulebook 25/26, Rox Lyfe, Centr (đối tác HYROX),
+   Concept2, RoxRace/FitnessVolt, BOXROX, Hybrid Pro Coach. Chỉ thêm trường; bài đã có `how` riêng giữ nguyên. */
+const PRO = {
+  "hx-skierg": {
+    how:["Đứng rộng bằng hông, nắm tay cầm trên cao, gót có thể nhón nhẹ khi vươn", "Pha 1: gập khuỷu kéo tay xuống ngang mặt; pha 2: gập hông, siết bụng, đẩy tay qua đùi", "Kết thúc tay sát hai bên đùi, gối chùng nhẹ — không ngồi xổm", "Trả lên chậm hơn lúc kéo; giữ 35–45 nhịp/phút đều tay"],
+    mistakes:["Kéo chỉ bằng tay (không gập hông) → mỏi vai, hụt sức cho đẩy xe", "Ngồi xổm sâu, tay kéo xuống TRƯỚC đùi", "Xuất phát quá nhanh vì vừa chạy km 1 — trạm này chênh lệch rất ít, dốc sức không đáng"],
+    breath:"Thở ra mạnh khi kéo xuống, hít vào khi tay đi lên — mỗi nhịp kéo một hơi." },
+  "hx-sled-push": {
+    how:["Tay nắm phần THẤP của cọc (ngang hông); khuỷu gập ~90° ép sát thân, hoặc duỗi khoá tay khi hông đã thấp", "Thân đổ về trước thấp: 30–45° so với sàn; lưng thẳng, đầu theo cột sống, mắt nhìn xuống – hơi trước", "Đạp bằng nửa trước bàn chân, gót không chạm; chân sau duỗi gần hết mỗi bước", "Bước ngắn, nhanh, liên tục — xe trôi đều, đừng để xe dừng giữa lượt", "Mỏi là thân tự nhổm lên: chủ động hạ hông lại mỗi ~10 m"],
+    mistakes:["Đứng quá thẳng, tay nắm cao → lực dồn xuống sàn thay vì đẩy xe về trước", "Bước dài kiểu lunge, gót chạm sàn → trượt chân, xe giật cục", "Võng lưng hoặc cúi gập lưng, ngửa cổ nhìn thẳng", "Dốc hết sức 10 m đầu rồi dừng giữa lượt — khởi động lại xe nặng rất tốn sức", "Giày trơn đế: chân trượt trên thảm"],
+    breath:"Không nín thở: thở ra ngắn, mạnh theo mỗi bước đạp, hít nhanh giữa các bước; nghỉ ở vạch thì thở chậm 2–3 hơi sâu." },
+  "hx-sled-pull": {
+    how:["Đứng trong ô, chân rộng, gối chùng, hông thấp, lưng thẳng", "Căng dây trước khi kéo — dây chùng là kéo hụt", "Kéo bằng cả thân: ngả người + lùi bước trong ô, tay đổi tay đưa dây về sát hông", "Dây thừa thả gọn sang một bên trong làn, không giẫm lên"],
+    mistakes:["Đứng yên chỉ kéo bằng tay → cẳng tay và nắm cháy rất nhanh", "Bước ra khỏi ô khi lùi, ngồi hoặc quỳ để kéo (bị phạt)", "Dây rối dưới chân, vướng khi lùi"],
+    breath:"Thở ra khi kéo/ngả người, hít vào lúc vươn tay lấy dây mới; giữ bụng siết nhưng không nín thở." },
+  "hx-bbj": {
+    how:["Đặt tay sát mũi chân, rộng bằng vai; hạ ngực chạm sàn", "Đứng dậy kiểu tiết kiệm: bước từng chân lên (hoặc chống gối) thay vì bật cả hai chân", "Bật xa vừa sức, đáp nhẹ bằng hai chân song song rồi vào lần kế ngay — không bước đệm", "Giữ nhịp đều từ đầu đến cuối 80 m"],
+    mistakes:["Bật quá xa, quá cao → nhịp tim vọt, chạy 5 tụt mạnh", "Đặt tay quá xa trước mũi chân (> 30 cm) hoặc ngực không chạm sàn", "Bước đệm giữa lúc đáp và lần xuống kế tiếp", "Nín thở khi chống đẩy"],
+    breath:"Thở ra khi hạ người xuống sàn, hít vào khi đẩy lên, thở ra khi bật — không để hơi thở bị ngắt quãng." },
+  "hx-row": {
+    how:["Thứ tự đạp: chân → lưng → tay; trả về: tay → lưng → chân", "Thời gian trả về khoảng gấp đôi lúc đạp (1 : 2)", "Kéo tay cầm về xương sườn dưới, khuỷu ra sau, vai thả lỏng", "Nhịp 24–28 lần/phút ở race — dùng làm trạm hồi sức có kiểm soát"],
+    mistakes:["Kéo tay trước khi đạp chân", "Co gối sớm khi tay chưa qua gối (gối cản đường tay)", "Lao người ở đầu tầm, trả về quá nhanh", "Đạp quá sức rồi hỏng đoạn chạy sau"],
+    breath:"Thở ra khi đạp (drive), hít vào khi trả về; nhịp thở khớp nhịp chèo." },
+  "hx-farmers": {
+    how:["Nắm giữa quai, tay duỗi, tạ sát thân", "Vai kéo ra sau – xuống, ngực mở, bụng siết, đầu thẳng", "Bước ngắn, nhanh như đi bộ nhanh — không lắc thân", "Đặt tạ xuống nghỉ chủ động trước khi tuột tay"],
+    mistakes:["Nhún vai lên tai, gù lưng → thở khó, mỏi cổ", "Bước dài, chậm → tạ đung đưa đập vào chân", "Gắng tới khi tuột tạ (mất nhiều thời gian hơn nghỉ ngắn)"],
+    breath:"Ngực mở để thở đều, có thể thở mũi khi còn nhẹ; mỏi thì chuyển sang thở miệng, đừng nín thở khi siết tay." },
+  "hx-lunge": {
+    how:["Bao trên hai vai sau gáy, tay giữ bao chắc", "Bước vừa phải, gối trước thẳng hướng mũi chân, gối sau chạm sàn rõ", "Đứng thẳng hoàn toàn (hông duỗi hết) rồi mới bước chân kia", "Nhịp đều, chậm mà chắc — không bị bắt lỗi là nhanh"],
+    mistakes:["Gối sau không chạm sàn hoặc không đứng thẳng hết → no-rep", "Bước quá dài rồi bước đệm", "Gối trước đổ vào trong", "Làm rơi bao (phạt)"],
+    breath:"Hít vào khi hạ gối, thở ra khi đứng lên — mỗi bước một hơi." },
+  "hx-wallball": {
+    how:["Bóng trước ngực, khuỷu khép, chân rộng bằng vai", "Squat xuống thấp hơn gối, đứng dậy dứt khoát và dùng lực chân đẩy bóng lên đích", "Bắt bóng ở tầm cao rồi xuống squat liền mạch", "Chia hiệp từ đầu (vd 25-25-20-15-15), nghỉ ngắn 5–8 giây"],
+    mistakes:["Squat nông (hông không thấp hơn gối) hoặc bóng không chạm đích → no-rep", "Ném bằng tay, không dùng lực chân → vai cháy", "Ném tới kiệt rồi phải nghỉ dài", "Lấy nhầm bóng khác hạng"],
+    breath:"Hít vào khi bắt bóng và xuống squat, thở ra mạnh khi ném; giữa các hiệp thở chậm, sâu." },
+  "hx-run-1k": {
+    how:["Pace mục tiêu ≈ pace bán marathon (chậm hơn pace 10 km)", "Km 1 chạy chậm hơn pace race vài giây — đừng đua đầu", "100–200 m đầu sau trạm: bước ngắn, nhịp chân nhanh cho chân 'mở' lại", "Giữ 8 km chênh nhau không quá 10–15%"],
+    mistakes:["Chạy km 1 như chạy 5 km", "Đi bộ ở Roxzone vì thở dốc từ trạm trước", "Nhìn đồng hồ liên tục thay vì nghe nhịp thở"],
+    breath:"Nhịp thở theo bước: nhẹ – vừa 3 bước hít, 2 bước thở (hoặc 2–2); gắng sức 2 hít – 1 thở. Thở bằng bụng, vai thả lỏng; hơi thở loạn ngay đầu km là đang chạy quá nhanh." },
+  "hx-run-comp": {
+    breath:"100 m đầu sau trạm: thở ra dài, chậm 3–4 hơi để hạ nhịp tim, rồi vào nhịp thở theo bước như chạy thường." },
+  "hx-roxzone": {
+    how:["Đi bộ nhanh / chạy chậm qua Roxzone — không đứng thở ở cửa trạm", "Biết trước vị trí trạm kế và cổng IN/OUT", "Uống nước nhanh (nếu cần) mà không dừng hẳn", "Dùng 20–30 giây Roxzone để chỉnh nhịp thở"],
+    mistakes:["Đứng nghỉ lâu ở cửa trạm", "Đi sai cổng (phạt 2 phút)", "Dừng hẳn để uống nước"],
+    breath:"Thở ra dài, chậm (thở ra lâu hơn hít vào) để kéo nhịp tim xuống trước trạm/đoạn chạy kế." }
+};
+LIST.forEach(x=>{ const pr = PRO[x.id]; if(!pr) return; if(pr.how && !(x.how && x.how.length)) x.how = pr.how; if(pr.mistakes) x.mistakes = pr.mistakes; if(pr.breath) x.breath = pr.breath; });
+/* nhịp thở chung (thẻ "Thở" ở chi tiết bài chạy / trạm) */
+const BREATH = { run:"3 bước hít – 2 bước thở (nhẹ) · 2–1 khi gắng sức · thở bụng, vai thả lỏng", effort:"Thở ra khi gắng sức (đạp, kéo, ném, đứng lên); không nín thở", recover:"Roxzone / nghỉ: thở ra dài hơn hít vào để hạ nhịp tim" };
 /** bài thay thế của một trạm / khoá bài: [{ex, conv}] */
 function alternativesFor(key){ const A = ALTS[key]; return A ? A.list.map(a=> ({ ex: LIST.find(x=> x.id === a.id) || null, conv: a.conv })).filter(a=> a.ex) : []; }
 
@@ -282,6 +333,6 @@ function ytKey(id){ const x = LIST.find(e=> e.id === id); if(!x) return ""; if(x
   if(NO3D[id] && NO3D[id].gym) return NO3D[id].gym; const xd = x.exdb || YT_EXDB[id]; return xd ? "x:" + xd : ""; }
 function ytIds(id){ const x = LIST.find(e=> e.id === id); return x && x.yt ? x.yt.slice() : []; }
 function ytNote(id){ return YT_NOTE[id] || ""; }
-G.FKHyroxEx = { CATS, LIST, GYM_REFS, ALTS, EQUIP, alternativesFor, byId: id=> LIST.find(x=> x.id === id) || null,
+G.FKHyroxEx = { CATS, LIST, GYM_REFS, ALTS, EQUIP, PRO, BREATH, alternativesFor, byId: id=> LIST.find(x=> x.id === id) || null,
   M3D_ACTS, M3D_OF, M3D_SHARED, M3D_NOCLIP, NO3D, YT, YT_NOTE, YT_GYM, YT_EXDB, mediaBase, mediaGender, mediaOfAct, mediaFor, ytKey, ytIds, ytNote };
 })(typeof window !== "undefined" ? window : globalThis);

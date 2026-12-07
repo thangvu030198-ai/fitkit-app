@@ -19,7 +19,7 @@ module.exports = {
     t.test("HP-02: căn mốc theo nghiên cứu — 5 km tuần 1 + giữa giáo án, nửa race ở giai đoạn chuyên biệt, race đủ cách ngày thi 3 tuần (12 tuần), taper giảm tải; tuần mô phỏng T7 = race đủ", async ()=>{
       const app = await t.app(); await toHyrox(app);
       const sid = (tpl, w, k)=> app.ev(`(FKHyroxPlans.weekDef(FKHyroxPlans.TPLS.find(t=> t.id === ${JSON.stringify(tpl)}), ${w}).days.${k}.sid || "")`);
-      assert.equal(sid("hx-8w", 1, "T5"), "t-5k"); assert.equal(sid("hx-8w", 5, "T5"), "t-5k"); assert.equal(sid("hx-12w", 6, "T6"), "t-5k");
+      assert.equal(sid("hx-8w", 1, "T5"), "t-5k"); assert.equal(sid("hx-8w", 5, "T5"), "t-5k"); assert.equal(sid("hx-12w", 4, "T6"), "t-5k"); assert.equal(sid("hx-12w", 8, "T6"), "t-1k");   // X (07/12): kiểm tra rơi vào tuần giảm tải 4 và 8 của 12 tuần
       assert.match(sid("hx-8w", 6, "T7") + sid("hx-8w", 7, "T7"), /sim-half-a/); assert.match(sid("hx-8w", 6, "T7") + sid("hx-8w", 7, "T7"), /sim-half-b/);
       assert.equal(sid("hx-12w", 9, "T7"), "sim-full");
       assert.deepEqual(["T2", "T3", "T5"].map(k=> sid("hx-8w", 8, k)), ["th-shake", "tp-light", "th-openers"]);

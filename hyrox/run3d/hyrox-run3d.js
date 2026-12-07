@@ -17,6 +17,8 @@
  * T5: Work_SkiErg dựng lại theo kỹ thuật (kiễng chân → gập khuỷu → gập hông sâu, đứng sát máy) + bài thay thế khi không có máy:
  *   'slam_ball' (bóng slam rơi/nảy), 'band_ski_pull' (rig + 2 dây chun co giãn), 'straight_arm_pulldown' (cột cáp puli cao + thanh, bí danh lat_pulldown),
  *   'db_bent_over_row' (2 tạ đơn, bí danh db_row), 'plate_push' (đĩa tạ trên khăn, CÓ tịnh tiến — root motion Work_PlatePush). Đạo cụ trong box_props.glb.
+ * X (t6.2): Work_SledPush dựng lại đúng kỹ thuật thi đấu (thân thấp ~30°, tay nắm thấp trên cọc xe, khuỷu ~90°, chân sau duỗi, nửa trước bàn chân, bước ngắn đều);
+ *   'treadmill_push' dùng clip riêng Work_TreadPush (tay vịn đứng của máy, bước = 1 chu kỳ vạch băng tải). Xem PHASE_X.md.
  * N (t6.0): 'db_thruster' (clip Work_DBThruster + 2 tạ đơn; bí danh thruster), 'goblet_carry' (Work_GobletCarry: ôm tạ ấm trước ngực đi bộ, root motion đều),
  *   'treadmill_push' (dùng lại clip Work_SledPush tại chỗ + máy chạy bộ PX_TM_*: nhân vật được nâng `lift` lên mặt băng tải, vạch băng tải trượt theo bảng
  *   root motion của clip → chân trụ không trượt trên băng), 'cable_hand_over_hand' (dùng lại clip Work_SledPull + cột puli ngang ngực, dây 5 đoạn theo tay; bí danh cable_pull).
@@ -26,8 +28,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-const VERSION = 't6.1';
-const ASSET_V = 't6.0'; // S: glb/json/webp KHÔNG đổi từ t6.0 → giữ khoá ?v cũ để máy đã cài không phải tải lại ~2,4 MB (SW HX3D khoá theo ?v)
+const VERSION = 't6.2';
+const ASSET_V = 't6.2'; // X: athlete_m/f.glb (Work_SledPush dựng lại + Work_TreadPush mới), props_move.glb (Prop_SledPush), hyrox_run.json đổi → khoá ?v mới (S: tách khỏi VERSION engine)
 /* T1: bối cảnh. tiles = node tile A/B/C trong file; look = nền/sương/đèn/exposure */
 const ENVS = {
   arena: { file: 'arena_tiles.glb', tiles: ['Tile_A', 'Tile_B', 'Tile_C'], markers: true, gate: true,
@@ -126,7 +128,7 @@ const ACTS = {
   /* N: 4 bài còn thiếu. lift = nâng gốc nhân vật (m) lên mặt băng tải; belt = node vạch băng tải trượt +Z theo bảng root motion `rm`, lặp mỗi (quãng 1 chu kỳ clip / div) m = đúng bước vạch của node (đã co theo giới trong clip đạo cụ) → 1 chu kỳ clip = div bước vạch */
   db_thruster: { kind: 'exercise', clip: ['Work_DBThruster', 'Work_AirSquat'], blend: 0.45, cam: 'thr', prop: 'Work_DBThruster' },
   goblet_carry: { kind: 'exercise', clip: ['Work_GobletCarry', 'Work_Walk'], blend: 0.45, rm: 'Work_GobletCarry', cam: 'carry', prop: 'Work_GobletCarry' },
-  treadmill_push: { kind: 'exercise', clip: ['Work_SledPush', 'Idle'], blend: 0.45, cam: 'tread', prop: 'Work_Treadmill', lift: 0.16, belt: { node: 'PX_TM_Belt', rm: 'Work_SledPush', div: 4 } },
+  treadmill_push: { kind: 'exercise', clip: ['Work_TreadPush', 'Work_SledPush', 'Idle'], blend: 0.45, cam: 'tread', prop: 'Work_Treadmill', lift: 0.16, belt: { node: 'PX_TM_Belt', rm: 'Work_TreadPush', div: 2 } }, // X: clip riêng (tay nắm tay vịn đứng, bước ngắn = 1 chu kỳ vạch → div 2)
   cable_hand_over_hand: { kind: 'exercise', clip: ['Work_SledPull', 'Idle'], blend: 0.45, cam: 'cable', prop: 'Work_CableHOH' },
   skierg: { kind: 'station', st: 1 }, sled_push: { kind: 'station', st: 2 }, sled_pull: { kind: 'station', st: 3 }, burpee_broad_jump: { kind: 'station', st: 4 },
   row: { kind: 'station', st: 5 }, farmers_carry: { kind: 'station', st: 6 }, sandbag_lunge: { kind: 'station', st: 7 }, wall_ball: { kind: 'station', st: 8 },
@@ -162,7 +164,7 @@ const TUNE = {
   lane_station_back_m: 4.0, lane_station_front_m: 5.0, // trạm tại chỗ: đoạn Lane_Station quanh máy
   cam_in_s: 1.25, cam_out_s: 1.0,
   work_time_scale: { 2: 1.0, 4: 1.0, 6: 1.0, 7: 1.0 }, // timeScale clip tập (root motion tự theo)
-  sled_shake: 1.0,          // độ rung xe đẩy theo nhịp bước (0 = tắt)
+  sled_shake: 0.3,          // độ rung xe đẩy theo nhịp bước (0 = tắt). X: 1.0 → 0.3 — tay nắm cứng trên cọc, rung mạnh làm tay trượt trên cọc ±5 mm
   rope_thick: 1.35,         // hệ số bề dày dây (gốc r = 14 mm)
   run_speed: { M: 1.8467, F: 0 }, // > 0 để ghi đè base_speed_mps của clip Run (nam: Run_e1 = 4.740 m / 2.5667 s; json còn ghi số cũ 1.8249)
   // kéo sled E3: xe tiến ĐÚNG bằng lượng dây tay thu (không nhân hệ số); 1 lượt ≈ bout_s nhờ đặt xe xuất hiện ở arrive + tốc_độ_thu × bout_s

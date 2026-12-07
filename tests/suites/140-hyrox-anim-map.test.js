@@ -17,7 +17,7 @@ module.exports = {
     const eng = read("hyrox/run3d/hyrox-run3d.js");
     const acts = (()=>{ const s = eng.slice(eng.indexOf("const ACTS = {"), eng.indexOf("const ACT_ALIAS")); return [...s.matchAll(/^\s+([a-z_]+):\s*\{\s*kind:/gm)].map(m=> m[1]).concat([...s.matchAll(/\b([a-z_]+): \{ kind: 'station'/g)].map(m=> m[1])); })();
     t.test("AM-01: engine t6.0 (N) có các khoá T4 (back_squat, goblet_squat, deadlift, kb_swing, air_bike, dead_hang, hanging_knee_raise) + 8 trạm; front_squat/bike/hang là bí danh", ()=>{
-      assert.match(eng, /const VERSION = 't6\.[01]'/);   // S (07/12): t6.1 — chỉ đổi kết xuất, hoạt ảnh/khoá như t6.0
+      assert.match(eng, /const VERSION = 't6\.[012]'/);   // S (07/12): t6.1 — chỉ đổi kết xuất · X (07/12): t6.2 — Work_SledPush dựng lại + Work_TreadPush
       for(const k of ["back_squat", "goblet_squat", "deadlift", "kb_swing", "air_bike", "dead_hang", "hanging_knee_raise", "plank", "skierg", "wall_ball", "sandbag_lunge", "farmers_carry"]) assert.ok(acts.includes(k), k);
       for(const re of [/front_squat: 'back_squat'/, /bike: 'air_bike'/, /hang: 'dead_hang'/]) assert.match(eng, re);
     });
@@ -47,13 +47,13 @@ module.exports = {
       for(const n of ["PX_Barbell", "PX_KB", "PX_Rig", "PX_AB_Frame", "PX_AB_Fan", "PX_AB_Handle_L", "PX_AB_Pedal_R"]) assert.ok(nodes.includes(n), n);
       const J = JSON.parse(read("hyrox/run3d/hyrox_run.json"));
       assert.equal(J.version, "t6"); for(const k of ["back_squat", "deadlift", "air_bike", "dead_hang"]) assert.equal(J.activities[k].kind, "exercise");
-      for(const f of ["hyrox/hyrox-race.js", "hyrox/hyrox-workout.js", "media/hyrox/run/viewer.html"].filter(f=> !/^media\//.test(f) || fs.existsSync(path.join(ROOT, f)))) assert.match(read(f), /hyrox-run3d\.js\?v=t6\.[01]/, f);   // S: t6.1
+      for(const f of ["hyrox/hyrox-race.js", "hyrox/hyrox-workout.js", "media/hyrox/run/viewer.html"].filter(f=> !/^media\//.test(f) || fs.existsSync(path.join(ROOT, f)))) assert.match(read(f), /hyrox-run3d\.js\?v=t6\.[012]/, f);   // S: t6.1 · X: t6.2
     });
     /* 05/12/2026 (pha N) — 4 bài cuối còn mượn clip (thruster tạ đơn → bóng, ôm tạ → xách tạ, đẩy máy chạy → xe trượt, kéo cáp → xe trượt) nay có clip + đạo cụ RIÊNG */
     t.test("AM-05 (N): db_thruster / goblet_carry / treadmill_push / cable_hand_over_hand — khoá engine + bí danh, clip nhân vật, đạo cụ nam + nữ, root motion, ánh xạ app; KHÔNG còn bài Hyrox nào thiếu clip 3D", ()=>{
       for(const k of ["db_thruster", "goblet_carry", "treadmill_push", "cable_hand_over_hand"]){ assert.ok(acts.includes(k), k); assert.match(eng, new RegExp("\\b" + k + ": \\{ kind: 'exercise', clip: \\[[^\\]]+\\][^}]*prop: 'Work_"), k + " có đạo cụ"); }
-      for(const re of [/thruster: 'db_thruster'/, /cable_pull: 'cable_hand_over_hand'/, /treadmill_push: \{[^\n]*lift: 0\.16[^\n]*belt: \{ node: 'PX_TM_Belt', rm: 'Work_SledPush'/, /goblet_carry: \{[^\n]*rm: 'Work_GobletCarry'/]) assert.match(eng, re);
-      for(const g of ["m", "f"]){ const a = athClips("hyrox/run3d/athlete_" + g + ".glb"); for(const c of ["Work_DBThruster", "Work_GobletCarry", "Work_SledPush", "Work_SledPull"]) assert.ok(a.includes(c), g + ":" + c); assert.equal(a.length, 32, "30 clip K + 2 clip N"); }
+      for(const re of [/thruster: 'db_thruster'/, /cable_pull: 'cable_hand_over_hand'/, /treadmill_push: \{[^\n]*lift: 0\.16[^\n]*belt: \{ node: 'PX_TM_Belt', rm: 'Work_TreadPush', div: 2/, /goblet_carry: \{[^\n]*rm: 'Work_GobletCarry'/]) assert.match(eng, re);
+      for(const g of ["m", "f"]){ const a = athClips("hyrox/run3d/athlete_" + g + ".glb"); for(const c of ["Work_DBThruster", "Work_GobletCarry", "Work_SledPush", "Work_SledPull", "Work_TreadPush"]) assert.ok(a.includes(c), g + ":" + c); assert.equal(a.length, 33, "30 clip K + 2 clip N + Work_TreadPush (X)"); }
       const P = glbJson("hyrox/run3d/box_props.glb"), an = P.animations.map(x=> x.name), nodes = P.nodes.map(n=> n.name);
       for(const c of ["Work_DBThruster", "Work_GobletCarry", "Work_Treadmill", "Work_CableHOH"]) for(const g of ["M", "F"]) assert.ok(an.includes("Prop_" + c + "_" + g), c + g);
       for(const n of ["PX_DB_L", "PX_DB_R", "PX_KB", "PX_TM_Frame", "PX_TM_Belt", "PX_CableMid", "PX_HRope_A", "PX_HRope_E", "PX_RopeCoil"]) assert.ok(nodes.includes(n), n);

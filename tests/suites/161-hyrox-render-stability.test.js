@@ -41,13 +41,13 @@ module.exports = {
     const src = read("hyrox/run3d/hyrox-run3d.js");
     const { THREE, H } = await loadEngine(), T = H._t;
 
-    t.test("RS-01: cấu hình kết xuất — MSAA mọi mức (cả 'low'), texture môi trường mipmap + anisotropy theo máy (≤ 8), engine t6.1 / tài nguyên giữ ?v=t6.0, app nạp ?v=t6.1", ()=>{
-      assert.equal(H.VERSION, "t6.1"); assert.equal(T.ASSET_V, "t6.0", "glb không đổi → không bắt máy tải lại");
+    t.test("RS-01: cấu hình kết xuất — MSAA mọi mức (cả 'low'), texture môi trường mipmap + anisotropy theo máy (≤ 8), engine t6.2 / tài nguyên ?v=t6.2 (X: glb đổi), app nạp ?v=t6.2", ()=>{
+      assert.equal(H.VERSION, "t6.2"); assert.equal(T.ASSET_V, "t6.2", "X: athlete/props_move/json đổi → khoá ?v mới");
       assert.match(src, /new THREE\.WebGLRenderer\(\{ canvas, antialias: true,/); assert.ok(!/antialias:\s*!this\.low/.test(src), "low không được tắt khử răng cưa");
       assert.match(src, /this\.aniso = Math\.max\(1, Math\.min\(8, renderer\.capabilities\.getMaxAnisotropy/);
       assert.match(src, /t\.anisotropy = this\.aniso; t\.colorSpace = THREE\.SRGBColorSpace; t\.generateMipmaps = true; t\.minFilter = THREE\.LinearMipmapLinearFilter;/);
       assert.match(src, /fetch\(this\.base \+ name \+ '\?v=' \+ ASSET_V\)/);
-      for(const f of ["hyrox/hyrox-race.js", "hyrox/hyrox-workout.js"]){ const js = read(f); assert.match(js, /hyrox-run3d\.js\?v=t6\.1/, f); assert.ok(!/hyrox-run3d\.js\?v=t6\.0/.test(js), f); }
+      for(const f of ["hyrox/hyrox-race.js", "hyrox/hyrox-workout.js"]){ const js = read(f); assert.match(js, /hyrox-run3d\.js\?v=t6\.2/, f); assert.ok(!/hyrox-run3d\.js\?v=t6\.[01]/.test(js), f); }
       /* dpr: trần 2 (auto) / 1,5 (low); các nấc giảm dần, không trùng */
       assert.match(src, /this\.dprCap = this\.low \? 1\.5 : 2;/);
       assert.match(src, /this\.dprSteps = \[dmax, 1\.5, 1\.25, 1\]\.filter/);

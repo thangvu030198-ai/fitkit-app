@@ -186,6 +186,12 @@
 - Chụp ảnh: máy chủ 8772 đã tắt + cầu nối Blender không chạy (01/12) → `E:\khovideogym\clips\_hyrox_app	ools\p0_serve.js` phục vụ repo TỪ ĐĨA bằng `page.route` + gỡ service worker cũ qua CDP (`Storage.clearDataForOrigin`) — SW cũ của origin chặn TRƯỚC `page.route` (trả trang "Đang ngoại tuyến" 503). Rồi `p0_shots.js` (theme đang bật; `fkTheme.set('light'|'navy')`), `p0_sheet.py dark|light`. Dữ liệu Hyrox của hồ sơ trình duyệt chụp bị dựng lại trong lúc chụp (sao lưu `localStorage fk_p0_backup`, đã trả lại sau khi chụp). File `_bridge\inbox0_server8772.py` (bật lại máy chủ 8772) còn nằm chờ — Blender mở lại sẽ chạy, vô hại.
 - Test 153–158; sửa kỳ vọng 120 (8 file nạp), 123 (khoá hồ sơ mới).
 
+## 6j. Hyrox X (07/12, v114) — đẩy xe trượt dựng lại + chuyên môn — bẫy & quy tắc
+- Clip 3D dựng bằng numpy (`_hyrox3d/scripts/x`), KHÔNG qua Blender: `x_hxa.py` thay clip bất kỳ trong khối hxa (tách blob theo offset). Đổi glb/json → tăng `ASSET_V` trong engine (máy đã cài tải lại 3D một lần) + `?v=` engine ở hyrox-race.js / hyrox-workout.js / viewer.html + CACHE sw.js.
+- Nắm cọc ĐỨNG: trục lỗ nắm phải thẳng đứng → cẳng tay không được chúc quá ~30° (cổ tay lệch tối đa ~30–35°). Đừng ép "vai ngay trên tay" khi khuỷu 90°.
+- `treadmill_push` dùng `Work_TreadPush` — bước chân PHẢI = bội số chu kỳ vạch băng tải (0,2583 / 0,2398 m) vì mesh vạch trong box_props.glb cố định; `belt.div` = tổng quãng 1 chu kỳ / chu kỳ vạch.
+- Nội dung chuyên môn ở `FKHyroxEx.PRO` (how / mistakes / breath) — sửa ở đó, không chép vào chỗ khác. Giai đoạn `deload` = "Giảm tải" (P0 coi như taper khi xếp lại buổi lỡ).
+
 ## 7. Việc còn treo
 
 - iOS Live Activity / Dynamic Island: chờ tài khoản Apple Developer.

@@ -3,7 +3,7 @@
    3 mẫu: "8 tuần — lần đầu về đích" · "12 tuần — cải thiện thành tích" · "Tuần mô phỏng race".
    Giáo án Hyrox là giáo án THẬT trong state.plans (plan.sport = "hyrox", plan.hx = { tpl, weeks, week, phase, division, gender }) →
    lịch tuần, màn tập, ghi hiệp, nhật ký của Gym dùng nguyên. Mỗi tuần app dựng lại các ngày theo giai đoạn
-   (Nền → Xây → Chuyên biệt → Taper); mức tạ trạm tự theo hạng (Open / Pro / Doubles · Nam / Nữ) — đổi hạng là đổi tạ.
+   (Nền → Xây → Chuyên biệt → Taper; X 07/12: thêm tuần Giảm tải — 8 tuần: tuần 5; 12 tuần: tuần 4 và 8); mức tạ trạm tự theo hạng (Open / Pro / Doubles · Nam / Nữ) — đổi hạng là đổi tạ.
    Khung tuần: tổng hợp từ mẫu của huấn luyện viên (báo cáo nghiên cứu) — chạy làm trục, "chạy sau trạm" là buổi cốt lõi.
    T2 (24/11): mỗi ngày tập trỏ tới một buổi của KHO BUỔI TẬP (hyrox-sessions.js) → "Bắt đầu buổi tập" mở màn chơi 3D.
    ========================================================================= */
@@ -20,12 +20,14 @@ const ROT = {
   base:  { easy:["th-z2"], stA:["sk-intro-a", "sk-carry-lunge"], tempo:["th-tempo", "en-amrap-bw"], stB:["sk-intro-b", "sk-wallball"], str:["st-legs"] },
   build: { easy:["th-6x400", "th-4x1k"], stA:["sk-sled", "en-emom-20"], tempo:["th-tempo", "en-amrap-20"], stB:["cr-4x1k", "cr-wb-sandwich", "cr-bbj-run5"], str:["st-post", "st-push"] },
   spec:  { easy:["th-8x400", "th-4x1k"], stA:["rx-transitions", "cr-sled-run", "rx-pace-lock"], tempo:["th-4x1k", "rx-in-out"], stB:["sim-half-a"], stB2:["sim-half-b"], str:["st-circuit"] },
-  taper: { easy:["th-shake"], stA:["tp-light"], tempo:["th-openers"], stB:["@race"], str:[] }
+  taper: { easy:["th-shake"], stA:["tp-light"], tempo:["th-openers"], stB:["@race"], str:[] },
+  /* X (07/12): tuần GIẢM TẢI (deload) — khối lượng giảm ~40–50 %: bớt 1 buổi chạy nhẹ + buổi sức mạnh, giữ chút cường độ (mở chân / bài kiểm tra), trạm chỉ ôn kỹ thuật */
+  deload:{ easy:[], stA:["sk-intro-a"], tempo:["th-openers"], stB:["tp-light"], str:[] }
 };
 /* mốc kiểm tra & mô phỏng theo báo cáo nghiên cứu: 5 km ở tuần 1 / giữa giáo án, nửa race mỗi 2–3 tuần, race đủ cách ngày thi 3 tuần */
 const MARKS = {
   "hx-8w":  { 1:{ tempo:"t-5k" }, 4:{ stB:"sim-half-a" }, 5:{ tempo:"t-5k" }, 7:{ tempo:"t-1k" } },
-  "hx-12w": { 1:{ tempo:"t-5k" }, 4:{ stB:"sim-half-a" }, 6:{ tempo:"t-5k" }, 7:{ stB:"sim-half-b" }, 8:{ stA:"t-wb" }, 9:{ stB:"sim-full" }, 10:{ stA:"t-ski" }, 11:{ tempo:"t-5k" } }
+  "hx-12w": { 1:{ tempo:"t-5k" }, 4:{ tempo:"t-5k" }, 5:{ stB:"sim-half-a" }, 7:{ stB:"sim-half-b" }, 8:{ stA:"t-wb", tempo:"t-1k" }, 9:{ stB:"sim-full" }, 10:{ stA:"t-ski" } }   // X: kiểm tra rơi vào tuần giảm tải (4, 8); mô phỏng đủ cách ngày đua 3 tuần
 };
 const SIMW = { T2:"th-z2", T3:"tp-light", T5:"th-openers", T7:"sim-full", CN:"rc-walk" };
 const REST = { title:"Nghỉ / hồi phục", intensity:"Nhẹ", duration:0, ex:[] };
@@ -36,13 +38,13 @@ function fromSession(id){
   const S = SS(), x = S && S.byId(id); if(!x) return REST;
   return { title:x.name, intensity:x.int, duration:S.minutesOf(x), ex:S.planEx(x), sid:x.id };
 }
-const PHASE_VI = { base:"Nền", build:"Xây", spec:"Chuyên biệt", taper:"Taper" };
+const PHASE_VI = { base:"Nền", build:"Xây", spec:"Chuyên biệt", taper:"Taper", deload:"Giảm tải" };
 const TPLS = [
-  { id:"hx-8w", name:"8 tuần — lần đầu về đích", weeks:8, phases:["base","base","build","build","build","spec","spec","taper"], perWeek:4, level:"Mới thi lần đầu",
-    desc:"4 buổi/tuần: 2 buổi chạy + 2 buổi trạm. Làm quen đủ 8 trạm, tuần 6–7 mô phỏng nửa race, tuần 8 giảm tải rồi đua.",
+  { id:"hx-8w", name:"8 tuần — lần đầu về đích", weeks:8, phases:["base","base","build","build","deload","spec","spec","taper"], perWeek:4, level:"Mới thi lần đầu",
+    desc:"4 buổi/tuần: 2 buổi chạy + 2 buổi trạm. Làm quen đủ 8 trạm (tuần 1–2), tăng dần chạy sau trạm (tuần 3–4), tuần 5 GIẢM TẢI + kiểm tra 5 km, tuần 6–7 chuyên biệt (mô phỏng nửa race, roxzone), tuần 8 taper rồi đua.",
     layout:{ T2:"easy", T3:"stA", T5:"tempo", T7:"stB" } },
-  { id:"hx-12w", name:"12 tuần — cải thiện thành tích", weeks:12, phases:["base","base","base","base","build","build","build","build","spec","spec","spec","taper"], perWeek:5, level:"Đã chạy thoải mái 8–10 km",
-    desc:"5 buổi/tuần: chạy làm trục (biến tốc, tempo, chạy sau trạm) + 1 buổi sức mạnh. Mô phỏng nửa race ở giai đoạn chuyên biệt, taper 1 tuần.",
+  { id:"hx-12w", name:"12 tuần — cải thiện thành tích", weeks:12, phases:["base","base","base","deload","build","build","build","deload","spec","spec","spec","taper"], perWeek:5, level:"Đã chạy thoải mái 8–10 km",
+    desc:"5 buổi/tuần: chạy làm trục (biến tốc, tempo, chạy sau trạm) + 1 buổi sức mạnh. Chu kỳ 3 tuần tăng + 1 tuần GIẢM TẢI (tuần 4 và 8, kèm kiểm tra). Mô phỏng nửa race tuần 5 và 7, mô phỏng đủ tuần 9 (cách ngày đua 3 tuần), taper 1 tuần.",
     layout:{ T2:"easy", T3:"stA", T4:"str", T6:"tempo", T7:"stB" } },
   { id:"hx-sim-week", name:"Tuần mô phỏng race", weeks:1, phases:["sim"], perWeek:4, level:"Cách ngày thi 3–4 tuần",
     desc:"Một tuần xoay quanh buổi mô phỏng race đủ 8 km + 8 trạm vào Thứ 7 (chơi buổi tập 3D, hoặc \"Mô phỏng race\" trên trang chủ để đo cả roxzone). Cần 3–5 ngày hồi phục sau đó.",
@@ -198,7 +200,7 @@ function apply(id){
 function openDetail(id){
   const t = tplOf(id); if(!t) return;
   const seen = [], rows = [];
-  t.phases.forEach((ph, i)=>{ if(seen.includes(ph)) return; seen.push(ph); const last = t.phases.lastIndexOf(ph); rows.push({ w: i + 1, to: last + 1, def: weekDef(t, i + 1) }); });
+  t.phases.forEach((ph, i)=>{ if(i > 0 && t.phases[i - 1] === ph) { rows[rows.length - 1].to = i + 1; return; } seen.push(ph); rows.push({ w: i + 1, to: i + 1, def: weekDef(t, i + 1) }); });   // X: gom theo đoạn LIỀN NHAU (giảm tải xuất hiện 2 lần)
   const exName = e=> e.hx ? (G.FKHyroxEx.byId(e.hx) || {}).name : (typeof EXERCISES !== "undefined" && EXERCISES[e.gym] ? EXERCISES[e.gym].name : e.gym);
   openSheet(`
     <div class="sheet-header"><button class="icon-btn" id="hx-tpl-back" aria-label="Quay lại danh sách giáo án"><span class="material-symbols-rounded">arrow_back</span></button><h3 style="flex:1;margin-left:8px;font-size:17px;">${esc(t.name)}</h3></div>

@@ -242,10 +242,10 @@ function weekInfo(plan){
   const t = P().tplOf(plan.hx && plan.hx.tpl);
   return { plan, mon, end: addDays(mon, 6), tIdx, days, list, planN: sess.length + list.filter(d=> d.rest && d.note === "dropped").length, doneN: sess.filter(d=> d.done).length,
     week: plan.hx ? plan.hx.week : 1, weeks: plan.hx ? plan.hx.weeks : 1, phase: plan.hx ? plan.hx.phase : "", phaseLong: phaseLong(plan.hx && plan.hx.phase),
-    taper: !!(plan.hx && plan.hx.phase === "Taper"), perWeek: t ? (plan.hx.layout ? Object.keys(plan.hx.layout).length : t.perWeek) : sess.length,
+    /* X: tuần giảm tải cũng giữ tuần nhẹ (R5) */ taper: !!(plan.hx && (plan.hx.phase === "Taper" || plan.hx.phase === "Giảm tải")), perWeek: t ? (plan.hx.layout ? Object.keys(plan.hx.layout).length : t.perWeek) : sess.length,
     missed: list.filter(d=> d.missed) };
 }
-const phaseLong = ph=> ({ "Nền":"Nền", "Xây":"Xây dựng", "Chuyên biệt":"Chuyên biệt", "Taper":"Taper", "Mô phỏng":"Mô phỏng race" }[ph] || ph || "");
+const phaseLong = ph=> ({ "Nền":"Nền", "Xây":"Xây dựng", "Chuyên biệt":"Chuyên biệt", "Taper":"Taper", "Giảm tải":"Giảm tải", "Mô phỏng":"Mô phỏng race" }[ph] || ph || "");
 /** tick tay một ngày (val true/false) → trả hàm hoàn tác */
 function setDone(plan, k, val){
   const W = weekInfo(plan); if(!W) return null;
@@ -301,7 +301,7 @@ function reshuffle(plan){
   W.missed.forEach(d=>{
     if(!d.sid){ dropped.push({ k:d.k, sid:"", name:d.name, why:"buổi tự soạn — mở Tập luyện để tập bù" }); return; }
     if(prioOf(d.sid) <= 1){ dropped.push({ k:d.k, sid:d.sid, name:d.name, why:"buổi nhẹ / hồi phục — bỏ qua được" }); return; }
-    if(W.taper && d.heavy){ dropped.push({ k:d.k, sid:d.sid, name:d.name, why:"tuần Taper — giữ tuần nhẹ" }); return; }
+    if(W.taper && d.heavy){ dropped.push({ k:d.k, sid:d.sid, name:d.name, why:"tuần " + (W.phase === "Giảm tải" ? "giảm tải" : "Taper") + " — giữ tuần nhẹ" }); return; }
     pool.push({ sid:d.sid, from:d.k, oi:d.i, missed:true, prio:prioOf(d.sid), heavy:d.heavy });
   });
   avail.forEach(k=>{ const d = W.days[k]; if(d.sid) pool.push({ sid:d.sid, from:k, oi:d.i, missed:false, prio:prioOf(d.sid), heavy:d.heavy }); });

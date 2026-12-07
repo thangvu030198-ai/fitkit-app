@@ -816,7 +816,7 @@
     hxLoading = true;
     var token = ++hxToken, view = els.view;
     var p;
-    try { ensureImportMap(); p = import(runBase() + "hyrox-run3d.js?v=t6.1"); } catch (e) { p = Promise.reject(e); }
+    try { ensureImportMap(); p = import(runBase() + "hyrox-run3d.js?v=t6.2"); } catch (e) { p = Promise.reject(e); }
     p.then(function (mod) {
       if (token !== hxToken || screen !== "live" || !S) return null;
       var H = mod.HyroxRun3D || mod.default;

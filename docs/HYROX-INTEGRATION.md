@@ -267,3 +267,11 @@ Số đo trước/sau, ảnh, video: `E:\khovideogym\clips\_hyrox_release\v113\`
 - Màn giới thiệu buổi: nút ▶ cạnh từng khối (chỉ mở/đóng). Thẻ đề xuất AI: nút "Video hướng dẫn" ở mỗi buổi đề xuất → sheet các khối chính + "Quay lại trò chuyện". Chi tiết bài kho Hyrox: như M (2 góc quay).
 - Phủ: 26 loại khối trong 40 buổi → 25 có 2 góc đã kiểm (thruster 1 góc), 1 (bật nhảy dang tay) chỉ nút tìm. Kiểm nhúng trên bản thật: 67/67 ID phát được từ nguồn tapeasy.app (`S_yt_embed_check.txt`).
 - Test: 161 (kết xuất), 162 (nút video màn chơi + thi thử, tạm dừng/chạy tiếp), 163 (giới thiệu buổi, thẻ AI, kho bài, phủ, SW v113); sửa 140 AM-01 (t6.[01]), 158 PI-02 (v11[0-3]).
+
+## 15. X — Đẩy xe trượt đúng kỹ thuật thi đấu + nội dung chuyên môn (07/12/2026, gói v114)
+
+Phản hồi chủ app (kèm ảnh VĐV đẩy xe ở giải): tư thế đẩy xe sai. Nghiên cứu: `E:\khovideogym\clips\reports\Hyrox chuyên môn — kỹ thuật, thở, giáo án.md`. Dựng 3D: `_hyrox3d\PHASE_X.md`.
+- **3D (engine t6.2, tài nguyên ?v=t6.2):** `Work_SledPush` dựng lại (thân ~30° so với sàn, tay nắm THẤP trên 2 cọc ~0,74–0,76 m, khuỷu ~90°, chân sau duỗi, nửa trước bàn chân — gót không chạm, 90 bước/phút, root motion đều); xe đặt lại (`sled_push.offset`, clip `Prop_SledPush_M/F` 41 khoá) để tâm nắm trên trục cọc; `sled_shake` 0,3. Đẩy máy chạy tắt điện có clip RIÊNG `Work_TreadPush` (tay vịn đứng, bước = 1 chu kỳ vạch băng tải, `belt.div` 2). Dùng chung ở thi thử trạm 02 (nhà thi đấu), buổi tập (Box), bài `hx-sled-push`; `plate_push` giữ clip riêng. Media `sled_push_*`, `treadmill_push_*` dựng lại.
+- **Kho bài (`hyrox-exercises.js` · `PRO`, `BREATH`):** 8 trạm + chạy 1 km + chạy sau trạm + roxzone có `how` (Kỹ thuật đúng), `mistakes` (Lỗi thường gặp), `breath` (Thở) — hiện ở chi tiết bài (`hyrox-home.js`). Sửa hướng dẫn đẩy xe, kéo xe, SkiErg, chèo, xách tạ, lunge, đẩy máy chạy.
+- **Giáo án (`hyrox-plans.js`):** giai đoạn `deload` ("Giảm tải"): 8 tuần → tuần 5 (kèm 5 km); 12 tuần → tuần 4 và 8 (kèm kiểm tra), nửa race tuần 5 + 7, race đủ tuần 9; tuần giảm tải bỏ 1 buổi chạy nhẹ + buổi sức mạnh (nhẹ hơn ≥ 30 %). P0: tuần giảm tải như taper khi xếp lại buổi lỡ.
+- Test: 164 (mới), sửa 121, 137, 140, 158, 160, 161, 163.

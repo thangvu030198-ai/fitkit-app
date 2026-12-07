@@ -161,6 +161,9 @@ html.fk-light .home-hero .hxs-seg.is-rest, html.fk-light .home-hero .hxs-seg.is-
 @media (prefers-reduced-motion: reduce){ .hxs-card:active{ transform:none; } }
 /* T5: bài thay thế khi không có máy (màn chi tiết bài) */
 .hx-how ul{ margin:0; padding-left:18px; font-size:14px; line-height:1.55; }
+/* X (07/12): lỗi thường gặp + thở ở chi tiết bài */
+.hx-mistakes li::marker{ color: var(--warn); }
+.hx-breath p{ margin:0; font-size:14px; line-height:1.55; }
 .hx-alts{ display:flex; flex-direction:column; gap:8px; }
 .hx-alts h5{ display:flex; align-items:center; gap:6px; }
 .hx-alts h5 .material-symbols-rounded{ font-size:18px; color:var(--accent); }
