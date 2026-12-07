@@ -184,9 +184,7 @@
 "thumb": "cable-seated-high-row-v-bar.jpg",
 "name": "Cable Seated High Row (V-bar)",
 "equip": "cable",
-"ids": [
-"Kneeling_High_Pulley_Row"
-],
+"ids": [],
 "core": [],
 "src": "local",
 "duration": 10
@@ -224,8 +222,7 @@
 "name": "Cable Standing One-Arm Triceps Extension",
 "equip": "cable",
 "ids": [
-"Cable_One_Arm_Tricep_Extension",
-"Standing_Low-Pulley_One-Arm_Triceps_Extension"
+"Cable_One_Arm_Tricep_Extension"
 ],
 "core": [],
 "src": "local",
@@ -295,8 +292,7 @@
 "equip": "barbell",
 "ids": [
 "Barbell_Squat",
-"Barbell_Full_Squat",
-"Weighted_Squat"
+"Barbell_Full_Squat"
 ],
 "core": [
 "squat"
@@ -347,7 +343,7 @@
 "slug": "dumbbell-bent-over-row",
 "file": "dumbbell-bent-over-row.mp4",
 "thumb": "dumbbell-bent-over-row.jpg",
-"name": "Dumbbell Bent-Over Row",
+"name": "One-Arm Dumbbell Row",
 "equip": "dumbbell",
 "ids": [
 "One-Arm_Dumbbell_Row"
@@ -376,7 +372,7 @@
 "slug": "dumbbell-close-grip-press",
 "file": "dumbbell-close-grip-press.mp4",
 "thumb": "dumbbell-close-grip-press.jpg",
-"name": "Dumbbell Close-Grip Press",
+"name": "Dumbbell Close-Grip Bench Press",
 "equip": "dumbbell",
 "ids": [
 "Close-Grip_Dumbbell_Press",
@@ -609,8 +605,7 @@
 "name": "Machine Leg Extension",
 "equip": "machine",
 "ids": [
-"Leg_Extensions",
-"Single-Leg_Leg_Extension"
+"Leg_Extensions"
 ],
 "core": [],
 "src": "local",
@@ -720,9 +715,7 @@
 "Seated_Barbell_Military_Press",
 "Barbell_Shoulder_Press"
 ],
-"core": [
-"overheadpress"
-],
+"core": [],
 "src": "local",
 "duration": 10
 },
@@ -839,8 +832,7 @@
 "equip": "machine",
 "ids": [
 "Running_Treadmill",
-"Jogging_Treadmill",
-"Walking_Treadmill"
+"Jogging_Treadmill"
 ],
 "core": [
 "running"
@@ -1273,9 +1265,7 @@
 "thumb": "barbell-seated-behind-head-military-press.jpg",
 "name": "Barbell Seated Behind-The-Neck Press",
 "equip": "barbell",
-"ids": [
-"Standing_Barbell_Press_Behind_Neck"
-],
+"ids": [],
 "core": [],
 "src": "hv",
 "duration": 7,
@@ -1413,9 +1403,7 @@
 "thumb": "cable-one-arm-forward-raise.jpg",
 "name": "Cable One Arm Front Raise",
 "equip": "cable",
-"ids": [
-"Front_Cable_Raise"
-],
+"ids": [],
 "core": [],
 "src": "hv",
 "duration": 7,
@@ -1503,10 +1491,7 @@
 "thumb": "cable-standing-crunch.jpg",
 "name": "Cable Standing Crunch",
 "equip": "cable",
-"ids": [
-"Cable_Crunch",
-"Cable_Seated_Crunch"
-],
+"ids": [],
 "core": [],
 "src": "hv",
 "duration": 6,
@@ -1825,7 +1810,6 @@
 "name": "Seated Dumbbell Shoulder Press",
 "equip": "dumbbell",
 "ids": [
-"Dumbbell_One-Arm_Shoulder_Press",
 "Dumbbell_Shoulder_Press"
 ],
 "core": [],
@@ -2147,10 +2131,7 @@
 "thumb": "dumbbell-seated-calf-raise.jpg",
 "name": "Dumbbell Seated Calf Raise",
 "equip": "dumbbell",
-"ids": [
-"Calf_Raise_On_A_Dumbbell",
-"Standing_Dumbbell_Calf_Raise"
-],
+"ids": [],
 "core": [],
 "src": "hv",
 "duration": 7,
@@ -2175,7 +2156,6 @@
 "name": "Dumbbell Seated Preacher Curl",
 "equip": "dumbbell",
 "ids": [
-"One_Arm_Dumbbell_Preacher_Curl",
 "Two-Arm_Dumbbell_Preacher_Curl"
 ],
 "core": [],
@@ -2217,9 +2197,7 @@
 "thumb": "dumbbell-single-leg-calf-raise.jpg",
 "name": "Dumbbell Single Leg Calf Raise",
 "equip": "dumbbell",
-"ids": [
-"Dumbbell_Seated_One-Leg_Calf_Raise"
-],
+"ids": [],
 "core": [],
 "src": "hv",
 "duration": 7,
@@ -2270,7 +2248,6 @@
 "name": "Dumbbell Upright Row",
 "equip": "dumbbell",
 "ids": [
-"Dumbbell_One-Arm_Upright_Row",
 "Standing_Dumbbell_Upright_Row"
 ],
 "core": [],
@@ -2814,8 +2791,7 @@
 "name": "Push-Up",
 "equip": "",
 "ids": [
-"Pushups",
-"Single-Arm_Push-Up"
+"Pushups"
 ],
 "core": [],
 "src": "hv",
@@ -3260,9 +3236,7 @@
 "thumb": "stretching-hamstring-stretch.jpg",
 "name": "Standing Hamstring Stretch",
 "equip": "",
-"ids": [
-"Hamstring_Stretch"
-],
+"ids": [],
 "core": [],
 "src": "hv",
 "duration": 7,
