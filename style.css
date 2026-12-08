@@ -370,6 +370,8 @@ input, select, textarea{ font-family:inherit; }
   display:none; align-items:flex-end; justify-content:center;
 }
 .sheet-backdrop.open{ display:flex; }
+/* v115 (QA Q1): sheet mở khi lớp phủ toàn màn (màn "Kế hoạch đã sẵn sàng" z 105) còn hiện → nổi trên lớp phủ (dưới bảng chọn bộ môn z 130) */
+.sheet-backdrop.fk-sheet-top{ z-index:125; }
 .sheet{
   width:100%; max-height:88%; overflow-y:auto;
   background:var(--surface); border-radius:24px 24px 0 0;
@@ -1704,6 +1706,8 @@ html.lowfx .wl-speed{ display:none; }
 .ob-ready.open{ display:flex; }
 .ob-ready-wrap{ max-width:460px; width:100%; height:100%; margin:0 auto; display:flex; flex-direction:column; min-height:0; }
 .ob-ready-body{ flex:1; min-height:0; overflow-y:auto; padding:20px max(20px, var(--fk-gutter)) 8px; display:flex; flex-direction:column; gap:12px; overscroll-behavior:contain; }
+/* v115 (QA Q4c): thẻ trong cột cuộn KHÔNG được co (thẻ .card có overflow:hidden → min-height 0 → bị ép thấp, cắt chữ "Năng lượng mỗi ngày", "Tuần đầu tiên") */
+.ob-ready-body > *{ flex-shrink:0; }
 .ob-ready-top{ text-align:center; padding-top:8px; }
 .ob-ready-badge{ display:inline-flex; width:56px; height:56px; border-radius:50%; align-items:center; justify-content:center;
   background:var(--accent, var(--mint)); color:var(--on-accent, #061A24); box-shadow:0 0 0 8px rgba(var(--accent-rgb, 94,230,199), .18); }

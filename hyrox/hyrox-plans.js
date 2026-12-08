@@ -96,17 +96,34 @@ function buildDays(t, week, plan){
   return { days, phase: w.phase };
 }
 function monOf(ds){ const x = new Date(ds + "T00:00:00"); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return todayStr(x); }
-function weekNow(plan){
-  const hx = plan.hx || {}, a = new Date((plan.startedAt || todayStr()) + "T00:00:00"), b = new Date(todayStr() + "T00:00:00");
-  const mon = d=>{ const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-  const weeks = hx.weeks || 1;
-  /* H3: có ngày đua (và giáo án nhiều tuần) → căn NGƯỢC theo ngày đua: tuần chứa ngày đua = tuần cuối (taper), tuần trước đó = tuần áp chót…
-     Ngày đua còn xa hơn độ dài giáo án → giữ tuần 1 (nền) cho tới khi còn đúng số tuần. Ngày đua đã qua / chưa đặt → tính theo ngày bắt đầu như cũ. */
+/* v115 (QA Q4a) — MỘT nguồn cho "tuần mấy" của giáo án Hyrox (tiêu đề giáo án, Lịch tuần, thiết lập, Trợ lý AI đều đọc từ đây; trước đây
+   Lịch tuần đọc plan.hx.week đã lưu — thiết lập đặt tạm 0 rồi không dựng lại khi đang có buổi Gym dở → "TUẦN 0/8" cạnh "TUẦN 1/8").
+   H3: có ngày đua (và giáo án nhiều tuần) → căn NGƯỢC theo ngày đua: tuần chứa ngày đua = tuần cuối (taper), tuần trước đó = tuần áp chót…
+   Ngày đua còn xa hơn độ dài giáo án → TUẦN CHUẨN BỊ (prep = số tuần còn lại trước tuần 1, gồm tuần này; buổi tập = tuần 1 · nền) — ghi rõ ở mọi nơi,
+   không còn "8 tuần" cạnh "còn 12 tuần" mà không giải thích. Ngày đua đã qua / chưa đặt → tính theo ngày bắt đầu như cũ. */
+function weekOf(plan){
+  const hx = plan && plan.hx || {}, weeks = hx.weeks || 1;
   const left = weeksToRace();
-  if(weeks > 1 && left != null && left >= 0){ hx.align = "race"; hx.left = left; return Math.min(weeks, Math.max(1, weeks - left)); }
-  delete hx.align; delete hx.left;
+  if(weeks > 1 && left != null && left >= 0){
+    const raw = weeks - left;
+    return { week: Math.min(weeks, Math.max(1, raw)), weeks, left, align:"race", prep: raw < 1 ? 1 - raw : 0, startMon: raw < 1 ? addW(monOf(todayStr()), 1 - raw) : "" };
+  }
+  const a = new Date(((plan && plan.startedAt) || todayStr()) + "T00:00:00"), b = new Date(todayStr() + "T00:00:00");
+  const mon = d=>{ const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
   const w = Math.floor(Math.round((mon(b) - mon(a)) / 86400000) / 7) + 1;
-  return Math.min(weeks, Math.max(1, w));
+  return { week: Math.min(weeks, Math.max(1, w)), weeks, left, align:"", prep:0, startMon:"" };
+}
+function addW(mon, n){ const x = new Date(mon + "T00:00:00"); x.setDate(x.getDate() + 7 * n); return todayStr(x); }
+/** nhãn tuần dùng chung: "Tuần 3/8" hoặc "Tuần chuẩn bị · còn 5 tuần tới tuần 1/8" */
+function weekLabel(plan, upper){
+  const o = weekOf(plan), s = o.prep ? `Tuần chuẩn bị · còn ${o.prep} tuần tới tuần 1/${o.weeks}` : `Tuần ${o.week}/${o.weeks}`;
+  return upper ? s.toUpperCase() : s;
+}
+function weekNow(plan){
+  const hx = plan.hx || {}, o = weekOf(plan);
+  if(o.align){ hx.align = "race"; hx.left = o.left; if(o.prep) hx.prep = o.prep; else delete hx.prep; }
+  else { delete hx.align; delete hx.left; delete hx.prep; }
+  return o.week;
 }
 /** số tuần (thứ Hai → thứ Hai) từ tuần này tới tuần có ngày đua: 0 = tuần đua, âm = đã qua, null = chưa đặt ngày đua */
 function weeksToRace(){
@@ -114,7 +131,7 @@ function weeksToRace(){
   const mon = d=>{ const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
   return Math.round((mon(new Date(rd + "T00:00:00")) - mon(new Date(todayStr() + "T00:00:00"))) / (7 * 86400000));
 }
-function tagline(plan){ const p = H().getProfile(); return `HYROX · ${H().divisionLabel(p.division, p.gender).toUpperCase()} · TUẦN ${plan.hx.week}/${plan.hx.weeks} · ${String(plan.hx.phase || "").toUpperCase()}${plan.hx.align === "race" ? (plan.hx.left === 0 ? " · TUẦN ĐUA" : ` · CÒN ${plan.hx.left} TUẦN TỚI NGÀY ĐUA`) : ""}`; }
+function tagline(plan){ const p = H().getProfile(), o = weekOf(plan); return `HYROX · ${H().divisionLabel(p.division, p.gender).toUpperCase()} · ${weekLabel(plan, true)} · ${String(plan.hx.phase || "").toUpperCase()}${o.align === "race" ? (o.left === 0 ? " · TUẦN ĐUA" : ` · CÒN ${o.left} TUẦN TỚI NGÀY ĐUA`) : ""}`; }
 function create(tplId, layout){
   const t = tplOf(tplId) || TPLS[0], p = H().getProfile(), hx = { v:2, tpl:t.id, weeks:t.weeks, week:1, phase:"", division:p.division, gender:p.gender };
   if(layout && typeof layout === "object" && Object.keys(layout).length) hx.layout = layout;
@@ -125,12 +142,14 @@ function create(tplId, layout){
   return plan;
 }
 /* tuần mới / đổi hạng → dựng lại các ngày của giáo án Hyrox đang dùng (không đụng giáo án Fitness, không đụng giáo án Hyrox tự tạo) */
-function sync(force){
+function sync(force, always){
   const plan = state.plans && state.plans[state.activePlanId];
   if(!plan || plan.sport !== "hyrox" || !plan.hx || !tplOf(plan.hx.tpl)) return false;
   const p = H().getProfile(), w = weekNow(plan);
   if(!force && plan.hx.week === w && plan.hx.division === p.division && plan.hx.gender === p.gender && plan.hx.v === 2){ /* v2 (T2): ngày trỏ tới kho buổi tập — giáo án cũ dựng lại 1 lần */ const tg = tagline(plan); if(plan.tagline !== tg) plan.tagline = tg; return false; }
-  if(typeof session !== "undefined" && session && !session.finished) return false;     // đang tập dở: giữ nguyên tới khi xong buổi
+  /* đang tập dở: giữ nguyên tới khi xong buổi. always (thiết lập 60 giây — người dùng vừa chọn giáo án mới) → dựng ngay: buổi đang dở giữ BẢN CHÉP
+     danh sách bài của nó (startSession: items = day.items.slice()), không bị ảnh hưởng. */
+  if(!always && typeof session !== "undefined" && session && !session.finished) return false;
   const b = buildDays(tplOf(plan.hx.tpl), w, plan);
   if(plan.hx.ovr && plan.hx.ovr.mon !== monOf(todayStr())) delete plan.hx.ovr;
   plan.days = b.days; plan.hx.v = 2; plan.hx.week = w; plan.hx.phase = b.phase; plan.hx.division = p.division; plan.hx.gender = p.gender; plan.tagline = tagline(plan);
@@ -244,5 +263,5 @@ function decorateWorkout(){
     if(G.FKHyroxP0UI) G.FKHyroxP0UI.mountWorkout();   // P0-4: lịch tuần 7 thẻ ngày + băng lỡ buổi (ngay dưới Buổi hôm nay, trên Kho buổi tập)
   }catch(e){ try{ console.warn("[hyrox] kho buổi tập", e); }catch(_){} }
 }
-G.FKHyroxPlans = { TPLS, ROT, MARKS, SIMW, PHASE_VI, DK, tplOf, fromSession, dayFrom, dayOf, monOf, sigOf, sessionOfDay, weekDef, buildDays, weekNow, weeksToRace, create, sync, ensure, use, openBrowser, openDetail, decorateWorkout, loadTableHTML, divisionChipsHTML, bindDivision };
+G.FKHyroxPlans = { TPLS, ROT, MARKS, SIMW, PHASE_VI, DK, tplOf, fromSession, dayFrom, dayOf, monOf, sigOf, sessionOfDay, weekDef, buildDays, weekNow, weekOf, weekLabel, weeksToRace, create, sync, ensure, use, openBrowser, openDetail, decorateWorkout, loadTableHTML, divisionChipsHTML, bindDivision };
 })(typeof window !== "undefined" ? window : globalThis);

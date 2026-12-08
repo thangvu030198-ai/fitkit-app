@@ -1,4 +1,4 @@
-# TapEasy — Ghi chú phát triển (cập nhật 07/12/2026 — gói **v113 = Hyrox S: hết nhiễu/giật nền 3D + video YouTube ở màn chơi** chờ upload (`E:\khovideogym\clips\_hyrox_release\v113\PLAN.md`); v112 = PHÁT HÀNH Hyrox (HYROX_LIVE = true + thư mục hyrox/, §1b))
+# TapEasy — Ghi chú phát triển (cập nhật 08/12/2026 — gói **v115 = sửa lỗi QA v114** chờ upload (`E:\khovideogym\clips\_hyrox_release\v115\PLAN.md`, §6k); v114 = đẩy xe đúng kỹ thuật (đã lên tapeasy.app); v112 = PHÁT HÀNH Hyrox (HYROX_LIVE = true + thư mục hyrox/, §1b))
 
 Đọc file này trước khi sửa app. Nó ghi lại các quyết định, lỗi đã sửa và "bẫy" dễ làm sai.
 
@@ -191,6 +191,17 @@
 - Nắm cọc ĐỨNG: trục lỗ nắm phải thẳng đứng → cẳng tay không được chúc quá ~30° (cổ tay lệch tối đa ~30–35°). Đừng ép "vai ngay trên tay" khi khuỷu 90°.
 - `treadmill_push` dùng `Work_TreadPush` — bước chân PHẢI = bội số chu kỳ vạch băng tải (0,2583 / 0,2398 m) vì mesh vạch trong box_props.glb cố định; `belt.div` = tổng quãng 1 chu kỳ / chu kỳ vạch.
 - Nội dung chuyên môn ở `FKHyroxEx.PRO` (how / mistakes / breath) — sửa ở đó, không chép vào chỗ khác. Giai đoạn `deload` = "Giảm tải" (P0 coi như taper khi xếp lại buổi lỡ).
+
+## 6k. v115 (08/12) — sửa lỗi QA v114 — bẫy & quy tắc (chi tiết: `docs/HYROX-INTEGRATION.md` §16, ảnh `_hyrox_release\v115\Q_*.png`)
+- **Lớp phủ toàn màn** (màn "Kế hoạch đã sẵn sàng" z 105, bảng chọn bộ môn z 130, onboarding, đăng nhập): mỗi lớp inert anh em trong `#app-shell` khi mở và trả lại ĐÚNG những gì nó đặt khi đóng. Sheet (`openSheet`) mở khi lớp phủ còn hiện → tự nâng `fk-sheet-top` (z 125) + gỡ inert của `#sheet-backdrop`, đóng thì trả lại. Việc TỰ MỞ (thiết lập Hyrox, hộp thoại…) phải hỏi `fkOverlayBusy()` và CHỜ, không mở chồng. Rời màn kế hoạch bằng `fkPlanReadyLeave(lý do)` (= "Xem Trang chủ trước"), không ẩn tay.
+- Chọn Hyrox ở bảng chọn bộ môn khi màn kế hoạch (Fitness) đang mở → rời màn kế hoạch rồi mới bật Hyrox; chọn Fitness → giữ màn kế hoạch. `FKSport.isOpen()`, `FKSport._choose(id)` (test).
+- **Dải "Có bản mới"** (`ui-kit.js`): chỉ khi SW mới THAY bản đang điều khiển trang (so phiên bản: GET_VERSION / phiên bản lần cài đầu). Lần cài đầu: `controllerchange` (clients.claim) rồi `FK_SW_ACTIVATED` — KHÔNG phải bản mới. "Trang có SW lúc mở" lấy từ Navigation Timing (`workerStart > 0`), KHÔNG từ `sw.controller` lúc ui-kit chạy (SW cài nhanh có thể claim trước — đo: bản cũ hiện dải 6/6 lần cài đầu, bản mới 0/6). Dải hiện → `html.fk-upd-on` đẩy `#app-shell` xuống (không che "Quay lại"). Móc test `window.fkSWUpdate`.
+- **Nút GIỮ ĐỂ XONG**: giữ xong khi ngón tay còn trên nút → màn kế hiện dưới ngón tay. Mọi nút giữ dùng `FKHyrox.holdGuard()` (nuốt lần thả + click kế tiếp ở pha capture, khoá nút mới 400 ms). Thêm nút giữ mới → dùng lại, đừng chặn theo đồng hồ.
+- **Tuần Hyrox**: MỘT nguồn `FKHyroxPlans.weekOf(plan)` / `weekLabel(plan)` (tiêu đề giáo án, Lịch tuần, thiết lập, AI). Ngày đua xa hơn độ dài giáo án → "Tuần chuẩn bị · còn N tuần tới tuần 1/8" (buổi = tuần 1). Đừng đọc `plan.hx.week` đã lưu để hiển thị. Ngày trước ngày bắt đầu giáo án: ngoài x/y, không ô tick.
+- Thời lượng buổi Hyrox: chỉ `FKHyroxSessions.minutesOf(x[, steps])` (gồm 10′ khởi động/thả lỏng). Nội dung chuyên môn bài Hyrox: chỉ `FKHyroxEx.proSectionsHTML / guideHTML` (ex-guide.js nhận `meta.hxId` hoặc trùng TRỌN tên bài Hyrox — trước khớp nhầm bài lõi Gym cùng tên).
+- Tên mặc định "Vận Động Viên" không phải tên riêng: `fkGreetName(p, "bạn")` / `fkCallName`. Tìm kiếm (`exdb-vi.js scoreKey`) chuẩn hoá số nhiều tiếng Anh ở cả hai phía.
+- Engine **t6.3** = chỉ thêm góc máy `EX_CAM.sled` cho đẩy xe (thi thử trạm 02 + buổi tập). Tài nguyên giữ `ASSET_V` t6.2 → đổi CHỈ code engine thì tăng `VERSION` + `?v=` ở race/workout/viewer, KHÔNG tăng ASSET_V (máy đã cài khỏi tải lại 2,4 MB glb).
+- Playwright không có máy chủ tĩnh: `_hyrox_release\v115\tools\q_serve.js` phục vụ repo bằng `context.route` (8815 = sau, 8814 = trước — file đổi lấy từ `before_overlay\`); SW vẫn đăng ký được qua route. Mỗi lần thử người mới: tab mới `isolatedContext` riêng.
 
 ## 7. Việc còn treo
 

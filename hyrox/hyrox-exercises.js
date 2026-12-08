@@ -333,6 +333,27 @@ function ytKey(id){ const x = LIST.find(e=> e.id === id); if(!x) return ""; if(x
   if(NO3D[id] && NO3D[id].gym) return NO3D[id].gym; const xd = x.exdb || YT_EXDB[id]; return xd ? "x:" + xd : ""; }
 function ytIds(id){ const x = LIST.find(e=> e.id === id); return x && x.yt ? x.yt.slice() : []; }
 function ytNote(id){ return YT_NOTE[id] || ""; }
-G.FKHyroxEx = { CATS, LIST, GYM_REFS, ALTS, EQUIP, PRO, BREATH, alternativesFor, byId: id=> LIST.find(x=> x.id === id) || null,
+/* v115 (QA Q4e): MỘT nguồn nội dung chuyên môn cho mọi lối vào chi tiết bài Hyrox (kho bài, bài trong buổi/giáo án, màn tập Gym của ngày Hyrox):
+   Chuẩn thi đấu · Kỹ thuật đúng · Lỗi thường gặp · Thở (PRO/BREATH ở trên). Trước: mở "Đẩy xe trượt" từ buổi trong lịch → ex-guide.js khớp TÊN với
+   bài lõi Gym "sledpush" → mô tả cũ "thân nghiêng khoảng 45°". */
+const escH = s=> String(s == null ? "" : s).replace(/[&<>"']/g, c=> ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const normName = s=> String(s || "").normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
+function byName(n){ const k = normName(n); return k ? LIST.find(x=> normName(x.name) === k) || null : null; }
+function proSectionsHTML(ex){
+  if(!ex) return "";
+  const li = a=> a.map(r=> `<li>${escH(r)}</li>`).join("");
+  return (ex.rules && ex.rules.length ? `<div class="hx-rules"><h5>Chuẩn thi đấu & lỗi bị phạt</h5><ul>${li(ex.rules)}</ul></div>` : "")
+    + (ex.how && ex.how.length ? `<div class="hx-how"><h5>Kỹ thuật đúng</h5><ul>${li(ex.how)}</ul></div>` : "")
+    + (ex.mistakes && ex.mistakes.length ? `<div class="hx-how hx-mistakes"><h5>Lỗi thường gặp</h5><ul>${li(ex.mistakes)}</ul></div>` : "")
+    + (ex.breath ? `<div class="hx-breath"><h5>Thở</h5><p>${escH(ex.breath)}</p></div>` : "");
+}
+/** khối "Hướng dẫn" đầy đủ (chuẩn bị + khi thực hiện từ guide, rồi các mục chuyên môn) — ex-guide.js dùng cho bài Hyrox ngoài kho bài */
+function guideHTML(ex){
+  if(!ex) return "";
+  const sents = String(ex.guide || "").split(/(?<=[.!?])\s+/).filter(Boolean);
+  return `<div class="ld-guide exg hx-guide">${sents.length > 1 ? `<div><h5>Tư thế chuẩn bị</h5><p>${escH(sents[0])}</p></div>` : ""}
+    ${sents.length ? `<div><h5>Khi thực hiện</h5><p>${escH(sents.length > 1 ? sents.slice(1).join(" ") : sents[0])}</p></div>` : ""}${proSectionsHTML(ex)}</div>`;
+}
+G.FKHyroxEx = { CATS, LIST, GYM_REFS, ALTS, EQUIP, PRO, BREATH, alternativesFor, byName, proSectionsHTML, guideHTML, byId: id=> LIST.find(x=> x.id === id) || null,
   M3D_ACTS, M3D_OF, M3D_SHARED, M3D_NOCLIP, NO3D, YT, YT_NOTE, YT_GYM, YT_EXDB, mediaBase, mediaGender, mediaOfAct, mediaFor, ytKey, ytIds, ytNote };
 })(typeof window !== "undefined" ? window : globalThis);

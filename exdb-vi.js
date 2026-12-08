@@ -91,8 +91,23 @@ var EXDB_VI = window.EXDB_VI = window.EXDB_VI || {};
   /* Điểm khớp (0 = không khớp). So khớp theo ĐẦU TỪ (gõ "ta" không dính "tay").
      Cụm từ ở đầu tên > cụm từ trong tên > đủ mọi từ trong tên > đủ mọi từ trong khoá phụ. */
   const wordHas = (s, t) => (" " + s).includes(" " + t);
+  /* v115 (QA Q4f): chuẩn hoá số nhiều / biến thể tiếng Anh ở CẢ hai phía (từ khoá + tên bài) — "Seated Cable Rows" khớp bài chuẩn
+     "Seated Cable Row" (trước: "rows" không khớp đầu từ "row" → bài chuẩn bị loại, chỉ còn bài một tay "…Pulley Rows" lên đầu). */
+  const stemW = w => {
+    if(w.length <= 3 || /(ss|us|is)$/.test(w)) return w;
+    if(/(ss|sh|ch|x)es$/.test(w)) return w.slice(0, -2);
+    if(/ies$/.test(w)) return w.slice(0, -3) + "y";
+    return w.endsWith("s") ? w.slice(0, -1) : w;
+  };
+  const stemS = s => String(s || "").split(" ").map(stemW).join(" ");
   function scoreKey(k, q){
     if(!q) return 1;
+    const s1 = scoreKey0(k, q);
+    if(s1 >= 95) return s1;
+    let st = k._st; if(!st){ st = k._st = { vi: stemS(k.vi), en: stemS(k.en), all: stemS(k.all), compact: k.compact }; }
+    return Math.max(s1, scoreKey0(st, stemS(q)));
+  }
+  function scoreKey0(k, q){
     const toks = q.split(" ").filter(Boolean);
     const inAll = s => toks.every(t => wordHas(s, t));
     let s = 0;

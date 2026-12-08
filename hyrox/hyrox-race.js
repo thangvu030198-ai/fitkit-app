@@ -696,6 +696,7 @@
   function bindHold(btn) {
     if (!btn) return;
     var t0 = 0, raf = 0, to = 0, active = false, firedAt = 0, legAtDown = -1;
+    var guard = btn._hxGuard || (btn._hxGuard = (G.FKHyrox && G.FKHyrox.holdGuard ? G.FKHyrox.holdGuard() : null));   // v115 (QA Q3): chống bấm xuyên sau khi giữ xong
     var rafFn = G.requestAnimationFrame ? G.requestAnimationFrame.bind(G) : function (f) { return setTimeout(f, 16); };
     var cafFn = G.cancelAnimationFrame ? G.cancelAnimationFrame.bind(G) : clearTimeout;
     function setP(p) { btn.style.setProperty("--p", p.toFixed(3)); }
@@ -703,6 +704,7 @@
     function down(e) {
       if (btn.getAttribute("data-mode") !== "hold" || active || !S || S.paused) return;
       if (e && e.button > 0) return;
+      if (guard && guard.blocked()) return;
       active = true; legAtDown = S.leg; t0 = perfNow(); btn.classList.add("is-holding"); btn.classList.remove("is-short");
       try { if (e && e.pointerId != null && btn.setPointerCapture) btn.setPointerCapture(e.pointerId); } catch (x) { /* */ }
       vib(12);
@@ -712,8 +714,9 @@
     function fire() {
       if (!active) return;
       /* chặng đã tự chuyển (tốc độ máy / GPS / đủ vòng) trong lúc đang giữ → huỷ, không được xong luôn chặng kế */
-      if (!S || S.leg !== legAtDown || btn.getAttribute("data-mode") !== "hold") { end(); setP(0); firedAt = perfNow(); return; }
+      if (!S || S.leg !== legAtDown || btn.getAttribute("data-mode") !== "hold") { end(); setP(0); firedAt = perfNow(); if (guard) guard.fired(); return; }
       end(); setP(0); vib([25, 40, 25]); firedAt = perfNow();
+      if (guard) guard.fired();   // ngón tay còn trên nút: lần thả + click kế tiếp KHÔNG được bấm nút mới hiện ra (TỚI TRẠM, tổng kết…)
       btn.classList.add("is-fired"); setTimeout(function () { btn.classList.remove("is-fired"); }, 400);
       completeNow();
     }
@@ -727,10 +730,10 @@
     btn.addEventListener("pointercancel", up);
     btn.addEventListener("pointerleave", function (e) { if (!btn.hasPointerCapture || !btn.hasPointerCapture(e.pointerId)) up(); });
     btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-    btn.addEventListener("keydown", function (e) { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); if (btn.getAttribute("data-mode") === "tap") { if (perfNow() - firedAt > 700) arrive(); } else down(null); } });
+    btn.addEventListener("keydown", function (e) { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); if (btn.getAttribute("data-mode") === "tap") { if (!(guard && guard.blocked()) && perfNow() - firedAt > 700) arrive(); } else down(null); } });
     btn.addEventListener("keyup", function (e) { if (e.key === " " || e.key === "Enter") up(); });
     /* nhả tay sau khi giữ xong cũng sinh ra "click" → bỏ qua, nếu không sẽ tự bấm luôn "Tới trạm" */
-    btn.addEventListener("click", function () { if (btn.getAttribute("data-mode") === "tap" && perfNow() - firedAt > 700) arrive(); });
+    btn.addEventListener("click", function () { if (btn.getAttribute("data-mode") === "tap" && !(guard && guard.blocked()) && perfNow() - firedAt > 700) arrive(); });
   }
   function arrive() {
     if (S && C().arriveStation(S, Date.now())) { vib(15); holdMode(); update(); persist(); }
@@ -816,7 +819,7 @@
     hxLoading = true;
     var token = ++hxToken, view = els.view;
     var p;
-    try { ensureImportMap(); p = import(runBase() + "hyrox-run3d.js?v=t6.2"); } catch (e) { p = Promise.reject(e); }
+    try { ensureImportMap(); p = import(runBase() + "hyrox-run3d.js?v=t6.3"); } catch (e) { p = Promise.reject(e); }
     p.then(function (mod) {
       if (token !== hxToken || screen !== "live" || !S) return null;
       var H = mod.HyroxRun3D || mod.default;

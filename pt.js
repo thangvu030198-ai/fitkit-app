@@ -715,7 +715,9 @@ function renderHomeScreen(){
 
   const ptSoon = [...(state.coachUpcoming||[])].filter(u=> sessStart(u) > new Date(now.getTime()-2*3600000)).slice(0,3);
   const events = nextReminderEvents(3);
-  const first = escapeHtml((p.name||(cloud.user&&cloud.user.name)||"bạn").trim().split(" ").slice(-1)[0]);
+  /* v115 (QA Q4b): tên mặc định "Vận Động Viên" không phải tên riêng → "bạn" (trước: cắt từ cuối → "Viên") */
+  const first = escapeHtml(typeof fkGreetName === "function" ? (fkGreetName(p, "") || fkGreetName({ name: cloud.user && cloud.user.name }, "bạn"))
+    : (p.name||(cloud.user&&cloud.user.name)||"bạn").trim().split(" ").slice(-1)[0]);
   const hour = now.getHours();
   const hello = hour<11 ? "Chào buổi sáng" : hour<14 ? "Chào buổi trưa" : hour<18 ? "Chào buổi chiều" : "Chào buổi tối";
 

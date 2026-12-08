@@ -542,18 +542,44 @@
       updEl.setAttribute("role", "status"); updEl.setAttribute("aria-live", "polite");
       updEl.innerHTML = `<span class="fk-update-t">Có bản mới — tải lại để cập nhật</span><button type="button" class="fk-update-go">Tải lại</button><button type="button" class="fk-update-x" aria-label="Để sau">✕</button>`;
       updEl.querySelector(".fk-update-go").addEventListener("click", ()=>{ try{ location.reload(); }catch(e){} });
-      updEl.querySelector(".fk-update-x").addEventListener("click", ()=>{ updEl.classList.remove("on"); setTimeout(()=>{ try{ updEl.remove(); }catch(e){} }, 300); });
+      updEl.querySelector(".fk-update-x").addEventListener("click", ()=>{ updEl.classList.remove("on"); ROOT.classList.remove("fk-upd-on"); setTimeout(()=>{ try{ updEl.remove(); }catch(e){} }, 300); });
       (D.body || ROOT).appendChild(updEl);
-      requestAnimationFrame(()=> updEl.classList.add("on"));
+      /* v115 (QA Q2): dải KHÔNG được che nút điều hướng ("Quay lại" của buổi tập, nút đóng sheet…) → khung app lùi xuống đúng chiều cao dải
+         (html.fk-upd-on, ui-kit.css); mọi lớp phủ trong #app-shell (sheet, màn tập, màn Hyrox) đi theo. */
+      const fit = ()=>{ try{ ROOT.style.setProperty("--fk-upd-h", Math.ceil((updEl.offsetTop || 10) + (updEl.offsetHeight || 48) + 6) + "px"); ROOT.classList.add("fk-upd-on"); }catch(e){} };
+      requestAnimationFrame(()=>{ updEl.classList.add("on"); fit(); });
     }catch(e){}
   }
+  /* v115: móc cho test 166 (gọi lại với navigator.serviceWorker giả; reset trạng thái dải) */
+  window.fkSWUpdate = { watch: ()=> watchServiceWorker(), shown: ()=> updShown, _reset(){ updShown = false; try{ if(updEl) updEl.remove(); }catch(e){} updEl = null; try{ ROOT.classList.remove("fk-upd-on"); }catch(e){} } };
   function watchServiceWorker(){
     try{
       const sw = navigator.serviceWorker;
       if(!sw || isNativeApp()) return;
-      let hadController = !!sw.controller;                       // lần cài đầu tiên: controllerchange KHÔNG phải "bản mới"
-      sw.addEventListener("controllerchange", ()=>{ if(hadController) showUpdateBar(); hadController = true; });
-      sw.addEventListener("message", e=>{ const d = e && e.data; if(d && d.type === "FK_SW_ACTIVATED" && hadController) showUpdateBar(); });
+      /* v115 (QA Q2): CHỈ báo khi có bản mới THAY bản cũ đang điều khiển trang.
+         Lần cài đầu (trang mở khi chưa có SW): sw.js gọi clients.claim() → "controllerchange" (không phải bản mới) rồi mới gửi FK_SW_ACTIVATED.
+         Bản cũ đặt hadController = true ở controllerchange → tin FK_SW_ACTIVATED tới sau bị coi là "bản mới" → dải hiện ngay lần đầu vào trang.
+         Nay: phiên bản đang chạy = phiên bản của SW điều khiển trang lúc mở (hỏi GET_VERSION) hoặc của lần cài đầu; chỉ báo khi khác. */
+      /* "trang có SW điều khiển lúc MỞ" lấy từ Navigation Timing (workerStart > 0 = yêu cầu trang đi qua SW) — KHÔNG lấy sw.controller lúc hàm này chạy:
+         lần cài đầu SW cài nhanh có thể claim TRƯỚC khi ui-kit chạy (đo Playwright: ~1/3 lần) → controller đã có → bị tưởng là "SW cũ" → dải hiện sai. */
+      const navCtl = (()=>{ try{ const n = performance.getEntriesByType && performance.getEntriesByType("navigation")[0]; if(n && typeof n.workerStart === "number") return n.workerStart > 0; }catch(e){} return null; })();
+      const ctlAtLoad = navCtl != null ? navCtl : !!sw.controller;
+      let curVer = "", firstClaimSeen = !ctlAtLoad && !!sw.controller;   // đã claim trước khi kịp nghe → lần claim đầu đã qua
+      const askVer = ()=>{ try{ if(sw.controller && sw.controller.postMessage) sw.controller.postMessage({ type:"GET_VERSION" }); }catch(e){} };
+      if(sw.controller) askVer();
+      const isNew = ver=>{
+        if(!ver) return ctlAtLoad || !!curVer;                 // không có số phiên bản: chỉ tin khi trang ĐÃ có SW cũ điều khiển
+        if(!curVer){ if(ctlAtLoad) return true; curVer = ver; return false; }   // lần cài đầu → ghi nhận, không báo
+        return ver !== curVer;
+      };
+      sw.addEventListener("controllerchange", ()=>{
+        if(!ctlAtLoad && !firstClaimSeen){ firstClaimSeen = true; return; }     // lần cài đầu: SW chiếm quyền điều khiển — không phải bản mới
+        if(ctlAtLoad || curVer) showUpdateBar();
+      });
+      sw.addEventListener("message", e=>{ const d = e && e.data; if(!d) return;
+        if(d.type === "FK_SW_VERSION" && d.version){ if(!curVer) curVer = String(d.version); return; }
+        if(d.type === "FK_SW_ACTIVATED" && isNew(d.version ? String(d.version) : "")) showUpdateBar();
+      });
       // quay lại app sau ≥ 30 phút → hỏi máy chủ có sw.js mới không (PWA mở nhiều ngày không tắt vẫn nhận bản mới)
       let last = Date.now();
       D.addEventListener("visibilitychange", ()=>{

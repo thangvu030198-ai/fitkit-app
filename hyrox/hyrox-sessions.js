@@ -551,7 +551,13 @@ function legendHTML(){ return `<div class="hxs-legend"><span><i class="is-run"><
 function structChips(x){ const seen = []; x.parts.forEach(p=>{ const l = partLabel(p).replace(/ · nghỉ.*$/, ""); if(!seen.includes(l)) seen.push(l); }); return seen.slice(0, 3); }
 const groupOf = id=> GROUPS.find(g=> g.id === id) || GROUPS[0];
 /** thời lượng hiển thị (phút): ước lượng thật từ các bước + 10 phút khởi động/thả lỏng, làm tròn 5 */
-function minutesOf(x){ const e = estimateSec(x) / 60 + 10; return Math.max(15, Math.round(e / 5) * 5); }
+/* v115 (QA Q4d): MỘT hàm cho mọi nơi hiện "~phút" của buổi (thẻ ngày, lịch tuần, kho buổi, giới thiệu buổi, AI) — trước: giới thiệu buổi chỉ tính phần
+   chính (~22) còn thẻ ngoài +10′ khởi động/thả lỏng (~30). steps (tuỳ chọn) = các bước đã dựng của CHÍNH lần chơi (bài thay thế, hạng). */
+const WARM_COOL_MIN = 10;
+function minutesOf(x, steps){
+  const sec = Array.isArray(steps) ? Math.round(steps.reduce((a, s)=> a + stepSec(s), 0)) : estimateSec(x);
+  return Math.max(15, Math.round((sec / 60 + WARM_COOL_MIN) / 5) * 5);
+}
 
 /* ---------- giáo án: buổi → danh sách bài của ngày tập (lịch tuần, màn Tập luyện, lịch sử Gym dùng chung) ---------- */
 const tgtTxt = t=> t.m ? (t.m >= 1000 && t.m % 1000 === 0 ? `${t.m / 1000} km` : `${vn(t.m)} m`) : t.reps ? `${t.reps} lần` : t.cal ? `${t.cal} cal` : t.sec ? (t.sec >= 60 ? `${Math.round(t.sec / 60)} phút` : `${t.sec} giây`) : "";

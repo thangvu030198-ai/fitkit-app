@@ -16,6 +16,9 @@ module.exports = {
       const ty = app.evj(`["st-legs","sim-half-a","nm-sim-full","t-wb","rc-walk","th-4x1k","cr-4x1k","nm-strength"].map(FKHyroxP0.typeOf)`);
       assert.deepEqual(ty, ["strength", "sim", "sim", "test", "recovery", "run", "station", "strength"]);
       app.ev(`FKHyrox.setProfile({ raceDate:"2027-03-06" }); FKHyroxPlans.sync(true)`);
+      /* v115 (Q4a): ngày đua 06/03/2027 tuần đua cách 13 tuần > giáo án 8 tuần → TUẦN CHUẨN BỊ (ghi rõ còn mấy tuần tới tuần 1) thay cho "Tuần 1/8" không giải thích */
+      assert.match(app.ev(`FKHyroxP0UI.weekHTML()`), /Tuần chuẩn bị · còn 6 tuần tới tuần 1\/8 · Giai đoạn Nền/);
+      app.ev(`FKHyrox.setProfile({ raceDate:"2027-01-22" }); FKHyroxPlans.sync(true)`);   // còn 7 tuần → tuần 1/8
       assert.match(app.ev(`FKHyroxP0UI.weekHTML()`), /Tuần 1\/8 · Giai đoạn Nền/);
       app.setNow(null);
     });
@@ -24,7 +27,9 @@ module.exports = {
       const h = app.ev(`FKHyroxP0UI.weekFullHTML()`);
       assert.equal((h.match(/class="hxw-day /g) || []).length, 7);
       for(const w of ["CHẠY", "TRẠM", "KIỂM TRA", "PHỤC HỒI", "Làm quen trạm A + sức mạnh", "~30 phút · 14 khối · Vừa", "Hôm nay", "Lịch tuần này"]) assert.ok(h.includes(w), w);
-      assert.equal((h.match(/role="checkbox"/g) || []).length, 3, "T2, T3, T5 (hôm nay)");
+      /* v115 (Q4a): T2, T3 là ngày TRƯỚC ngày bắt đầu giáo án (Thứ 5) → không thuộc x/y tuần này, không có ô tick (trước: tick làm "0/3" nhảy "1/4") */
+      assert.equal((h.match(/role="checkbox"/g) || []).length, 1, "chỉ T5 (hôm nay)");
+      assert.ok(h.includes("Trước ngày bắt đầu"));
       assert.equal((h.match(/data-hxw-play=/g) || []).length, 4);
       assert.match(h, /aria-label="Chơi buổi Kiểm tra chạy 5 km"/);
       app.setNow(null);

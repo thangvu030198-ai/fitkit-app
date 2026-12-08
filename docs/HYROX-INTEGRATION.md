@@ -275,3 +275,22 @@ Phản hồi chủ app (kèm ảnh VĐV đẩy xe ở giải): tư thế đẩy 
 - **Kho bài (`hyrox-exercises.js` · `PRO`, `BREATH`):** 8 trạm + chạy 1 km + chạy sau trạm + roxzone có `how` (Kỹ thuật đúng), `mistakes` (Lỗi thường gặp), `breath` (Thở) — hiện ở chi tiết bài (`hyrox-home.js`). Sửa hướng dẫn đẩy xe, kéo xe, SkiErg, chèo, xách tạ, lunge, đẩy máy chạy.
 - **Giáo án (`hyrox-plans.js`):** giai đoạn `deload` ("Giảm tải"): 8 tuần → tuần 5 (kèm 5 km); 12 tuần → tuần 4 và 8 (kèm kiểm tra), nửa race tuần 5 + 7, race đủ tuần 9; tuần giảm tải bỏ 1 buổi chạy nhẹ + buổi sức mạnh (nhẹ hơn ≥ 30 %). P0: tuần giảm tải như taper khi xếp lại buổi lỡ.
 - Test: 164 (mới), sửa 121, 137, 140, 158, 160, 161, 163.
+
+## 16. v115 — sửa lỗi QA bản thật v114 (08/12/2026)
+
+QA: `E:\khovideogym\clips\_hyrox_release\qa_v114\` (QA_sheet.jpg). Ảnh trước/sau + công cụ: `E:\khovideogym\clips\_hyrox_release\v115\Q_*.png`, `tools\q_*.js` (Playwright, trình duyệt riêng, `context.route`: 8814 = v114, 8815 = v115).
+
+| # | Lỗi | Gốc | Sửa | Test |
+|---|---|---|---|---|
+| 1 CAO | Người mới chọn Hyrox ngay sau onboarding → kẹt | Bảng chọn bộ môn mở trên màn "Kế hoạch đã sẵn sàng" (z 105, nền inert gồm cả `#sheet-backdrop`); chọn Hyrox → thiết lập 60 giây mở trong sheet z 40 (DƯỚI + inert) và `openSheet` inert luôn màn kế hoạch | Chọn Hyrox = `fkPlanReadyLeave` (như "Xem Trang chủ trước") rồi bật Hyrox; `autoSetup` chờ khi `fkOverlayBusy()`; sheet mở khi lớp phủ còn hiện → `fk-sheet-top` (z 125) + gỡ inert; bảng chọn bộ môn inert nền. Fitness giữ màn kế hoạch | 165 |
+| 2 TB | "Có bản mới" lần đầu vào trang, che "Quay lại" | Lần cài SW đầu: `controllerchange` (claim) đặt `hadController = true` rồi `FK_SW_ACTIVATED` tới → coi là bản mới | So phiên bản (GET_VERSION / lần cài đầu), "có SW lúc mở" theo `workerStart` (claim có thể xảy ra trước khi ui-kit chạy); `html.fk-upd-on` đẩy khung app xuống dưới dải. Đo 6 lần cài đầu: v114 6/6 hiện dải, v115 0/6 | 166 |
+| 3 TB | Giữ > 0,75 s → bấm xuyên "BỎ QUA NGHỈ" (thi thử: "TỚI TRẠM") | Nút đổi chế độ dưới ngón tay; chặn chỉ 600/700 ms tính từ lúc xong | `FKHyrox.holdGuard()`: nuốt lần thả + click kế (capture), khoá 400 ms sau khi thả — workout + race | 167 |
+| 4a | "TUẦN 1/8" vs "TUẦN 0/8"; "0/3" → "1/4"; "8 tuần" vs "còn 12 tuần" | `finishSetup` đặt `hx.week = 0`, `sync` bỏ qua khi có buổi Gym dở; Lịch tuần đọc số lưu; ngày trước ngày bắt đầu vào x/y khi tick; tuần 1 lặp không giải thích | `weekOf/weekLabel` một nguồn; TUẦN CHUẨN BỊ (còn N tuần tới tuần 1) + câu giải thích ở màn kết; `sync(true, true)`; ngày trước bắt đầu ngoài x/y | 168, 156/157 (sửa kỳ vọng) |
+| 4b | "Chào buổi sáng, Viên" | cắt từ cuối tên mặc định | `fkGreetName` → "bạn" | 169 |
+| 4c | Cắt chữ màn kế hoạch | thẻ `.card` (overflow hidden) co trong cột flex | `.ob-ready-body > *{ flex-shrink:0 }` | 169 |
+| 4d | ~22 vs ~30 phút | giới thiệu buổi tính riêng phần chính | `minutesOf(x, steps)` mọi nơi | 169 |
+| 4e | Đẩy xe từ lịch: "thân nghiêng khoảng 45°" | ex-guide khớp TÊN với bài lõi Gym `sledpush` | `FKHyroxEx.guideHTML/proSectionsHTML` một nguồn; bài lõi Gym cập nhật | 169, 164 (sửa) |
+| 4f | "Seated Cable Rows" → bài một tay | "rows" ≠ đầu từ "row" → bài chuẩn bị loại | chuẩn hoá số nhiều 2 phía (`exdb-vi.js`) | 169 |
+| 4g | Không thấy "Nguồn dữ liệu & bản quyền" | chỉ ở cuối thẻ Tài khoản (Hồ sơ) | thêm nút ở menu ☰ | 169 |
+| 4h | "MỚI TẬP" khi chọn 6 th–2 năm | — | CHỦ Ý: ≤ 3 buổi/tuần → Full Body 3 buổi (mẫu cấp Mới tập); 4+ buổi → mẫu Trung bình. Không đổi | 169 |
+| 5 | Đẩy xe thi thử trông ~45° | Clip ĐÚNG (Work_SledPush mới, 41 khung): thân pelvis→neck_01 = **29,9°** ở trạm 02 thi thử và buổi tập Box; góc máy chéo 3/4 sau-cao chiếu thành **~52°** trên ảnh | Góc máy riêng `EX_CAM.sled` ngang-thấp → **~37°** trên ảnh; engine t6.3, glb giữ ?v=t6.2 | 170 |

@@ -362,7 +362,7 @@ function aiContext(){
   return [`BỘ MÔN ĐANG TẬP: HYROX (8 × 1 km chạy xen 8 trạm: ${STATIONS.map(s=> s.nameVi).join(" → ")}). Hạng thi: ${divisionLabel(p.division, p.gender)}; mức tạ: ${tr}.`,
     `NGÀY ĐUA: ${p.raceDate ? p.raceDate + (d != null ? ` (còn ${d} ngày)` : "") : "chưa đặt"}; mục tiêu ${fmtSec(p.targetSec, true)}${pr.sec ? `; dự đoán hiện tại ~${fmtSec(pr.sec, true)}` : ""}${h.racePB ? `; PB mô phỏng ${fmtSec(h.racePB, true)}` : ""}.`,
     `PACE 1 KM GẦN NHẤT: ${p.runPaceSec ? fmtSec(p.runPaceSec) + "/km" : "chưa có"}. PB TRẠM: ${pb || "chưa có"}.`,
-    pl && pl.sport === "hyrox" && pl.hx ? `GIÁO ÁN HYROX: ${pl.name} — tuần ${pl.hx.week}/${pl.hx.weeks} (${pl.hx.phase || ""}).` : "",
+    pl && pl.sport === "hyrox" && pl.hx ? `GIÁO ÁN HYROX: ${pl.name} — ${G.FKHyroxPlans && G.FKHyroxPlans.weekLabel ? G.FKHyroxPlans.weekLabel(pl).toLowerCase() : "tuần " + pl.hx.week + "/" + pl.hx.weeks} (${pl.hx.phase || ""}).` : "",
     "Khi tư vấn: lấy chạy làm trục, ưu tiên chạy sau trạm (compromised running); app chưa kết nối đồng hồ / nhịp tim."].filter(Boolean).join("\n");
 }
 
@@ -516,6 +516,37 @@ function wrap(){
   W("recordExerciseResult", function(orig, a){ const r = orig.apply(this, a); try{ const k = String(a[0] || ""); if(/^c:/.test(k) && G.FKHyroxEx && G.FKHyroxEx.LIST.some(x=> "c:" + x.name === k) && state.setHist && state.setHist[k]) state.setHist[k].sport = "hyrox"; }catch(e){} return r; });
 }
 
-const api = G.FKHyrox = { ready:true, STATIONS, TIERS, DIVS, GENDERS, HANOI, stationSpec, tierOf, divisionLabel, getProfile, setProfile, saveRaceResult, shareRace, raceShareText, saveWorkoutResult, shareWorkout, workoutShareText, loadWorkout, openWorkout, lastWorkoutSummary:null, predict, daysToRace,
+/* v115 (QA Q3) — chống "bấm xuyên" sau nút GIỮ ĐỂ XONG (màn chơi buổi tập + thi thử).
+   Giữ đủ lâu → khối xong NGAY khi ngón tay còn đặt trên nút → màn kế (nghỉ: "BỎ QUA NGHỈ"; thi thử: "TỚI TRẠM"; tổng kết…) hiện dưới ngón tay
+   → lúc thả tay, sự kiện thả/click rơi vào nút MỚI (đo QA: giữ > ~0,75 s là mất phần nghỉ, bước 6 → 8). Cách chặn:
+   fired() khi giữ xong → nuốt lần thả + click KẾ TIẾP (bắt ở pha capture của document, mọi nút), sau khi thả khoá thêm TAP_LOCK_MS cho nút mới;
+   blocked() = đang chờ thả hoặc còn trong thời gian khoá (nút giữ / chạm của màn chơi kiểm trước khi xử lý). Không có lần thả (mất con trỏ) → tự mở sau 8 s. */
+const TAP_LOCK_MS = 400;
+function holdGuard(o){
+  o = o || {};
+  const now = typeof o.now === "function" ? o.now : ()=> (G.performance && performance.now ? performance.now() : Date.now());
+  const doc = o.doc || (typeof document !== "undefined" ? document : null), lockMs = o.lockMs > 0 ? o.lockMs : TAP_LOCK_MS;
+  let swallow = false, lockUntil = 0, onUp = null, onClick = null, tSafe = 0, tOff = 0, swallowed = 0;
+  const off = ()=>{ try{ if(doc && doc.removeEventListener){ if(onUp){ ["pointerup", "pointercancel", "keyup"].forEach(t=> doc.removeEventListener(t, onUp, true)); } if(onClick) doc.removeEventListener("click", onClick, true); } }catch(e){}
+    onUp = onClick = null; clearTimeout(tSafe); clearTimeout(tOff); };
+  function released(){ if(!swallow) return; swallow = false; lockUntil = now() + lockMs; clearTimeout(tSafe); clearTimeout(tOff); tOff = setTimeout(off, lockMs + 60); }
+  return {
+    fired(){
+      off(); swallow = true; lockUntil = Infinity;
+      if(doc && doc.addEventListener){
+        onUp = ()=> released();
+        onClick = e=>{ if(swallow || now() < lockUntil){ swallowed++; try{ e.preventDefault(); e.stopPropagation(); if(e.stopImmediatePropagation) e.stopImmediatePropagation(); }catch(x){} } };
+        ["pointerup", "pointercancel", "keyup"].forEach(t=> doc.addEventListener(t, onUp, true));
+        doc.addEventListener("click", onClick, true);
+      }
+      tSafe = setTimeout(released, 8000);
+    },
+    released,
+    blocked(){ return swallow || now() < lockUntil; },
+    dispose(){ off(); swallow = false; lockUntil = 0; },
+    stats(){ return { swallow, lockUntil, swallowed }; },
+  };
+}
+const api = G.FKHyrox = { ready:true, holdGuard, TAP_LOCK_MS, STATIONS, TIERS, DIVS, GENDERS, HANOI, stationSpec, tierOf, divisionLabel, getProfile, setProfile, saveRaceResult, shareRace, raceShareText, saveWorkoutResult, shareWorkout, workoutShareText, loadWorkout, openWorkout, lastWorkoutSummary:null, predict, daysToRace,
   fmtSec, parseTime, setTxt, icon, makeItem, exOf, timedItem, setRowHTML, bindSetRows, recordRows, aiContext, activate, deactivate, active, store, save, loadRace, openRace, rerender, lastRaceSummary:null, _esc: esc };
 })(typeof window !== "undefined" ? window : globalThis);

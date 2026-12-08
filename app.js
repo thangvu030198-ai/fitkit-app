@@ -823,7 +823,8 @@ function openMainMenu(){
       ${R("goto('profile');closeSheet();", "person", "Hồ sơ", "Tài khoản · cài đặt", "ho so cua toi tai khoan cai dat giao dien", true)}
     </div>
     <p class="small-note te-menu-empty" role="status" aria-live="polite" hidden style="display:none;margin-top:8px;"></p>
-    <p class="small-note" style="margin-top:14px;text-align:center;">TapEasy — Huấn luyện &amp; dinh dưỡng khoa học</p>
+    ${typeof openCreditsSheet === "function" ? `<button type="button" class="btn btn-ghost btn-block te-menu-credits" onclick="closeSheet();setTimeout(openCreditsSheet,120);" style="margin-top:10px;"><span class="material-symbols-rounded">copyright</span>Nguồn dữ liệu &amp; bản quyền</button>` : ""}
+    <p class="small-note" style="margin-top:6px;text-align:center;">TapEasy — Huấn luyện &amp; dinh dưỡng khoa học</p>
   `);
   teMenuWatch();
   teMenuBindSearch();
@@ -1007,7 +1008,7 @@ let onSheetCloseHook = null; // hàm dọn dẹp (vd: tắt camera) khi sheet đ
 /* openSheet(html, opts) — opts.text = true → nội dung là CHỮ THUẦN (escape toàn bộ, QS-22).
    QU-29: sheet là hộp thoại thật — role="dialog" aria-modal, nhãn = tiêu đề đầu tiên, đưa focus vào sheet,
    giữ focus trong sheet (Tab/Shift+Tab), nền phía sau `inert`, Esc đóng, đóng xong trả focus về nút đã mở. */
-let _sheetReturnFocus = null, _sheetInert = [];
+let _sheetReturnFocus = null, _sheetInert = [], _sheetLifted = false;
 function openSheet(html, opts){
   const sc = $("#sheet-content"), bd = $("#sheet-backdrop");
   const body = opts && opts.text ? `<p class="small-note">${escapeHtml(toastPlain(html))}</p>` : html;
@@ -1046,6 +1047,12 @@ function fkSheetA11yOpen(sc, bd, wasOpen){
     const ae = document.activeElement;
     _sheetReturnFocus = ae && ae !== document.body && !(sc.contains && sc.contains(ae)) ? ae : null;
     _sheetInert = [];
+    /* v115 (QA Q1): sheet mở khi một lớp phủ toàn màn (màn "Kế hoạch đã sẵn sàng", z 105) đang mở và đã làm nền — kể cả #sheet-backdrop — inert
+       → trước đây sheet nằm DƯỚI lớp phủ VÀ bị inert = kẹt màn hình. Nay sheet luôn nổi trên cùng (lớp fk-sheet-top) và nhận thao tác;
+       đóng sheet → trả lại đúng trạng thái cho lớp phủ còn mở. */
+    _sheetLifted = false;
+    if(bd.hasAttribute && bd.hasAttribute("inert")){ bd.removeAttribute("inert"); _sheetLifted = true; }
+    if(_sheetLifted || fkPlanReadyOpen()){ bd.classList.add("fk-sheet-top"); _sheetLifted = true; }
     const host = bd.parentNode;
     if(host && host.children) [...host.children].forEach(el=>{
       if(el === bd || el.id === "toast" || !el.setAttribute || (el.hasAttribute && el.hasAttribute("inert"))) return;
@@ -1059,6 +1066,8 @@ function fkSheetA11yOpen(sc, bd, wasOpen){
 function fkSheetA11yClose(){
   _sheetInert.forEach(el=>{ try{ el.removeAttribute("inert"); }catch(e){} });
   _sheetInert = [];
+  if(_sheetLifted){ _sheetLifted = false; const bd = $("#sheet-backdrop");
+    try{ bd.classList.remove("fk-sheet-top"); if(fkPlanReadyOpen() && _obReadyInert.includes(bd)) bd.setAttribute("inert", ""); }catch(e){} }
   const rf = _sheetReturnFocus; _sheetReturnFocus = null;
   if(rf && rf.focus && rf.isConnected !== false && !(rf.closest && rf.closest("[inert]"))){ try{ rf.focus({ preventScroll:true }); }catch(e){} }
 }
@@ -1319,6 +1328,21 @@ function finishOnboarding(){
    Số liệu lấy từ CHÍNH hàm tính của app (calcBMR / calcTDEE / calcGoalKcal / calcMacros / recomputeProfile)
    và nuWaterGoal (nutrition.js) — KHÔNG lặp lại công thức ở đây.
    ========================================================================= */
+/* v115 (QA Q4b): tên gọi trong lời chào / tiêu đề. Tên mặc định "Vận Động Viên" (người không nhập tên) KHÔNG phải tên riêng → dùng
+   chữ thay thế (fallback: "bạn" hoặc "" = chào không kèm tên). Tên thật: tên gọi = từ cuối (tên Việt "Nguyễn Văn An" → "An"). */
+const FK_DEFAULT_NAME = "Vận Động Viên";
+function fkIsDefaultName(n){ const s = String(n || "").normalize("NFC").trim().toLowerCase().replace(/\s+/g, " "); return !s || s === FK_DEFAULT_NAME.toLowerCase() || s === "van dong vien"; }
+function fkCallName(p, fallback){
+  const n = String((p && p.name) || "").trim();
+  if(fkIsDefaultName(n)) return fallback == null ? "" : fallback;
+  return n;
+}
+function fkGreetName(p, fallback){
+  const n = fkCallName(p, "");
+  if(!n) return fallback == null ? "" : fallback;
+  const w = n.split(/\s+/).filter(Boolean);
+  return w.length > 1 ? w[w.length - 1] : n;
+}
 function fkPlanSummary(p){
   p = p || state.profile || {};
   const bmr = calcBMR(p);                                                  // Mifflin-St Jeor
@@ -1343,6 +1367,26 @@ function fkPlanSummary(p){
     days, first, trainDays: days.filter(d=> d.n).length, goalLabel: goalDef ? goalDef.label : "", deltaKcal: kcal - tdee };
 }
 let _obReadyInert = [];
+/* v115 (QA Q1): màn "Kế hoạch đã sẵn sàng" là lớp phủ toàn màn (z 105, nền phía sau inert). Lớp khác cần biết nó đang mở
+   (fkPlanReadyOpen) và có MỘT lối rời đúng luồng (fkPlanReadyLeave = như "Xem Trang chủ trước": ẩn + afterFirstOnboarding). */
+function fkPlanReadyOpen(){ const el = $("#ob-ready"); return !!(el && !el.hidden && el.classList.contains("open")); }
+function fkPlanReadyLeave(reason){
+  const el = $("#ob-ready"); if(!fkPlanReadyOpen()) return false;
+  try{ if(typeof fkTrack === "function") fkTrack("plan_ready_leave", { reason: String(reason || "") }); }catch(e){}
+  if(typeof el._later === "function") el._later(); else { hidePlanReady(); if(typeof afterFirstOnboarding === "function") afterFirstOnboarding(); else goto("home"); }
+  return true;
+}
+/* lớp phủ toàn màn đang che app (màn kế hoạch, onboarding, đăng nhập, bảng chọn bộ môn) → việc tự mở (thiết lập Hyrox…) phải chờ */
+function fkOverlayBusy(){
+  try{
+    if(fkPlanReadyOpen()) return "ob-ready";
+    const ob = $("#onboarding"); if(ob && ob.classList.contains("open")) return "onboarding";
+    const au = $("#auth"); if(au && au.classList.contains("open")) return "auth";
+    if(window.FKSport && typeof FKSport.isOpen === "function" && FKSport.isOpen()) return "sport";
+    const bd = $("#sheet-backdrop"); if(bd && bd.classList.contains("open")) return "sheet";
+  }catch(e){}
+  return "";
+}
 function hidePlanReady(){
   const el = $("#ob-ready"); if(!el) return;
   el.classList.remove("open"); el.hidden = true;
@@ -1362,7 +1406,7 @@ function showPlanReady(){
     <div class="ob-ready-top">
       <span class="ob-ready-badge" aria-hidden="true"><span class="material-symbols-rounded">check_circle</span></span>
       <p class="ob-ready-eyebrow">Hồ sơ hoàn tất</p>
-      <h2 class="onboard-hero" id="ob-ready-h" tabindex="-1">Kế hoạch của ${escapeHtml(p.name || "bạn")} đã sẵn sàng</h2>
+      <h2 class="onboard-hero" id="ob-ready-h" tabindex="-1">Kế hoạch của ${escapeHtml(fkCallName(p, "bạn"))} đã sẵn sàng</h2>
       <p class="onboard-sub">Ước lượng theo công thức khoa học từ chỉ số bạn nhập — chỉnh được bất cứ lúc nào trong Hồ sơ.</p>
     </div>
     <section class="card ob-ready-card" aria-labelledby="ob-ready-en">
@@ -1398,7 +1442,7 @@ function showPlanReady(){
   el.hidden = false; el.classList.add("open");
   // hộp thoại toàn màn: nền phía sau không nhận focus / trình đọc màn hình
   _obReadyInert = [];
-  try{ const host = el.parentNode; if(host && host.children) [...host.children].forEach(n=>{ if(n === el || n.id === "toast" || !n.setAttribute || (n.hasAttribute && n.hasAttribute("inert"))) return; n.setAttribute("inert", ""); _obReadyInert.push(n); }); }catch(e){}
+  try{ const host = el.parentNode; if(host && host.children) [...host.children].forEach(n=>{ if(n === el || n.id === "toast" || n.id === "fk-sport" || !n.setAttribute || (n.hasAttribute && n.hasAttribute("inert"))) return; n.setAttribute("inert", ""); _obReadyInert.push(n); }); }catch(e){}
   try{ const h = $("#ob-ready-h"); if(h && h.focus) h.focus({ preventScroll:true }); }catch(e){}
   const later = ()=>{ hidePlanReady(); try{ if(typeof fkTrack === "function") fkTrack("plan_ready_later", {}); }catch(e){} if(typeof afterFirstOnboarding === "function") afterFirstOnboarding(); else goto("home"); };
   const go = $("#ob-ready-go"); if(go) go.onclick = ()=> fkStartFirstWorkout(S);

@@ -28,7 +28,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-const VERSION = 't6.2';
+const VERSION = 't6.3'; // v115 (QA Q5): góc máy ngang-thấp riêng cho đẩy xe (EX_CAM.sled) — clip/glb KHÔNG đổi (ASSET_V giữ t6.2)
 const ASSET_V = 't6.2'; // X: athlete_m/f.glb (Work_SledPush dựng lại + Work_TreadPush mới), props_move.glb (Prop_SledPush), hyrox_run.json đổi → khoá ?v mới (S: tách khỏi VERSION engine)
 /* T1: bối cảnh. tiles = node tile A/B/C trong file; look = nền/sương/đèn/exposure */
 const ENVS = {
@@ -154,6 +154,10 @@ const EX_CAM = { // so với gốc nhân vật (nhìn −Z): front = trước-ph
   carry: { pos: [1.75, 1.4, -2.75], tgt: [0, 0.98, -0.1], lens: 30 },        // N: ôm tạ đi bộ — trước-phải 3/4, thế giới trôi
   tread: { pos: [3.1, 1.45, -1.35], tgt: [0, 0.82, -0.3], lens: 28 },        // N: đẩy máy chạy — ngang 3/4 thấy tay vịn + băng tải
   cable: { pos: [3.3, 1.5, -0.35], tgt: [0, 0.95, -0.95], lens: 27 },        // N: kéo cáp — ngang 3/4 thấy cột puli + dây + cuộn dây
+  /* v115 (QA Q5): đẩy xe (trạm 02 thi thử + buổi tập) — góc ngang-thấp gần vuông góc hướng đẩy. Góc chéo 3/4 sau-cao chung (camera.parallel
+     [2.4, 1.7, 3.0]) làm thân ~30° so với sàn (đo trên engine: pelvis→neck_01 = 29,9°) HIỆN ra ~52° trên ảnh → QA thấy "~45°". Góc này: ~37° trên ảnh,
+     thấy trọn người + xe; x ≤ 2,5 (hàng rào x = 3). */
+  sled: { pos: [2.45, 1.25, 1.0], tgt: [0, 0.58, -0.55], lens: 22 },
 };
 /* Tham số chỉnh được (ghi đè qua opts.tune khi create) */
 const TUNE = {
@@ -1278,7 +1282,8 @@ class Engine {
     const c = st.def.camera_work;
     return { st, pos: c.position, tgt: c.target, fovSq: c.vfov_deg_square || 54.4, kind: 'work' };
   }
-  _parSpec(st) { const P = this.man.camera.parallel, c = (st.id === 3 && P.pull) ? P.pull : P; return { st, pos: c.position_offset, tgt: c.target_offset, lens: c.lens_mm || P.lens_mm || 30, kind: 'par' }; }
+  _parSpec(st) { if (st.id === 2) return { st, ...EX_CAM.sled, kind: 'par' }; // v115 (QA Q5): đẩy xe — góc ngang-thấp (thân thấp hiện đúng)
+    const P = this.man.camera.parallel, c = (st.id === 3 && P.pull) ? P.pull : P; return { st, pos: c.position_offset, tgt: c.target_offset, lens: c.lens_mm || P.lens_mm || 30, kind: 'par' }; }
   _camSpec(st) { return st.move ? this._parSpec(st) : this._workSpec(st); }
   _finishSpec() { return { gate: true, pos: [1.0, 1.45, 3.4], tgt: [0, 2.15, -1.0], fovSq: 62, kind: 'finish' }; } // gần hơn gợi ý D1 (6.6 m) để nhân vật đủ to trên màn dọc
   _camTo(w, dur, spec) {

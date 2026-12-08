@@ -197,7 +197,7 @@
       '<div class="hr-top">' + backBtn("close") + voiceBtn() + '</div>' +
       '<div class="hr-headline"><div class="hero-eyebrow">BUỔI TẬP · ' + esc(g.label.toUpperCase()) + ' · ' + esc(divLabel(o).toUpperCase()) + '</div>' +
       '<h2 class="hr-title">' + esc(x.name) + '</h2><p class="small-note">' + esc(x.goal) + '</p></div>' +
-      '<div class="stat-grid hw-sum3"><div class="stat-box"><div class="num">~' + Math.max(5, Math.round(est / 60)) + '<small> phút</small></div><div class="cap">Thời gian ước</div></div>' +
+      '<div class="stat-grid hw-sum3"><div class="stat-box"><div class="num">~' + (sx.minutesOf ? sx.minutesOf(x, steps) : Math.max(5, Math.round(est / 60))) + '<small> phút</small></div><div class="cap">Cả buổi · gồm khởi động</div></div>' +
       '<div class="stat-box"><div class="num">' + nWork + '</div><div class="cap">Khối làm việc</div></div>' +
       '<div class="stat-box"><div class="num hw-num-sm">' + esc(x.int) + '</div><div class="cap">Cường độ</div></div></div>' +
       '<section class="card hw-struct"><div class="hw-struct-h"><span class="hr-lbl">Cấu trúc buổi</span><span class="hw-struct-pills"><span class="pill">' + esc(x.level) + '</span>' + (x.test ? '<span class="pill hxs-pill-pb">Cập nhật PB</span>' : '') + '</span></div>' +
@@ -804,6 +804,7 @@
   function bindHold(btn) {
     if (!btn) return;
     var t0 = 0, raf = 0, to = 0, active = false, firedAt = 0, idxAtDown = -1;
+    var guard = btn._hxGuard || (btn._hxGuard = (HX() && HX().holdGuard ? HX().holdGuard() : null));   // v115 (QA Q3): chống bấm xuyên sau khi giữ xong
     var rafFn = G.requestAnimationFrame ? G.requestAnimationFrame.bind(G) : function (f) { return setTimeout(f, 16); };
     var cafFn = G.cancelAnimationFrame ? G.cancelAnimationFrame.bind(G) : clearTimeout;
     function setP(p) { btn.style.setProperty("--p", p.toFixed(3)); }
@@ -811,6 +812,7 @@
     function down(e) {
       if (btn.getAttribute("data-mode") !== "hold" || active || !S || S.paused) return;
       if (e && e.button > 0) return;
+      if (guard && guard.blocked()) return;
       active = true; idxAtDown = S.idx + ":" + (S.am ? S.am.bi + "/" + S.am.rounds : "") + ":" + S.emomDone; t0 = perfNow(); btn.classList.add("is-holding"); btn.classList.remove("is-short");
       try { if (e && e.pointerId != null && btn.setPointerCapture) btn.setPointerCapture(e.pointerId); } catch (x) { /* */ }
       vib(12);
@@ -820,13 +822,14 @@
     function fire() {
       if (!active) return;
       var key = S ? S.idx + ":" + (S.am ? S.am.bi + "/" + S.am.rounds : "") + ":" + S.emomDone : "";
-      if (!S || key !== idxAtDown || btn.getAttribute("data-mode") !== "hold") { end(); setP(0); firedAt = perfNow(); return; }   // khối đã tự chuyển trong lúc giữ
+      if (!S || key !== idxAtDown || btn.getAttribute("data-mode") !== "hold") { end(); setP(0); firedAt = perfNow(); if (guard) guard.fired(); return; }   // khối đã tự chuyển trong lúc giữ
       end(); setP(0); firedAt = perfNow();
+      if (guard) guard.fired();   // ngón tay còn trên nút: lần thả + click kế tiếp KHÔNG được bấm nút mới hiện ra (BỎ QUA NGHỈ)
       btn.classList.add("is-fired"); setTimeout(function () { btn.classList.remove("is-fired"); }, 400);
       completeNow();
     }
     function up() { if (!active) return; end(); setP(0); btn.classList.add("is-short"); setTimeout(function () { btn.classList.remove("is-short"); }, 900); }
-    function tap() { if (btn.getAttribute("data-mode") === "tap" && perfNow() - firedAt > 600) completeNow(); }
+    function tap() { if (btn.getAttribute("data-mode") === "tap" && !(guard && guard.blocked()) && perfNow() - firedAt > 600) completeNow(); }
     btn.addEventListener("pointerdown", down);
     btn.addEventListener("pointerup", up);
     btn.addEventListener("pointercancel", up);
@@ -880,7 +883,7 @@
     if (!canWebgl2()) { hide3d("no-webgl2"); return; }
     hxLoading = true;
     var token = ++hxToken, view = els.view, p;
-    try { ensureImportMap(); p = import(runBase() + "hyrox-run3d.js?v=t6.2"); } catch (e) { p = Promise.reject(e); }
+    try { ensureImportMap(); p = import(runBase() + "hyrox-run3d.js?v=t6.3"); } catch (e) { p = Promise.reject(e); }
     p.then(function (mod) {
       if (token !== hxToken || screen !== "live" || !S) return null;
       var H = mod.HyroxRun3D || mod.default;

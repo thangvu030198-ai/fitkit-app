@@ -68,7 +68,9 @@ module.exports = {
       assert.deepEqual(r.run, [true, true, true]);
       assert.match(r.push, /THẤP/); assert.match(r.push, /nửa trước bàn chân/); assert.match(r.push, /30–45°/); assert.ok(!/khoảng 45°, lưng phẳng/.test(r.push), "bỏ hướng dẫn cũ 'thân nghiêng khoảng 45°'");
       assert.match(r.pushHow, /90°/); assert.match(r.B.run, /3 bước hít – 2 bước thở/);
-      const home = read("hyrox/hyrox-home.js"); assert.match(home, /<h5>Lỗi thường gặp<\/h5>/); assert.match(home, /<h5>Thở<\/h5>/);
+      /* v115 (Q4e): các mục chuyên môn dựng ở MỘT nơi (FKHyroxEx.proSectionsHTML) — kho bài (hyrox-home) + ex-guide dùng chung */
+      const home = read("hyrox/hyrox-home.js") + read("hyrox/hyrox-exercises.js"); assert.match(home, /<h5>Lỗi thường gặp<\/h5>/); assert.match(home, /<h5>Thở<\/h5>/);
+      assert.match(read("hyrox/hyrox-home.js"), /FKHyroxEx\.proSectionsHTML\(ex\)/);
       const ss = read("hyrox/hyrox-sessions.js"); assert.ok(!/tay duỗi"\]/.test(ss) && !/thân nghiêng 45°, đạp bằng mũi chân/.test(ss), "mẹo buổi tập cập nhật kỹ thuật đẩy xe");
     });
 

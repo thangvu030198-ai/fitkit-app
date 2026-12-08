@@ -237,11 +237,14 @@ function weekInfo(plan){
   const startD = typeof plan.startedAt === "string" ? plan.startedAt : "";
   const keep = isObj(h.keepMissed) && h.keepMissed.mon === mon && Array.isArray(h.keepMissed.days) ? h.keepMissed.days : [];
   DK.forEach(k=>{ const d = days[k]; d.missed = d.past && !d.rest && d.type !== "race" && !d.done && !(startD && d.date < startD) && !keep.includes(k); });
-  DK.forEach(k=>{ days[k].preStart = !!(startD && days[k].date < startD && !days[k].done); });
-  const list = DK.map(k=> days[k]), sess = list.filter(d=> !d.rest && d.type !== "race" && !d.preStart);   // ngày trước khi bắt đầu giáo án không tính vào x/y
-  const t = P().tplOf(plan.hx && plan.hx.tpl);
-  return { plan, mon, end: addDays(mon, 6), tIdx, days, list, planN: sess.length + list.filter(d=> d.rest && d.note === "dropped").length, doneN: sess.filter(d=> d.done).length,
-    week: plan.hx ? plan.hx.week : 1, weeks: plan.hx ? plan.hx.weeks : 1, phase: plan.hx ? plan.hx.phase : "", phaseLong: phaseLong(plan.hx && plan.hx.phase),
+  /* v115 (QA Q4a): ngày TRƯỚC ngày bắt đầu giáo án không thuộc kế hoạch tuần này — cố định, kể cả khi đã tick/đã tập (trước: tick T2 làm ngày đó
+     "vào" kế hoạch → "0/3 buổi" nhảy thành "1/4"). Ngày đó không có ô tick; buổi đã tập vẫn hiện "đã tập". */
+  DK.forEach(k=>{ days[k].preStart = !!(startD && days[k].date < startD); });
+  const list = DK.map(k=> days[k]), sess = list.filter(d=> !d.rest && d.type !== "race" && !d.preStart);
+  const t = P().tplOf(plan.hx && plan.hx.tpl), wo = P().weekOf ? P().weekOf(plan) : { week: plan.hx ? plan.hx.week : 1, weeks: plan.hx ? plan.hx.weeks : 1, prep:0 };
+  return { plan, mon, end: addDays(mon, 6), tIdx, days, list, planN: sess.length + list.filter(d=> d.rest && d.note === "dropped" && !d.preStart).length, doneN: sess.filter(d=> d.done).length,
+    week: wo.week, weeks: wo.weeks, prep: wo.prep || 0, startMon: wo.startMon || "", weekLabel: P().weekLabel ? P().weekLabel(plan) : `Tuần ${wo.week}/${wo.weeks}`,
+    phase: plan.hx ? plan.hx.phase : "", phaseLong: phaseLong(plan.hx && plan.hx.phase),
     /* X: tuần giảm tải cũng giữ tuần nhẹ (R5) */ taper: !!(plan.hx && (plan.hx.phase === "Taper" || plan.hx.phase === "Giảm tải")), perWeek: t ? (plan.hx.layout ? Object.keys(plan.hx.layout).length : t.perWeek) : sess.length,
     missed: list.filter(d=> d.missed) };
 }
@@ -547,9 +550,9 @@ function finishSetup(a){
   let plan = state.plans[h.planId];
   if(plan && plan.sport === "hyrox" && plan.hx){
     plan.name = t.name; plan.fromTemplate = t.id; plan.startedAt = today();
-    Object.assign(plan.hx, { v:2, tpl:t.id, weeks:t.weeks, layout }); delete plan.hx.ovr; plan.hx.week = 0;
+    Object.assign(plan.hx, { v:2, tpl:t.id, weeks:t.weeks, layout }); delete plan.hx.ovr;
     state.activePlanId = plan.id; h.planId = plan.id;
-    P().sync(true);
+    P().sync(true, true);      // v115 (QA Q4a): dựng NGAY (kể cả khi còn buổi Gym dở) — trước: tuần tạm = 0 ở lại → "TUẦN 0/8"
   } else { plan = P().use(tplId, layout); }
   state.activePlanId = plan.id; h.planId = plan.id;
   let test = "";

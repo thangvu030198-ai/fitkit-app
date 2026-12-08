@@ -117,8 +117,9 @@ function noteTxt(d){
 }
 function dayCardHTML(d){
   const meta = d.rest ? (noteTxt(d) || "Ngủ đủ, đi bộ nhẹ, giãn cơ") : d.type === "race" ? "Dùng \"Mô phỏng race\" trên trang chủ" : `~${d.minutes} phút · ${d.blocks} khối${d.int ? " · " + d.int : ""}`;
-  const extra = [d.today ? `<span class="hxw-chip is-today">Hôm nay</span>` : "", !d.rest && noteTxt(d) ? `<span class="hxw-chip">${esc(noteTxt(d))}</span>` : "", d.equipSwap ? `<span class="hxw-chip">Bài thay thế</span>` : "", d.missed ? `<span class="hxw-chip is-miss">Chưa tập</span>` : ""].join("");
-  const canTick = !d.rest && d.type !== "race" && (d.past || d.today);
+  const extra = [d.today ? `<span class="hxw-chip is-today">Hôm nay</span>` : "", !d.rest && noteTxt(d) ? `<span class="hxw-chip">${esc(noteTxt(d))}</span>` : "", d.equipSwap ? `<span class="hxw-chip">Bài thay thế</span>` : "", d.missed ? `<span class="hxw-chip is-miss">Chưa tập</span>` : "",
+    d.preStart && !d.rest && d.type !== "race" ? `<span class="hxw-chip">Trước ngày bắt đầu</span>` : ""].join("");
+  const canTick = !d.rest && d.type !== "race" && !d.preStart && (d.past || d.today);   // v115 (QA Q4a): ngày trước khi bắt đầu không thuộc x/y tuần này
   return `<div class="hxw-day t-${esc(d.type)}${d.today ? " is-today" : ""}${d.done ? " is-done" : ""}${d.rest ? " is-rest" : ""}${d.missed ? " is-miss" : ""}" data-hxw-day="${d.k}">
     <div class="hxw-dl"><b>${esc(d.k)}</b><small>${esc(X().dm(d.date))}</small></div>
     <div class="hxw-main"><div class="hxw-top">${tagHTML(d)}${extra}</div><b class="hxw-name">${esc(d.name)}</b><small class="hxw-meta">${esc(meta)}</small></div>
@@ -128,7 +129,7 @@ function dayCardHTML(d){
 }
 function headHTML(W){
   const pc = W.planN ? Math.round(W.doneN / W.planN * 100) : 0;
-  return `<div class="hxw-head"><div><span class="hero-eyebrow">Tuần ${W.week}/${W.weeks}${W.phaseLong ? " · Giai đoạn " + esc(W.phaseLong) : ""}</span>
+  return `<div class="hxw-head"><div><span class="hero-eyebrow">${esc(W.weekLabel || ("Tuần " + W.week + "/" + W.weeks))}${W.phaseLong ? " · Giai đoạn " + esc(W.phaseLong) : ""}</span>
       <b class="hxw-range">${esc(X().dm(W.mon))} – ${esc(X().dm(W.end))}</b></div><div class="hxw-cnt"><b>${W.doneN}/${W.planN}</b><small>buổi đã tập</small></div></div>
     <div class="hxw-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${W.planN}" aria-valuenow="${W.doneN}" aria-label="Tiến độ tuần"><i style="width:${pc}%"></i></div>`;
 }
@@ -450,12 +451,13 @@ function drawDone(r){
     <div class="hxsu-top"><span class="hero-eyebrow">Thiết lập xong</span><span class="hxsu-sp"></span><button class="icon-btn" data-su2="close" aria-label="Đóng">${ms("close")}</button></div>
     <h2 class="hxsu-q">${esc(pl.name)}</h2>
     <p class="small-note">${p.raceDate ? `Căn tới ${esc(p.raceName || "ngày đua")} · ${esc(X().dmy(p.raceDate))}${left != null && left >= 0 ? ` · còn ${left} tuần` : ""}` : "Chưa đặt ngày đua — giáo án tính từ hôm nay"} · ${Object.keys(r.layout).length} buổi/tuần (${esc(Object.keys(r.layout).join(", "))})</p>
+    ${W && W.prep ? `<p class="small-note hxsu-prep">${ms("info")}Giáo án dài ${W.weeks} tuần, còn ${left} tuần tới ngày đua → ${W.prep} tuần chuẩn bị trước (tập như tuần 1 · nền); tuần 1/${W.weeks} bắt đầu ${esc(X().dmy(W.startMon))}, tuần ${W.weeks} là tuần đua.</p>` : ""}
     <div class="hxsu-band"><div class="hxb-h"><span class="hxb-t">Dự đoán về đích</span><span class="hxb-conf ${CONF_CLS[b.conf]}">Độ tin cậy ${esc({ low:"thấp", mid:"vừa", high:"cao" }[b.conf])}</span></div>
       <div class="hxb-mid"><b>${esc(fm(b.good, true))} – ${esc(fm(b.tough, true))}</b><small>giữa ${esc(fm(b.mid, true))} · mục tiêu ${esc(fm(p.targetSec, true))}</small></div>${barHTML(b, true)}</div>
     ${r.test ? `<p class="small-note hxsu-test">${ms("timer")}${esc(X().DL[r.test])}: bài kiểm tra 5 km — để dải dự đoán hẹp lại.</p>` : ""}
-    <div class="card-title hxsu-sub">${ms("calendar_month")}Tuần đầu tiên · ${esc(W ? W.phaseLong : "")}</div>
+    <div class="card-title hxsu-sub">${ms("calendar_month")}${W && W.prep ? "Tuần này · chuẩn bị" : "Tuần đầu tiên"} · ${esc(W ? W.phaseLong : "")}</div>
     <div class="hxw-list">${W ? W.list.map(dayCardHTML).join("") : ""}</div>
-    <div class="hxsu-foot"><button type="button" class="btn btn-primary btn-block" data-su2="go">${ms("play_arrow")}Bắt đầu tuần 1</button></div></div>`);
+    <div class="hxsu-foot"><button type="button" class="btn btn-primary btn-block" data-su2="go">${ms("play_arrow")}${W && W.prep ? "Bắt đầu tuần chuẩn bị" : "Bắt đầu tuần 1"}</button></div></div>`);
   const sc = D.getElementById("sheet-content");
   if(sc && sc.addEventListener) sc.addEventListener("click", function h(e){
     const t = e.target && e.target.closest ? e.target.closest("[data-su2]") : null; if(!t) return;
@@ -472,13 +474,24 @@ function needsSetup(){
   const h = H().store(), p = H().getProfile();
   return !h.setup && !p.raceDate && !Object.keys(p.stationPB).length && !(h.runPaceSec > 0) && !(Array.isArray(state.sessions) && state.sessions.some(s=> s && s.sport === "hyrox"));
 }
+/* v115 (QA Q1): lớp phủ toàn màn còn mở (màn "Kế hoạch đã sẵn sàng", onboarding, đăng nhập, bảng chọn bộ môn, sheet khác) → CHỜ rồi thử lại
+   (trước: mở luôn → tờ thiết lập nằm dưới màn kế hoạch z 105 và bị inert = kẹt; hoặc bỏ hẳn nếu đang có sheet). Tối đa ~60 s. */
+function setupBlocked(){
+  try{
+    if(typeof G.fkOverlayBusy === "function"){ if(G.fkOverlayBusy()) return true; }
+    else { const bd = D.getElementById("sheet-backdrop"); if(bd && bd.classList.contains("open")) return true; }
+    if((G.FKHyroxWorkout && G.FKHyroxWorkout.isOpen && G.FKHyroxWorkout.isOpen()) || (G.FKHyroxRace && G.FKHyroxRace.isOpen && G.FKHyroxRace.isOpen())) return true;
+  }catch(e){}
+  return false;
+}
 function autoSetup(){
   if(autoT || !needsSetup()) return;
-  autoT = setTimeout(()=>{ autoT = 0;
+  let tries = 0;
+  const tick = ()=>{ autoT = 0;
     try{ if(!H().active() || !state.onboarded || !needsSetup()) return;
-      const bd = D.getElementById("sheet-backdrop"); if(bd && bd.classList.contains("open")) return;
-      if((G.FKHyroxWorkout && G.FKHyroxWorkout.isOpen && G.FKHyroxWorkout.isOpen()) || (G.FKHyroxRace && G.FKHyroxRace.isOpen && G.FKHyroxRace.isOpen())) return;
-      openSetup(); }catch(e){} }, 1200);
+      if(setupBlocked()){ if(++tries < 75) autoT = setTimeout(tick, 800); return; }
+      openSetup(); }catch(e){} };
+  autoT = setTimeout(tick, 1200);
 }
 function setupPromptHTML(){
   const h = H().store(); if(h.setup && h.setup.done) return "";
@@ -486,5 +499,5 @@ function setupPromptHTML(){
 }
 
 G.FKHyroxP0UI = { bandHTML, barHTML, openWhy, weekHTML, weekFullHTML, dayCardHTML, stripHTML, mountWorkout, clear, onWeekClick, tickDay, missHTML, openReshuffle, keepAsIs,
-  cardHTML, processReply, localReply, onCard, openPicker, openVideos, openSetup, autoSetup, needsSetup, setupPromptHTML, undoBar, _undoEl: ()=> undoEl, _wz: ()=> wz, _setupClick: onSetupClick, _undoMap: undoMap };
+  cardHTML, processReply, localReply, onCard, openPicker, openVideos, openSetup, autoSetup, needsSetup, setupPromptHTML, undoBar, _setupBlocked: setupBlocked, _undoEl: ()=> undoEl, _wz: ()=> wz, _setupClick: onSetupClick, _undoMap: undoMap };
 })(typeof window !== "undefined" ? window : globalThis);

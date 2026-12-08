@@ -80,7 +80,7 @@ Object.assign(EXERCISES, {
   preacher: { name:"Cuốn tạ ghế Scott (Preacher Curls)", muscle:"Tay trước", equipment:"Đòn EZ / Tạ đơn", sets:3, reps:"10-12", restSec:60, img:IMG.muscle_arms,
     guide:"Cánh tay tì lên đệm ghế Scott. Hạ tạ gần duỗi hết (căng tay trước), cuốn lên không nhấc khuỷu khỏi đệm." },
   sledpush: { name:"Đẩy xe trượt (Sled Push)", muscle:"Toàn thân", equipment:"Xe trượt", sets:4, reps:"20 m", restSec:90, img:IMG.muscle_cardio,
-    guide:"Tay nắm cột xe, thân nghiêng ~45°, bước ngắn nhanh, đẩy bằng chân trước. Giữ lưng thẳng, mắt nhìn xuống trước." },
+    guide:"Hai tay nắm phần thấp của cọc xe, khuỷu gập ~90°, thân đổ thấp ~30° so với sàn, lưng thẳng. Đạp bước ngắn, nhanh bằng nửa trước bàn chân, chân sau duỗi, giữ xe trôi đều." },
   wallball: { name:"Ném bóng tường (Wall Ball)", muscle:"Toàn thân", equipment:"Bóng tạ", sets:4, reps:"15-20", restSec:60, img:IMG.muscle_cardio,
     guide:"Ôm bóng trước ngực, squat xuống sâu rồi bật lên ném bóng vào mục tiêu trên tường, bắt bóng và vào luôn lần squat tiếp theo." },
   farmercarry: { name:"Xách tạ đi bộ (Farmer's Carry)", muscle:"Toàn thân / Cẳng tay", equipment:"Tạ đơn / Tạ ấm", sets:4, reps:"40 m", restSec:60, img:IMG.muscle_cardio,

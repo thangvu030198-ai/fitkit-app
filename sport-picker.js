@@ -157,6 +157,9 @@ function open(){
   const host = D.getElementById("app-shell") || D.body;
   el = D.createElement("div"); el.id = "fk-sport"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Chọn bộ môn");
   el.innerHTML = html(); host.appendChild(el);
+  /* v115 (QA Q1): hộp thoại toàn màn → nền phía sau inert (như màn "Kế hoạch đã sẵn sàng" / sheet); đóng → trả lại đúng những gì đã đặt */
+  inertSet = [];
+  try{ [...host.children].forEach(n=>{ if(n === el || n.id === "toast" || !n.setAttribute || (n.hasAttribute && n.hasAttribute("inert"))) return; n.setAttribute("inert", ""); inertSet.push(n); }); }catch(e){}
   const tr = el.querySelector(".fs-track");
   tr.addEventListener("scroll", ()=>{ if(!raf) raf = requestAnimationFrame(paint); }, { passive:true });
   el.addEventListener("click", e=>{
@@ -182,6 +185,10 @@ function open(){
 }
 function go(){
   const s = SPORTS[idx]; if(!s || !s.ready) return;
+  /* v115 (QA Q1): người mới chọn Hyrox ngay sau onboarding — màn "Kế hoạch … đã sẵn sàng" (kế hoạch Fitness, z 105, nền inert) đang mở bên dưới.
+     Trước đây nó ở lại và che tờ thiết lập Hyrox (sheet z 40, bị inert) → kẹt màn hình. Chọn Hyrox = rời màn kế hoạch Fitness đúng luồng
+     (như "Xem Trang chủ trước"), rồi trang chủ Hyrox tự mở thiết lập 60 giây trên cùng. Chọn Fitness = giữ màn kế hoạch (đúng bộ môn). */
+  if(s.id !== "fitness"){ try{ if(typeof G.fkPlanReadyLeave === "function") G.fkPlanReadyLeave("sport:" + s.id); }catch(e){} }
   store.set(KEY_SEL, s.id); buzz(); close(); apply();
 }
 /* ---- 23/11: chuyển bộ môn. Hyrox = nạp lười hyrox/*.js + hyrox.css rồi FKHyrox.activate(); Fitness = FKHyrox.deactivate() (nếu đã nạp) ---- */
@@ -239,8 +246,12 @@ function apply(){
   return Promise.resolve(true);
 }
 function set(id){ const s = SPORTS.find(x=> x.id === id); if(!s || !s.ready) return Promise.resolve(false); store.set(KEY_SEL, id); return apply(); }
+let inertSet = [];
 function close(){
   if(!el) return; const x = el; el = null; store.sset(KEY_SEEN, "1");
+  inertSet.forEach(n=>{ try{ n.removeAttribute("inert"); }catch(e){} }); inertSet = [];
+  try{ x.setAttribute("inert", ""); }catch(e){}    // đang mờ dần 0,42 s: không nhận chạm (chạm rơi xuống lớp dưới đúng như mắt thấy)
+  try{ if(typeof G.fkPlanReadyOpen === "function" && G.fkPlanReadyOpen()){ const h = D.getElementById("ob-ready-h"); if(h && h.focus) h.focus({ preventScroll:true }); } }catch(e){}
   x.classList.add("out");
   setTimeout(()=> x.remove(), reduced() ? 0 : 420);
 }
@@ -263,7 +274,10 @@ function auto(){
   setTimeout(tick, 700);
 }
 const current = ()=>{ const v = store.get(KEY_SEL) || "fitness"; const s = SPORTS.find(x=> x.id === v); return s && s.ready ? v : "fitness"; };
-const api = G.FKSport = { HYROX_LIVE, open, close, current, set, apply, loadHyrox, fixPlan, _inject: inject, _reset(){ hxP = null; }, lastSwitchMs: 0, SPORTS };   // _inject / _reset: điểm thay thế cho bộ test
+const api = G.FKSport = { HYROX_LIVE, open, close, current, set, apply, loadHyrox, fixPlan, _inject: inject, _reset(){ hxP = null; }, lastSwitchMs: 0, SPORTS,
+  /* v115: móc cho test 165 — như người dùng chọn thẻ bộ môn rồi bấm "Vào …" trên bảng chọn đang mở */
+  isOpen: ()=> !!el,
+  _choose(id){ const i = SPORTS.findIndex(s=> s.id === id); if(i < 0 || !el) return false; idx = i; go(); return true; } };   // _inject / _reset: điểm thay thế cho bộ test
 if(!HYROX_LIVE){   // Hyrox chưa phát hành: máy từng chọn Hyrox (bản xem thử) → về Fitness; dòng "Bộ môn" ở Hồ sơ ghi đúng trạng thái
   if(store.get(KEY_SEL) === "hyrox") store.set(KEY_SEL, "fitness");
   const soonNote = ()=>{ try{ const r = D.querySelector('.link-row[onclick*="FKSport.open"] .sub'); if(r) r.textContent = "Fitness — Hyrox, Running, Cycling sắp ra mắt"; }catch(e){} };

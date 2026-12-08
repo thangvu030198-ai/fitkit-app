@@ -74,8 +74,23 @@ function musclesOf(meta){
   if(!main.length && !side.length && meta && meta.muscle && meta.muscle !== "—") String(meta.muscle).split(/\s*[\/,·]\s*/).filter(Boolean).forEach(g=> main.push(g));
   return { main: main.slice(0, 4), side: side.slice(0, 4) };
 }
+/* v115 (QA Q4e): bài Hyrox (custom.hxId, hoặc trùng TRỌN tên bài trong kho Hyrox khi Hyrox đã nạp) → nội dung chuyên môn của kho bài Hyrox
+   (FKHyroxEx.guideHTML: Kỹ thuật đúng / Lỗi thường gặp / Thở) — KHÔNG khớp tên với bài lõi Gym (vd "Đẩy xe trượt (Sled Push)" = bài lõi sledpush, mô tả cũ 45°). */
+function hxOf(meta){
+  try{
+    const X = G.FKHyroxEx; if(!X || !meta) return null;
+    if(meta.hxId) return X.byId(meta.hxId);
+    return X.byName ? X.byName(meta.name) : null;
+  }catch(e){ return null; }
+}
 function html(meta, reps, opts){
   opts = opts || {};
+  const hx = hxOf(meta);
+  if(hx && G.FKHyroxEx.guideHTML){
+    const M = musclesOf(Object.assign({}, meta, { _id: "", muscle: hx.muscle || meta.muscle }));
+    const chips = (M.main.length || M.side.length) && !opts.noChips ? `<div class="ld-mg exg-mg">${M.main.map(g=> `<span class="ld-mg-chip main"><i></i>${esc(g)}<small>Chính</small></span>`).join("")}${M.side.map(g=> `<span class="ld-mg-chip"><i></i>${esc(g)}<small>Phụ</small></span>`).join("")}</div>` : "";
+    return chips + G.FKHyroxEx.guideHTML(hx);
+  }
   const P = parts(meta, reps), M = musclesOf(meta);
   const chips = (M.main.length || M.side.length) && !opts.noChips ? `<div class="ld-mg exg-mg">${M.main.map(g=> `<span class="ld-mg-chip main"><i></i>${esc(g)}<small>Chính</small></span>`).join("")}${M.side.map(g=> `<span class="ld-mg-chip"><i></i>${esc(g)}<small>Phụ</small></span>`).join("")}</div>` : "";
   return `${chips}<div class="ld-guide exg">
@@ -92,7 +107,7 @@ function itemMeta(item){
   if(item.custom){
     const xid = (typeof G.fkItemExdbId === "function" ? G.fkItemExdbId(item) : item.custom.exDbId) || null;   // 30/11: bài chỉ còn tên → giải id từ tên
     const vi = xid && G.EXDB_VI && EXDB_VI[xid];   // bài thư viện: ưu tiên bản tiếng Việt
-    return { name: item.custom.name, equipment: item.custom.equipment, guide: (vi && vi.g) || item.custom.guide, muscle: item.custom.muscle, exDbId: xid };
+    return { name: item.custom.name, equipment: item.custom.equipment, guide: (vi && vi.g) || item.custom.guide, muscle: item.custom.muscle, exDbId: xid, hxId: item.custom.hxId || "" };
   }
   const ex = typeof EXERCISES !== "undefined" ? EXERCISES[item.exerciseId] : null;
   return ex ? Object.assign({ _id: item.exerciseId }, ex) : null;
@@ -179,7 +194,8 @@ function upgradeDetail(itemUid){
   const t = Array.from(sc.querySelectorAll(".card-title")).find(x=> /Hướng dẫn kỹ thuật/.test(x.textContent)); if(!t) return;
   const p = t.nextElementSibling; if(!p || p.tagName !== "P") return;
   let item = null;
-  try{ const days = (G.state && state.plan && state.plan.days) || []; for(const d of days){ item = (d.items || []).find(x=> x.uid === itemUid); if(item) break; } }catch(e){}
+  /* v115: tìm bài trong giáo án ĐANG DÙNG (plan.days là object theo thứ) — trước đọc state.plan (không tồn tại) nên chỉ còn tên → khớp nhầm bài lõi */
+  try{ const pl = typeof getActivePlan === "function" ? getActivePlan() : null; const days = pl && pl.days ? Object.values(pl.days) : []; for(const d of days){ item = (d && d.items || []).find(x=> x.uid === itemUid); if(item) break; } }catch(e){}
   if(!item && typeof session !== "undefined" && session && session.items) item = session.items.find(x=> x.uid === itemUid);
   const meta = item ? itemMeta(item) : { name: (sc.querySelector("h3") || {}).textContent || "", guide: p.textContent };
   if(!meta) return;

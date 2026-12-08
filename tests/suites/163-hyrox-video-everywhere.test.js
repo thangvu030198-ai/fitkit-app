@@ -68,7 +68,7 @@ module.exports = {
     });
 
     t.test("VE-05: SW v113 + docs ghi rõ hành vi (mở video → tự tạm dừng, đóng → tiếp tục)", ()=>{
-      assert.match(read("sw.js"), /const CACHE = "fitkit-v11[34]";/);   // X (07/12): v114
+      assert.match(read("sw.js"), /const CACHE = "fitkit-v11[345]";/);   // X (07/12): v114
       const d = read("docs/HYROX-INTEGRATION.md"); assert.match(d, /§14|## 14/); assert.match(d, /tự tạm dừng/i);
       assert.match(read("docs/DEV-NOTES.md"), /v113/);
     });

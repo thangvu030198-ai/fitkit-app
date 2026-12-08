@@ -60,7 +60,9 @@ module.exports = {
       h = app.lastHtml("sheet-content"); assert.match(h, /Mục tiêu thời gian của bạn\?/); assert.match(h, /Thử thách[\s\S]*Thực tế[\s\S]*Thoải mái/); assert.match(h, /Tạo giáo án/);
       app.ev(CLICK("next"));
       h = app.lastHtml("sheet-content");
-      for(const w of ["Thiết lập xong", "8 tuần — lần đầu về đích", "AIA HYROX Hà Nội", "06/03/2027", "Dự đoán về đích", "Tuần đầu tiên", "Bắt đầu tuần 1", "3 buổi/tuần"]) assert.ok(h.includes(w), w);
+      for(const w of ["Thiết lập xong", "8 tuần — lần đầu về đích", "AIA HYROX Hà Nội", "06/03/2027", "Dự đoán về đích", "3 buổi/tuần"]) assert.ok(h.includes(w), w);
+      /* v115 (Q4a): còn nhiều tuần hơn độ dài giáo án → màn kết GIẢI THÍCH tuần chuẩn bị; không thì "Tuần đầu tiên / Bắt đầu tuần 1" */
+      assert.ok((h.includes("Tuần đầu tiên") && h.includes("Bắt đầu tuần 1")) || (h.includes("tuần chuẩn bị trước") && h.includes("Bắt đầu tuần chuẩn bị")), "tuần đầu / tuần chuẩn bị");
       const p = app.evj(`FKHyrox.getProfile()`);
       assert.deepEqual([p.division, p.gender, p.raceDate, p.daysPerWeek, p.equip.sled, p.equip.skierg], ["pro", "female", "2027-03-06", 3, false, true]);
       assert.ok(p.targetSec > 0); assert.deepEqual(Object.keys(app.evj(`getActivePlan().hx.layout`)), ["T2", "T4", "T6"]);
