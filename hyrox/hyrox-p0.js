@@ -230,7 +230,8 @@ function weekInfo(plan){
     days[k] = { k, i, date, label: DL[k], sid: sid || "", x, name: x ? x.name : isRace ? "Ngày đua" : hasItems ? String(d.title || "Buổi tự soạn") : "Nghỉ / hồi phục",
       type, typeLabel: TYPES[type].label, icon: TYPES[type].icon, rest: !hasItems && !isRace, minutes: x ? S().minutesOf(x) : r0(d.duration), blocks: x ? blocksOf(x) : (d.items || []).length,
       int: x ? x.int : String(d.intensity || ""), heavy: sid ? heavyOf(sid) : false, past: i < tIdx, today: i === tIdx, note: ov.note[k] || "",
-      equipSwap: !!(x && S().needsOf && S().needsOf(x).some(n=> H().getProfile().equip[n] === false)) };
+      equipSwap: !!(x && (S().adapt && H().equipMap ? S().adapt(x, H().equipMap(), H().swapPicks ? H().swapPicks(x.id) : null).swaps.length > 0   // W1: cả dụng cụ nhỏ + bài đổi tay
+        : S().needsOf && S().needsOf(x).some(n=> H().getProfile().equip[n] === false))) };
   });
   const dm_ = doneMap(plan, mon, days);
   DK.forEach(k=>{ days[k].done = !!dm_[k]; days[k].doneSrc = dm_[k] || ""; });

@@ -14,6 +14,7 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret, defineString } = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
+const { replyLocale, localeName } = require("./lang");
 
 const REGION = "asia-southeast1";
 const VISION_API_KEY = defineSecret("VISION_API_KEY");
@@ -372,8 +373,11 @@ function dataBlock(profile, history, nowMs){
   }
   return L.length ? L.join("\n") : "(không có hồ sơ hay lần đo trước)";
 }
-function buildInbodyPrompt(profile, history, nowMs){
+/* v118: loc (functions/lang.js) — "vi" (mặc định, web) | en | ja | ko | zh | zh-Hant | th | id | es | fr | de | pt → ngôn ngữ của "eval". Phần 1 (chép số) không đổi. */
+function buildInbodyPrompt(profile, history, nowMs, loc){
   const today = new Date(nowMs || Date.now()).toISOString().slice(0, 10);
+  const name = loc && loc !== "vi" ? localeName(loc) : "";
+  const evalLang = name ? `viết bằng ${name} (MỌI chuỗi chữ trong "eval" phải là ${name}; mã status giữ nguyên low/normal/high)` : "tiếng Việt";
   return `Bạn đọc ẢNH CHỤP PHIẾU KẾT QUẢ máy đo thành phần cơ thể (InBody, Tanita, Omron, Karada Scan… — tiếng Việt, Anh, Hàn, Nhật, Trung), rồi làm HLV thể hình đánh giá ngắn gọn.
 PHẦN 1 — ĐỌC SỐ: CHỈ CHÉP LẠI các con số IN TRÊN PHIẾU, KHÔNG tự tính, KHÔNG đoán. Số nào không đọc rõ hoặc phiếu không có → null (số không đọc rõ thì ghi tên trường vào "unreadable").
 - weight: Trọng lượng / Cân nặng / Weight (kg). Nếu phiếu ghi lb thì đổi sang kg (lb × 0,4536).
@@ -395,7 +399,7 @@ PHẦN 1 — ĐỌC SỐ: CHỈ CHÉP LẠI các con số IN TRÊN PHIẾU, KHÔ
 - date: ngày đo in trên phiếu, trả dạng YYYY-MM-DD (phiếu tiếng Việt thường ghi DD.MM.YYYY, vd 31.10.2026 → 2026-10-31); không có → null.
 - Bảng có nhiều lần đo (lịch sử) → chỉ lấy LẦN ĐO MỚI NHẤT (cột/ô kết quả chính).
 - Ảnh không phải phiếu đo thành phần cơ thể → is_report = false và eval = null.
-PHẦN 2 — ĐÁNH GIÁ ("eval"), tiếng Việt, giọng HLV thân thiện, cụ thể, có số:
+PHẦN 2 — ĐÁNH GIÁ ("eval"), ${evalLang}, giọng HLV thân thiện, cụ thể, có số:
 - summary: đánh giá tổng thể ≤ 300 ký tự.
 - status: weight, muscle (cơ xương), fat (mỡ), visceral (mỡ nội tạng) — mỗi cái "low" | "normal" | "high" | null, theo khoảng chuẩn in trên phiếu; phiếu không có thì theo chuẩn chung theo giới tính/tuổi.
 - good: ≤ 3 điểm tốt. improve: ≤ 3 điểm cần cải thiện.
@@ -461,10 +465,13 @@ async function analyzeInbodyReportCore(request, deps){
   if(!ai.providers.length){ if(ai.refund){ try{ await ai.refund(); }catch(e){} } throw new HttpsError("failed-precondition", "Máy chủ chưa cấu hình AI đọc ảnh."); }
   const left = ai.left;
   if(left < 0) throw new HttpsError("resource-exhausted", outOf(ai.limit));
-  const raw = await visionOrFail([img], buildInbodyPrompt(profile, history, nowMs), ai, deps, "analyzeInbodyReport", "AI chưa đọc được phiếu này. Chụp lại rõ hơn hoặc thử sau ít phút.", inbodyAccept(nowMs), { maxTokens: 8192, callMs: 55000 });
-  return { ok: true, result: cleanInbody(raw, nowMs), left };
+  const loc = replyLocale(d);   // web không gửi lang/locale → "vi" như cũ
+  const raw = await visionOrFail([img], buildInbodyPrompt(profile, history, nowMs, loc), ai, deps, "analyzeInbodyReport", "AI chưa đọc được phiếu này. Chụp lại rõ hơn hoặc thử sau ít phút.", inbodyAccept(nowMs), { maxTokens: 8192, callMs: 55000 });
+  const result = cleanInbody(raw, nowMs);
+  if(result.eval) result.eval_lang = loc;   // khoá mới, client cũ bỏ qua
+  return { ok: true, result, left };
 }
 
 exports.analyzeFoodPhoto = onCall({ region: REGION, secrets: [VISION_API_KEY], maxInstances: 5, timeoutSeconds: 150, memory: "256MiB", invoker: "public" }, request=> analyzeFoodPhotoCore(request));
 exports.analyzeInbodyReport = onCall({ region: REGION, secrets: [VISION_API_KEY], maxInstances: 5, timeoutSeconds: 150, memory: "256MiB", invoker: "public" }, request=> analyzeInbodyReportCore(request));
-exports._visionTest = { sharedAi, sharedRate, refundRate, runVision, callModel, cleanBase, cleanModel, legacyProvider, analyzeInbodyReportCore, buildInbodyPrompt, cleanInbody, cleanProfile, cleanHistory, cleanEval, cleanSeg, isoDate, IB_FIELDS, IB_EXTRA, analyzeFoodPhotoCore, buildPrompt, foodAccept, inbodyAccept, cleanResult, cleanCatalog, parseJson, REFS, DAILY_MAX, IMG_MAX_CHARS };
+exports._visionTest = { replyLocale, sharedAi, sharedRate, refundRate, runVision, callModel, cleanBase, cleanModel, legacyProvider, analyzeInbodyReportCore, buildInbodyPrompt, cleanInbody, cleanProfile, cleanHistory, cleanEval, cleanSeg, isoDate, IB_FIELDS, IB_EXTRA, analyzeFoodPhotoCore, buildPrompt, foodAccept, inbodyAccept, cleanResult, cleanCatalog, parseJson, REFS, DAILY_MAX, IMG_MAX_CHARS };

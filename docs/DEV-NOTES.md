@@ -1,4 +1,4 @@
-# TapEasy — Ghi chú phát triển (cập nhật 08/12/2026 — gói **v115 = sửa lỗi QA v114** chờ upload (`E:\khovideogym\clips\_hyrox_release\v115\PLAN.md`, §6k); v114 = đẩy xe đúng kỹ thuật (đã lên tapeasy.app); v112 = PHÁT HÀNH Hyrox (HYROX_LIVE = true + thư mục hyrox/, §1b))
+# TapEasy — Ghi chú phát triển (cập nhật 10/12/2026 — **PHÁT HÀNH v118 = W1 + AI trả lời 13 ngôn ngữ (§6n)**; 09/12 — W1: dụng cụ của tôi + dinh dưỡng dùng chung + lịch tuần chung Gym/Hyrox (§6m); 08/12 — gói **v115 = sửa lỗi QA v114** chờ upload (`E:\khovideogym\clips\_hyrox_release\v115\PLAN.md`, §6k); v114 = đẩy xe đúng kỹ thuật (đã lên tapeasy.app); v112 = PHÁT HÀNH Hyrox (HYROX_LIVE = true + thư mục hyrox/, §1b))
 
 Đọc file này trước khi sửa app. Nó ghi lại các quyết định, lỗi đã sửa và "bẫy" dễ làm sai.
 
@@ -202,6 +202,26 @@
 - Tên mặc định "Vận Động Viên" không phải tên riêng: `fkGreetName(p, "bạn")` / `fkCallName`. Tìm kiếm (`exdb-vi.js scoreKey`) chuẩn hoá số nhiều tiếng Anh ở cả hai phía.
 - Engine **t6.3** = chỉ thêm góc máy `EX_CAM.sled` cho đẩy xe (thi thử trạm 02 + buổi tập). Tài nguyên giữ `ASSET_V` t6.2 → đổi CHỈ code engine thì tăng `VERSION` + `?v=` ở race/workout/viewer, KHÔNG tăng ASSET_V (máy đã cài khỏi tải lại 2,4 MB glb).
 - Playwright không có máy chủ tĩnh: `_hyrox_release\v115\tools\q_serve.js` phục vụ repo bằng `context.route` (8815 = sau, 8814 = trước — file đổi lấy từ `before_overlay\`); SW vẫn đăng ký được qua route. Mỗi lần thử người mới: tab mới `isolatedContext` riêng.
+
+## 6m. W1 (09/12/2026) — Dụng cụ của tôi · Dinh dưỡng dùng chung · Lịch tuần chung Gym + Hyrox — bẫy & quy tắc (chi tiết + schema: `docs/HYROX-INTEGRATION.md` §17)
+- **File mới `schedule.js` (luôn nạp, `window.FKSched`)** — sau `sport-picker.js`, trước `session-live.js` trong index.html; có trong `ASSETS` (sw.js) + danh sách cp của `prepare-www.sh` (test 08 bắt). Bọc `renderHomeScreen` / `renderWorkoutScreen` / `renderNutritionScreen` lúc nạp — CHỈ thêm thẻ (`.fk-shared`, id `fk-sched-today`, `fk-nu-today`, `fk-sched-week`, `fk-nu-train`), không đổi luồng cũ. Trang chủ Hyrox ẩn mọi khối Fitness trừ danh sách trắng → `hyrox.css` thêm `:not(.fk-shared)`.
+- **Dữ liệu mới**: `state.schedule` (v1) + `state.scheduleDone` (khoá cấp 1 riêng — `syncMerge` của cloud.js chỉ hợp sâu 1 cấp, để tick ở 2 máy không mất) + `state.hyrox.swapPicks` + khoá dụng cụ nhỏ trong `state.hyrox.profile.equip` / `gymEquip` (chỉ `false`). Đổi cấu trúc lịch → tăng `schedule.v` + viết `normalize`/`migrate` + test; bản cũ gặp v lớn hơn phải GIỮ khoá lạ.
+- **Buổi trong lịch là LIÊN KẾT** (`plan:"@gym"|"@hyrox"` + thứ, hoặc `sid` kho) — đừng chép `items` vào lịch. Nhãn đệm `c` của buổi kho chỉ để Gym vẽ khi chưa nạp Hyrox (Fitness không được tải file hyrox/).
+- **Mục tiêu calo ngày** (`FKSched.dayTargets`): nền `profile.goalKcal` + (kcal buổi hôm nay − trung bình/ngày của lịch), ±500, vào tinh bột. MET − 1 (BMR đã trong nền). Đừng cộng THẲNG kcal buổi tập vào TDEE (đếm đôi vì hệ số vận động đã gồm). Thực đơn 7 ngày vẫn theo nền.
+- **Thay bài Hyrox**: thêm bài/dụng cụ mới → thêm `KIT_NEED` + mục `CHAIN` (có `why` ≥ 20 ký tự, bài đích có trong `EX`/trạm + anim) và GIỮ bài cuối chuỗi không cần dụng cụ (test 172 EQ-01). Mục đầu của 8 khoá máy phải trùng `SWAP` T5 (test 143 NM-02/03). Khối thay luôn `type:"exercise"` (không ghi PB trạm). `needsOf()` giữ nghĩa CHỈ máy (test 143 NM-01: nhóm "Không có máy" vẫn dùng tạ đơn/bóng) — dụng cụ nhỏ qua `kitOf()` / `blockNeeds()`.
+- `FKHyroxEx.KIT` và `KIT_IDS` trong `hyrox-core.js` phải trùng (core nạp TRƯỚC exercises).
+- Bẫy test: `app.settle(ms)` là chờ thật — luồng chuyển bộ môn + `setTimeout(go, 60)` cần `settle(≥ 200)`. Ngày thử 2026-12-09 = Thứ 4.
+- Bẫy QA Playwright: lớp mời "Có gì mới" (feedback.js) + mời thống kê bật bằng hẹn giờ → script đóng như người dùng trước mỗi bước; `vendor/morphicons.min.js` không có trong repo làm việc (sinh bởi workflow) → `w1_serve.js` trả JS rỗng; SW đăng ký lại sau mỗi lần tải → `w1_reload.js` gỡ SW + cache trước khi tải lại.
+- **Số CACHE**: gói W1 = `fitkit-v117`, dựng trên sw.js của v115 (KHÔNG có pháp lý L2 — v116 trong repo làm việc). Khi phát hành L2: dùng **≥ v119** (v118 đã dùng cho W1 + AI 13 ngôn ngữ, §6n) (tên cache chỉ cần KHÁC bản đang chạy, nhưng giữ số tăng dần để dò bản; test 158/160/163 nới khoảng tới v118).
+- Chưa làm (W1): đổi bài giữa lúc ĐANG chơi; kéo-thả bằng tay (đã có menu chuyển ô + đổi chỗ); khung "Tối"; dịch tiếng Anh cho chuỗi mới (i18n-en*); kcal theo thời lượng THỰC của buổi đã tập (đang dùng thời lượng kế hoạch); lịch theo từng tuần cụ thể (hiện là tuần mẫu lặp lại + tick theo ngày); P0 "Lịch tuần" của Hyrox vẫn chỉ đếm giáo án Hyrox (thẻ lịch chung ghi "Cả hai môn" để khỏi lẫn).
+
+## 6n. W2 (10/12/2026) — PHÁT HÀNH v118 = W1 + AI trả lời 13 ngôn ngữ (gói `E:\khovideogym\clips\_hyrox_release\v118\`)
+- **CACHE `fitkit-v118` trên tapeasy.app** = v115 + W1 (§6m) + Cloud Functions đa ngôn ngữ. KHÔNG có pháp lý L2 (v116). Repo làm việc đặt `fitkit-v119` (= v118 + L2, chưa phát hành) — phát hành L2 dùng ≥ v119. Test 158/160/163 nới khoảng CACHE tới v119.
+- **`functions/lang.js` (mới, không phụ thuộc gói ngoài)**: `replyLocale(data)` — `data.locale` (app Flutter gửi: vi, en, ja, ko, zh, zh-Hant, th, id, es, fr, de, pt; nhận cả zh-TW/zh-HK/zh_Hant_* → zh-Hant, pt-BR → pt) thắng `data.lang`; mã lạ → theo `lang` ("en") hoặc "vi". Chỉ trả khoá có trong `LOCALE_NAMES` (không chèn chữ tuỳ ý vào lời nhắc).
+- `aicoach.js`: `buildSystem(cfg, mode, ctx, loc)` → `langBlock(loc)`: vi = không khối; en = `LANG_EN` y như cũ (test AI-39); ngôn ngữ khác = khối cùng cấu trúc, đổi tên ngôn ngữ. Thông báo lỗi `HttpsError` vẫn tiếng Việt (app đọc `code`).
+- `vision.js`: `buildInbodyPrompt(profile, history, nowMs, loc)` — chỉ PHẦN 2 ("eval") đổi ngôn ngữ; PHẦN 1 (chép số) giữ nguyên. Kết quả thêm `result.eval_lang` khi có eval (client cũ bỏ qua). Web không gửi lang cho InBody → "vi" như cũ.
+- `deploy-bundle.yml` KHÔNG bỏ `functions/` → 3 file functions đi trong gói; nhưng giải nén KHÔNG tự deploy functions — phải chạy "Firebase — đẩy rules + Cloud Functions" với functions=true (cần secret `FIREBASE_SERVICE_ACCOUNT` + `OWNER_BOOTSTRAP_CODE`).
+- Test mới **176-ai-locale** (5 test: replyLocale, buildSystem vi/en/ja/zh-Hant, aiChat gửi khối JAPANESE, InBody German + eval_lang, lang.js thuần).
 
 ## 7. Việc còn treo
 

@@ -177,7 +177,7 @@
     var est = C().estimate(steps, (HX() && HX().getProfile().runPaceSec) || 0), nWork = steps.filter(function (s) { return s.t === "work"; }).length;
     var keys = [];
     var parts = x.parts.map(function (p, pi) {
-      var rows = (p.blocks || []).map(function (b) {
+      var rows = (p.blocks || []).map(function (b, bi) {
         var bb = sx.filler(o.division, o.gender)(b), t = b.target && b.target.ladder ? "theo thang" : tgtText(b.target);
         if (b.type === "station" && keys.indexOf(b.key) < 0) keys.push(b.key);
         if (b.type === "run" && keys.indexOf("run") < 0) keys.push("run");
@@ -187,7 +187,9 @@
         return '<div class="hw-blk' + (b.swapFor ? ' is-swap' : '') + (th ? ' has-img' : '') + '">' + (th ? '<img class="hw-blk-img is-' + esc(b.type) + '" src="' + esc(th) + '" alt="" loading="lazy" decoding="async" width="48" height="36" onerror="this.style.visibility=\'hidden\'">' : '<i class="hw-dot is-' + (b.type === "rest" ? "rest" : b.type) + '"></i>') + '<span class="hw-blk-n">' + esc(bb.name) +
           (b.swapFor ? '<small class="hw-swap">' + ms("swap_horiz") + esc(b.note || "") + '</small>' : '') +
           (bb.load ? '<small>' + esc(bb.load.text) + '</small>' : (b.note && !b.swapFor ? '<small>' + esc(b.note) + '</small>' : '')) + '</span><b>' + esc(t) + '</b>' +
-          (b.type === "rest" ? '' : '<button type="button" class="icon-btn hx-vid-ic" data-act="video" data-k="' + esc(vidKey(b.type, b.type === "run" ? "run" : b.key, bb.name)) + '" aria-label="Video hướng dẫn: ' + esc(bb.name) + '">' + ms("play_circle") + '</button>') + '</div>';
+          (canSwap(pi, bi) ? '<button type="button" class="icon-btn hw-swap-btn" data-act="swapblk" data-k="' + pi + ':' + bi + '" aria-label="Đổi bài: ' + esc(bb.name) + '">' + ms("swap_horiz") + '</button>' : '') +
+          (b.type === "rest" ? '' : '<button type="button" class="icon-btn hx-vid-ic" data-act="video" data-k="' + esc(vidKey(b.type, b.type === "run" ? "run" : b.key, bb.name)) + '" aria-label="Video hướng dẫn: ' + esc(bb.name) + '">' + ms("play_circle") + '</button>') +
+          (b.swapFor && b.why ? '<small class="hw-why hw-why-row">' + esc(b.why) + '</small>' : '') + '</div>';
       }).join("");
       return '<div class="hw-part"><div class="hw-part-h"><span>' + esc(p.label || (x.parts.length > 1 ? "Phần " + (pi + 1) : "Toàn buổi")) + '</span><span class="pill">' + esc(sx.partLabel(p)) + '</span></div>' + rows + '</div>';
     }).join("");
@@ -419,20 +421,65 @@
   function closeModal() { var m = modalEl; modalEl = null; if (m && m.parentNode) m.parentNode.removeChild(m); modalActs = null; modalBack = null; }
 
   /* T5: "Tôi không có máy" + "Dụng cụ có ở phòng tập" (lưu hồ sơ Hyrox · FKHyrox.setProfile({equip})) — đổi khối cần máy sang bài thay thế, giữ cấu trúc / thời lượng */
-  function equipNow() { try { return (HX() && HX().getProfile().equip) || {}; } catch (e) { return {}; } }
-  function adaptX() { if (!X0) return; var r = SS().adapt ? SS().adapt(X0, equipNow()) : { x: X0, swaps: [] }; X = r.x; X._swaps = r.swaps.length; }
+  /* W1 (09/12): "Dụng cụ của tôi" = 7 máy + dụng cụ nhỏ (FKHyrox.equipMap) + bài người dùng đổi tay (FKHyrox.swapPicks) */
+  function equipNow() { try { return (HX() && (HX().equipMap ? HX().equipMap() : HX().getProfile().equip)) || {}; } catch (e) { return {}; } }
+  function picksNow() { try { return X0 && HX() && HX().swapPicks ? HX().swapPicks(X0.id) : {}; } catch (e) { return {}; } }
+  function adaptX() { if (!X0) return; var r = SS().adapt ? SS().adapt(X0, equipNow(), picksNow()) : { x: X0, swaps: [] }; X = r.x; X._swaps = r.swaps.length; X._manual = r.swaps.filter(function (w) { return w.manual; }).length; }
+  function origBlock(pi, bi) { var p = X0 && X0.parts && X0.parts[pi]; return p && p.blocks ? p.blocks[bi] : null; }
+  function canSwap(pi, bi) { var b = origBlock(pi, bi); return !!(b && b.type !== "rest" && SS().candsOf && SS().candsOf(b, equipNow()).length); }
+  function eqLabel(id) { var L = ((G.FKHyroxEx && G.FKHyroxEx.EQUIP) || []).concat((G.FKHyroxEx && G.FKHyroxEx.KIT) || []); for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i].label; return id; }
+  function needTxt(n) { return String(n).split("|").map(eqLabel).join(" hoặc "); }
   function equipHtml(x) {
-    var sx = SS(), base = X0 || x, need = sx.needsOf ? sx.needsOf(base) : []; if (!need.length) return "";
-    var E = (G.FKHyroxEx && G.FKHyroxEx.EQUIP) || [], eq = equipNow(), miss = need.filter(function (k) { return eq[k] === false; }), allMiss = miss.length === need.length;
-    var chips = E.filter(function (e) { return need.indexOf(e.id) >= 0; }).map(function (e) { var on = eq[e.id] !== false;
-      return '<button type="button" class="pill hw-eq' + (on ? " is-on" : "") + '" data-act="equip" data-k="' + e.id + '" aria-pressed="' + on + '">' + ms(on ? "check" : "close") + esc(e.label) + '</button>'; }).join("");
-    return '<section class="card hw-equip">' +
-      '<button type="button" class="list-item hw-sw hw-nomach" data-act="nomach" aria-pressed="' + allMiss + '">' + ms("swap_horiz") + '<div class="info"><div class="name">Tôi không có máy</div><div class="meta">' +
-      (miss.length ? "Đã đổi " + (x._swaps || 0) + " khối sang bài thay thế · giữ cấu trúc và thời lượng" : "Đổi khối cần máy sang bài thay thế (slam, dây chun, row tạ đơn, đẩy đĩa…)") +
-      '</div></div><span class="pill' + (allMiss ? " is-on" : "") + '">' + (allMiss ? "Bật" : "Tắt") + '</span></button>' +
-      '<div class="hw-eq-h"><span class="hr-lbl">Dụng cụ có ở phòng tập</span><small>Lưu theo hồ sơ Hyrox</small></div><div class="hw-eq-row">' + chips + '</div></section>';
+    var sx = SS(), base = X0 || x, need = sx.needsOf ? sx.needsOf(base) : [], kit = sx.kitOf ? sx.kitOf(base) : [];
+    if (!need.length && !kit.length) return "";
+    var E = (G.FKHyroxEx && G.FKHyroxEx.EQUIP) || [], eq = equipNow(), miss = need.filter(function (k) { return eq[k] === false; }), allMiss = need.length > 0 && miss.length === need.length;
+    var chip = function (id, label) { var on = eq[id] !== false;
+      return '<button type="button" class="pill hw-eq' + (on ? " is-on" : "") + '" data-act="equip" data-k="' + id + '" aria-pressed="' + on + '">' + ms(on ? "check" : "close") + esc(label) + '</button>'; };
+    var chips = E.filter(function (e) { return need.indexOf(e.id) >= 0; }).map(function (e) { return chip(e.id, e.label); });
+    var kids = []; kit.forEach(function (n) { String(n).split("|").forEach(function (k) { if (kids.indexOf(k) < 0 && need.indexOf(k) < 0) kids.push(k); }); });
+    chips = chips.concat(kids.map(function (k) { return chip(k, eqLabel(k)); })).join("");
+    var P = (G.FKHyroxEx && G.FKHyroxEx.PRESETS) || [], cur = G.FKHyroxEx && G.FKHyroxEx.presetOf ? G.FKHyroxEx.presetOf(eq) : "custom";
+    var pres = P.map(function (p) { return '<button type="button" class="pill hw-preset' + (cur === p.id ? " is-on" : "") + '" data-act="preset" data-k="' + p.id + '" aria-pressed="' + (cur === p.id) + '">' + esc(p.label) + '</button>'; }).join("") +
+      (cur === "custom" ? '<span class="pill hw-preset is-on" aria-current="true">Tự chọn</span>' : '');
+    return '<section class="card hw-equip" data-el="equip">' +
+      '<div class="hw-eq-h"><span class="hr-lbl">Dụng cụ của tôi</span><small>Lưu theo hồ sơ Hyrox' + (G.FKGyms && G.FKGyms.active && G.FKGyms.active() ? " · theo phòng tập" : "") + '</small></div>' +
+      '<div class="hw-eq-row hw-presets">' + pres + '</div>' +
+      (need.length ? '<button type="button" class="list-item hw-sw hw-nomach" data-act="nomach" aria-pressed="' + allMiss + '">' + ms("swap_horiz") + '<div class="info"><div class="name">Tôi không có máy</div><div class="meta">' +
+      (miss.length ? "Đổi máy sang bài thay thế · giữ cấu trúc và thời lượng" : "Đổi khối cần máy sang bài thay thế (slam, dây chun, row tạ đơn, đẩy đĩa…)") +
+      '</div></div><span class="pill' + (allMiss ? " is-on" : "") + '">' + (allMiss ? "Bật" : "Tắt") + '</span></button>' : '') +
+      '<div class="hw-eq-h"><span class="hr-lbl">Dụng cụ có ở phòng tập</span><small>buổi này cần · chạm để đổi</small></div><div class="hw-eq-row">' + chips + '</div>' +
+      '<p class="small-note hw-eq-sum" data-el="eqSum">' + (x._swaps ? "Đã đổi " + x._swaps + " khối sang bài thay thế" + (x._manual ? " (" + x._manual + " khối do bạn chọn)" : "") + " · giữ cấu trúc và thời lượng." : "Đủ dụng cụ — tập đúng bài gốc.") + ' Muốn đổi riêng một bài: bấm ' + ms("swap_horiz") + ' cạnh bài đó.</p></section>';
   }
   function setEquip(patch) { try { if (HX() && HX().setProfile) HX().setProfile({ equip: patch }); } catch (e) { /* */ } adaptX(); refreshToggles(true); }
+  function setPreset(id) { try { if (HX() && HX().setProfile) HX().setProfile({ equipPreset: id }); } catch (e) { /* */ } adaptX(); refreshToggles(true); }
+  /* "Đổi bài" thủ công — hộp chọn (sheet đáy của màn chơi): bài gốc + các bài thay thế, mỗi bài ghi mục tiêu đã quy đổi, dụng cụ cần, lý do tương đương */
+  function openSwap(k) {
+    var a = String(k || "").split(":"), pi = Number(a[0]), bi = Number(a[1]), b = origBlock(pi, bi); if (!b || !X0) return;
+    var sx = SS(), eq = equipNow(), picks = picksNow(), cur = picks[k] || "", list = sx.candsOf(b, eq), fill = sx.filler(OP.division, OP.gender);
+    var shown = X.parts[pi] && X.parts[pi].blocks[bi], curId = cur || (shown && shown.swapFor ? shown.swapId : "orig");
+    var bOk = sx.blockNeeds ? sx.missingOf(sx.blockNeeds(b), eq) : [];
+    var row = function (id, name, tgt, load, need, miss, why, tag) {
+      var on = curId === id;
+      return '<button type="button" class="list-item hw-swap-opt' + (on ? " is-on" : "") + '" data-act="swappick" data-k="' + esc(k + "|" + id) + '" aria-pressed="' + on + '">' +
+        '<div class="info"><div class="name">' + esc(name) + (tag ? ' <span class="pill">' + esc(tag) + '</span>' : '') + '</div>' +
+        '<div class="meta">' + esc([tgt, load].filter(Boolean).join(" · ")) + '</div>' +
+        (why ? '<div class="hw-why">' + esc(why) + '</div>' : '') +
+        '<div class="hw-need' + (miss.length ? ' is-miss' : '') + '">' + (need.length ? (miss.length ? "Thiếu: " + esc(miss.map(needTxt).join(", ")) : "Cần: " + esc(need.map(needTxt).join(", ")) + " — bạn có") : "Không cần dụng cụ") + '</div></div>' +
+        (on ? ms("check_circle") : '') + '</button>';
+    };
+    var fb = fill(b), html = '<div class="hw-swap-list">' +
+      row("orig", fb.name + " (bài gốc)", b.target && b.target.ladder ? "theo thang" : tgtText(b.target), fb.load ? fb.load.text : "", sx.blockNeeds(b), bOk, "", "") +
+      list.map(function (z) { var L = sx.candLabel(b, z.c), fl = fill(L.block); return row(z.c.id, L.name, L.target, fl.load ? fl.load.text : "", z.need, z.miss, z.c.why, ""); }).join("") + '</div>' +
+      '<p class="small-note">Quy đổi là ước lượng theo thời gian làm việc + RPE 7–8, không phải chuẩn thi đấu. Lựa chọn được nhớ cho buổi này.</p>';
+    modal({ kicker: "ĐỔI BÀI · " + (partLbl(X0, pi) || "BUỔI TẬP").toUpperCase(), title: fb.name, html: html, cls: "hw-swap-sheet",
+      buttons: (cur ? [{ label: "Tự động theo dụng cụ", cls: "btn-outline", fn: function () { pickSwap(k, ""); } }] : []).concat([{ label: "Đóng", cls: "btn-ghost", fn: closeModal }]) });
+  }
+  function pickSwap(k, id) {
+    try { if (HX() && HX().setSwapPick) HX().setSwapPick(X0.id, k, id); } catch (e) { /* */ }
+    closeModal(); adaptX(); refreshToggles(true);
+    var shown = (function () { var a = k.split(":"); var p = X.parts[Number(a[0])]; return p ? p.blocks[Number(a[1])] : null; })();
+    toast(!id ? "Đã về tự động theo dụng cụ" : id === "orig" ? "Giữ bài gốc" : "Đã đổi sang " + (shown ? SS().blockName(shown) : "bài thay thế"), "swap_horiz");
+  }
 
   /* =====================================================================
      LUỒNG
@@ -774,6 +821,9 @@
     else if (a === "no3d") { prefs.no3d = !prefs.no3d; savePrefs(); refreshToggles(); }
     else if (a === "nomach" && X0) { var need = SS().needsOf(X0), eq = equipNow(), all = need.every(function (n) { return eq[n] === false; }), pt = {}; need.forEach(function (n) { pt[n] = all; }); setEquip(pt); toast(all ? "Dùng máy như buổi gốc" : "Đã đổi sang bài thay thế khi không có máy", "swap_horiz"); }
     else if (a === "equip" && k) { var e2 = equipNow(), p2_ = {}; p2_[k] = e2[k] === false; setEquip(p2_); }
+    else if (a === "preset" && k) { setPreset(k); toast("Dụng cụ: " + (((G.FKHyroxEx && G.FKHyroxEx.PRESETS) || []).filter(function (p) { return p.id === k; })[0] || { label: k }).label, "swap_horiz"); }
+    else if (a === "swapblk" && k) openSwap(k);
+    else if (a === "swappick" && k) { var kk = String(k).split("|"); pickSwap(kk[0], kk[1]); }
     else if (a === "modal") { var f = modalActs && modalActs[k]; if (f) f(); }
     else if (a === "share") share();
     else if (a === "done") { S = null; close(); }

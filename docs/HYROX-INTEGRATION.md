@@ -294,3 +294,53 @@ QA: `E:\khovideogym\clips\_hyrox_release\qa_v114\` (QA_sheet.jpg). Ảnh trướ
 | 4g | Không thấy "Nguồn dữ liệu & bản quyền" | chỉ ở cuối thẻ Tài khoản (Hồ sơ) | thêm nút ở menu ☰ | 169 |
 | 4h | "MỚI TẬP" khi chọn 6 th–2 năm | — | CHỦ Ý: ≤ 3 buổi/tuần → Full Body 3 buổi (mẫu cấp Mới tập); 4+ buổi → mẫu Trung bình. Không đổi | 169 |
 | 5 | Đẩy xe thi thử trông ~45° | Clip ĐÚNG (Work_SledPush mới, 41 khung): thân pelvis→neck_01 = **29,9°** ở trạm 02 thi thử và buổi tập Box; góc máy chéo 3/4 sau-cao chiếu thành **~52°** trên ảnh | Góc máy riêng `EX_CAM.sled` ngang-thấp → **~37°** trên ảnh; engine t6.3, glb giữ ?v=t6.2 | 170 |
+
+## 17. W1 — Dụng cụ của tôi · Dinh dưỡng dùng chung · Lịch tuần chung Gym + Hyrox (09/12/2026 · ĐÃ PHÁT HÀNH 10/12/2026 trong **v118** = W1 + AI trả lời 13 ngôn ngữ, gói `E:\khovideogym\clips\_hyrox_release\v118\`; gói W1 riêng `…\w1\` CACHE v117 không lên riêng)
+
+> **v118 (W2, 10/12/2026):** tapeasy.app chạy `fitkit-v118` = toàn bộ §17 + Cloud Functions `aiChat` / `analyzeInbodyReport` nhận `data.locale` (vi, en, ja, ko, zh, zh-Hant, th, id, es, fr, de, pt — `functions/lang.js`, test 176). Web vẫn gửi `lang` như cũ (không đổi client). Pháp lý L2 (v116) KHÔNG nằm trong v118 — khi phát hành dùng CACHE ≥ v119.
+
+Yêu cầu chủ app (anh Thắng): (1) Hyrox đổi bài theo dụng cụ đang có; (2) Hyrox + Fitness dùng chung Dinh dưỡng, mục tiêu tính cả buổi Gym lẫn Hyrox; (3) lịch tuần chung sáng/chiều, xem từ cả hai phía.
+
+**Hiện trạng TRƯỚC W1 (đã kiểm mã):**
+- Dụng cụ: CÓ một phần (T5 + P0-5): 7 máy (`FKHyroxEx.EQUIP`), `equip` trong hồ sơ Hyrox (theo phòng tập `gymEquip`), "Tôi không có máy" + chip máy ở màn giới thiệu buổi, `FKHyroxSessions.adapt` đổi khối cần MÁY sang MỘT bài cố định (`SWAP`), mục "Không có máy? Thay bằng" ở chi tiết 7 trạm. THIẾU: dụng cụ nhỏ (tạ ấm, tạ đơn, dây, bóng slam, đĩa, cáp, xà, dây thừng…) — bài thay thế của T5 (slam, row tạ đơn, đẩy đĩa…) tự nó cần dụng cụ nhưng không kiểm; hồ sơ dụng cụ sẵn; đổi bài THỦ CÔNG từng khối; giải thích "tương đương thế nào" trong buổi.
+- Dinh dưỡng: CÓ một nguồn (tab đáy "Dinh dưỡng" là màn `#screen-nutrition` duy nhất, `state.foodLog / waterLog / profile.goalKcal…`). THIẾU: trang chủ Hyrox ẩn ô calo/nước (CSS `data-hx-on`) → không có lối vào từ Hyrox ngoài tab đáy; mục tiêu calo cố định (TDEE × hệ số vận động), KHÔNG tính buổi tập trong ngày (cả Gym lẫn Hyrox).
+- Lịch tuần: CHƯA có lịch chung. Gym có dải tuần theo `plan.days`; Hyrox có "Lịch tuần" P0-4 chỉ của giáo án Hyrox; không có khung sáng/chiều, hai môn không thấy nhau.
+
+### 17.1 Dụng cụ của tôi (`hyrox-exercises.js` KIT/PRESETS · `hyrox-sessions.js` KIT_NEED/CHAIN/adapt · `hyrox-core.js` · `hyrox-workout.js` · `hyrox-home.js`)
+- 16 món = 7 máy (`EQUIP`) + 9 dụng cụ nhỏ (`KIT`: kettlebell, dumbbell, barbell, plate, band, slamball, cable, pullbar, rope). Lưu CHUNG đối tượng cũ: `state.hyrox.profile.equip` (và `gymEquip[phòng]`) chỉ chứa khoá `false` (mặc định CÓ) → dữ liệu cũ đọc đúng, không migrate.
+- 5 hồ sơ sẵn (`PRESETS`): Phòng gym đủ máy · Phòng gym thường · Box CrossFit · Ở nhà có tạ đơn · Không dụng cụ. `setProfile({equipPreset})` đặt cả 16 món; chỉnh 1 món → `equipPreset:"custom"`. `getProfile()` thêm `kit`, `equipPreset`; `FKHyrox.equipMap()` = máy + dụng cụ nhỏ.
+- **Tự thay bài**: `adapt(x, equipMap, picks)` — khối nào thiếu dụng cụ (`blockNeeds`: `NEED` máy + `KIT_NEED`, "a|b" = một trong hai) → bài ĐẦU TIÊN trong `CHAIN[khoá]` có đủ dụng cụ. Mỗi chuỗi kết thúc bằng bài KHÔNG cần dụng cụ (burpee, chạy dốc, squat tay không, lunge tay không, xách can nước…) → luôn tập được. Mục đầu của 8 khoá máy = `SWAP` cũ (T5) → hành vi cũ giữ nguyên. Quy đổi giữ THỜI LƯỢNG/KHỐI LƯỢNG (`convTarget`: keepM · keepN(nMul) · keepSec · per giây/lần · spm · mPer · cal). Mỗi bài thay có `why` (vd "Sát kỹ thuật SkiErg nhất: 2 pha gập khuỷu → gập hông; số lần quy theo thời gian") hiện dưới khối. Khối thay luôn `type:"exercise"` → KHÔNG cộng PB trạm. Xách tạ / ôm tạ khi thiếu tạ: `improv` (giữ động tác, đổi vật nặng: đĩa / can nước), bỏ mức tạ thi đấu.
+- **Đổi bài thủ công**: nút ⇄ cạnh từng khối ở màn giới thiệu buổi → sheet đáy (của màn chơi): bài gốc + mọi bài thay thế, mục tiêu đã quy đổi + mức tạ, "Cần: … — bạn có" / "Thiếu: …", lý do tương đương. Chọn → `FKHyrox.setSwapPick(sessionId, "phần:khối", id | "orig")` → `state.hyrox.swapPicks[sid]` (≤ 60 buổi), thắng luật tự động; "Tự động theo dụng cụ" gỡ. Đổi tay trong lúc ĐANG chơi: chưa làm (đổi bước đã biên dịch giữa chừng làm sai đồng hồ / hoàn tác) — đổi ở màn giới thiệu trước khi Bắt đầu.
+- Giao diện: màn giới thiệu buổi "Dụng cụ của tôi" (5 hồ sơ dạng pill + "Tôi không có máy" + chip dụng cụ buổi này cần) · trang chủ Hyrox dòng "Dụng cụ của tôi · <hồ sơ>" · Cài đặt Hyrox → "Dụng cụ của tôi" (sheet: 5 hồ sơ + 16 chip). Lịch tuần P0 gắn "Bài thay thế" theo `adapt` (cả dụng cụ nhỏ + bài đổi tay). Bài Hyrox nằm trong giáo án Gym dạng mục `custom.hxId` (ngày người dùng tự sửa → màn tập Gym) KHÔNG đổi tự động — chỉ buổi chơi 3D.
+
+### 17.2 Dinh dưỡng dùng chung (`schedule.js` dayEnergy/dayTargets/nutriCardHTML/decorateNutrition)
+- KHÔNG thêm kho dữ liệu nào: Hyrox đọc/ghi đúng `state.foodLog / waterLog / profile`. Trang chủ Hyrox có thẻ "Dinh dưỡng hôm nay" (kcal / mục tiêu ngày, đạm – tinh bột – béo, nước, "cùng nhật ký với Gym") → "Mở Dinh dưỡng" = `goto("nutrition")` (màn của app). Ẩn số calo (`nuHideKcal`) → chỉ hiện số bữa đã ghi.
+- **Mục tiêu ngày** = `profile.goalKcal` (nền, đã gồm vận động trung bình) + điều chỉnh = (năng lượng buổi tập HÔM NAY − trung bình/ngày của lịch tuần chung), kẹp ±500 kcal, không dưới sàn 1.200/1.500. Phần chênh vào TINH BỘT (÷4); đạm, béo giữ. Tổng tuần ≈ không đổi. Năng lượng buổi = (MET − 1) × cân nặng × phút/60 (MET Compendium 2011: Gym Thấp/Nhẹ 3,5 · Vừa 5 · Cao 6 · Rất cao 6,5; Hyrox Nhẹ 6 · Vừa 7,5 · Cao 9 · Rất cao 10; trừ 1 MET vì BMR đã trong nền). Tắt được: "Điều chỉnh calo theo buổi tập" (`schedule.nutri.adjust`).
+- Màn Dinh dưỡng (bọc `renderNutritionScreen`, chỉ THÊM): thẻ "Gym + Hyrox hôm nay" (buổi, kcal ước, mục tiêu ngày, "Vì sao?") + đồng hồ calo / "Còn …" / thanh tinh bột theo mục tiêu ngày. Ô "Calo hôm nay" trang chủ Gym cũng theo mục tiêu ngày. Thực đơn gợi ý 7 ngày (nutrition-pro) GIỮ mục tiêu nền (không sinh lại thực đơn mỗi ngày).
+
+### 17.3 Lịch tuần chung Gym + Hyrox (`schedule.js`, nạp luôn — sau `sport-picker.js`, trước `session-live.js`; trong `ASSETS` của `sw.js` + `prepare-www.sh`)
+**Schema (bản Flutter dùng y hệt — `E:\tapeasy_flutter\docs\09-shared-schedule-nutrition.md`):**
+```
+state.schedule = {
+  v: 1,                                   // tăng khi đổi cấu trúc; bản đọc v > mình: giữ nguyên khoá lạ, không hạ cấp
+  follow: { gym: "am"|"pm"|"", hyrox: "am"|"pm"|"" },   // buổi của giáo án tự hiện ĐÚNG THỨ ở khung này ("" = tắt); hai môn không cùng khung
+  userSet: { gym?: 1, hyrox?: 1 },        // người dùng đã tự chọn follow → app không tự bật lại
+  slots: { T2: { am: Entry | {off:1}, pm: … }, … CN },  // GHI ĐÈ từng ô; {off:1} = đã xoá / dời đi; khoá khung lạ (vd "eve") giữ nguyên
+  nutri: { adjust: true },                // điều chỉnh mục tiêu calo theo buổi tập
+  createdAt, updatedAt                    // ms
+}
+Entry = { id, sport:"gym"|"hyrox", ref:"plan", plan:"@gym"|"@hyrox"|planId, dk:"T2"…"CN" }      // ngày của giáo án (liên kết)
+      | { id, sport:"hyrox", ref:"session", sid:"<id kho hyrox-sessions>", c:{ t, min, int, g[] } } // buổi kho; c = nhãn đệm để Gym vẽ khi chưa nạp Hyrox
+state.scheduleDone = { "YYYY-MM-DD": { am: 1|0, pm: 1|0 } }   // tick tay (1 xong, 0 = bỏ đánh dấu tự động), giữ 120 ngày; khoá RIÊNG cấp 1 để syncMerge hợp theo ngày
+state.hyrox.swapPicks = { "<sid>": { "<phần>:<khối>": "<id CHAIN>" | "orig" } }
+state.hyrox.profile.equip  (thêm khoá dụng cụ nhỏ, chỉ giá trị false) · state.hyrox.profile.equipPreset = "full"|"gym"|"box"|"home_db"|"none"|"custom"
+```
+- `"@gym"` = giáo án Gym đang dùng (`activePlanId` nếu không phải Hyrox, else `state.hyrox.gymPlanId`, else giáo án Gym đầu tiên); `"@hyrox"` = giáo án Hyrox (`activePlanId` nếu Hyrox, else `state.hyrox.planId`, else giáo án `sport:"hyrox"` đầu tiên). Ô hiệu lực = `slots[thứ][khung]` nếu có, ngược lại `follow` (ngày giáo án có bài).
+- **Migration v0 → v1** (`FKSched.ensure()`, lần đầu vẽ trang chủ / Tập luyện / Dinh dưỡng; hàm thuần `FKSched.migrate(state, sport)`): `follow.gym` = khung theo giờ nhắc tập (đa số ≥ 12:00 → "pm", còn lại "am") nếu đang ở Fitness hoặc có buổi Gym trong 42 ngày; `follow.hyrox` = khung còn lại nếu có giáo án Hyrox và đang ở Hyrox / có buổi Hyrox 42 ngày. Lần đầu bật Hyrox sau đó → tự thêm `follow.hyrox` (trừ khi `userSet.hyrox`). Không khoá cũ nào bị đổi (test 175). Dữ liệu hỏng → `normalize` (bỏ thứ/entry sai, cắt ký tự HTML, kẹp số).
+- Hành vi: thêm buổi ("+ Thêm buổi" → ngày giáo án Gym / Hyrox hoặc 49 buổi kho Hyrox khi đã nạp Hyrox), menu ⋮ (Bắt đầu, chuyển sang ô bất kỳ trong lưới 7 × 2 — ô có buổi thì ĐỔI CHỖ, đánh dấu đã tập, xoá), Hoàn tác 6 s, "Đặt lại theo giáo án". Đã tập: tick tay hoặc tự động (nhật ký Gym `workoutLog[ngày]` + `earlier[]`, buổi Hyrox `state.sessions` sport hyrox, không tính buổi dở) — chia theo môn, theo thứ tự khung. Buổi theo giáo án trước `plan.startedAt` không tính x/y (như P0).
+- Cảnh báo nhẹ (`warnings`): cùng ngày 2 buổi nặng chung nhóm cơ (chân / đẩy / kéo / bụng; nhóm từ mô tả cơ của bài + khoá khối Hyrox; "nặng" = cường độ Cao/Rất cao với ≥ 2 bài nhóm đó, hoặc Gym ≥ 3 bài cùng nhóm) · 2 buổi cường độ cao · tổng > 150 phút.
+- Hai lối nhìn: trang chủ Hyrox + trang chủ Fitness thẻ "Lịch hôm nay · Gym + Hyrox" (Fitness chỉ hiện khi lịch có Hyrox hoặc hôm nay 2 buổi → người chỉ tập Gym không đổi); màn Tập luyện của cả hai môn: lưới tuần 7 × 2 + "Sắp xếp". Bắt đầu buổi khác môn → `FKSport.set()` rồi `startSession(dk)` (Gym, qua mọi lớp bọc) / `FKHyrox.openWorkout(sid)` (Hyrox). Thống kê tuần: buổi x/y, phút, kcal tập — tách Gym / Hyrox.
+- Đồng bộ: toàn bộ `state` đã lên `users/{uid}/appState` (khúc JSON) — khoá mới đi theo, không cần đổi rules. Bản web cũ (không có schedule.js) giữ khoá (không xoá khoá lạ); Flutter giữ cây JSON thô (`AppState.raw`).
+- Lazy: Fitness KHÔNG nạp file hyrox/ (test 174 SC-01); schedule.js không timer / listener nền, CSS chèn 1 thẻ `<style id="fk-sched-css">`, 100 % token.
+
+**Test**: 172 (dụng cụ + thay bài, 6) · 173 (dinh dưỡng chung, 4) · 174 (lịch tuần, 7) · 175 (migration, 5); sửa kỳ vọng 123 (getProfile thêm `kit`, `equipPreset`), 158/160/163 (CACHE tới v117). **QA Playwright** 390×844: `E:\khovideogym\clips\_hyrox_release\w1\shots\*.png` + `QA_sheet.jpg`, công cụ `w1\tools\w1_*.js` (`w1_serve.js` phục vụ repo từ đĩa bằng `context.route` cổng 8817, `w1_reset.js`, `w1_s1…s4`, `w1_sheet.py`).

@@ -20,11 +20,14 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
 const A = require("./admin")._adminTest;
+const { replyLocale, localeName } = require("./lang");
 
 const REGION = "asia-southeast1";
 const SESSION_SEC = 12 * 3600;
 const CTX_MAX = 14000, MSG_MAX = 2000, HIST_MAX = 12, EXTRA_MAX = 1500;
-/* data.lang = "en" → máy chủ thêm chỉ dẫn trả lời bằng tiếng Anh (giao diện English của app); mặc định "vi". */
+/* data.lang = "en" → máy chủ thêm chỉ dẫn trả lời bằng tiếng Anh (giao diện English của app); mặc định "vi".
+   v118: data.locale (app Flutter: ja, ko, zh, zh-Hant, th, id, es, fr, de, pt…) → trả lời đúng ngôn ngữ đó (functions/lang.js).
+   Web chỉ gửi lang → hành vi không đổi. */
 const DEFAULTS = { enabled: false, baseUrl: "", model: "", fallback: "", planModel: "", visionModel: "", temperature: 0.5, maxTokens: 900, planMaxTokens: 2600, dailyLimit: 20, extra: "" };
 const DAY_KEYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
@@ -102,8 +105,21 @@ const LANG_EN = `LANGUAGE (overrides the default above): the user's app is set t
 - Exercise names in <app_data> look like "Tên Việt (English name)" — use the English name. Translate Vietnamese dish names into short natural English. Keep the [[type:id]] tags exactly as they are.
 - End health / nutrition-specific answers with: "Suggestions are based on the information you gave and do not replace advice from a doctor."
 - In plan mode every text value in the JSON (titles, summary, notes, tips, warnings, meal names, cardio type) must be in English; "day" codes and ids stay unchanged.`;
+/* Khối ngôn ngữ cho locale ≠ vi, en: cùng nội dung LANG_EN, đổi tên ngôn ngữ. Tên bài tập vẫn lấy phần tiếng Anh trong ngoặc
+   (người tập quốc tế quen tên Anh) trừ khi ngôn ngữ đó có tên thông dụng. */
+function langBlock(loc){
+  if(!loc || loc === "vi") return "";
+  if(loc === "en") return LANG_EN;
+  const name = localeName(loc);
+  if(!name) return "";
+  return `LANGUAGE (overrides the default above): the user's app is set to ${name.toUpperCase()}. Write the entire reply in natural ${name}, even though <app_data> is in Vietnamese. Address the user politely and directly. Use metric units (kg, cm, kcal, ml).
+- Exercise names in <app_data> look like "Tên Việt (English name)" — use the English name (or the common ${name} name if one is widely used). Translate Vietnamese dish names into short natural ${name}. Keep the [[type:id]] tags exactly as they are.
+- End health / nutrition-specific answers with a short ${name} sentence saying the suggestions are based on the information the user gave and do not replace advice from a doctor.
+- In plan mode every text value in the JSON (titles, summary, notes, tips, warnings, meal names, cardio type) must be in ${name}; "day" codes and ids stay unchanged.`;
+}
 function buildSystem(cfg, mode, context, lang){
-  return SYSTEM + (lang === "en" ? "\n\n" + LANG_EN : "") + (cfg.extra ? `\n\nGHI CHÚ THÊM CỦA QUẢN TRỊ VIÊN:\n${cfg.extra}` : "") + (mode === "plan" ? "\n\n" + PLAN_RULES : "")
+  const lb = langBlock(lang);
+  return SYSTEM + (lb ? "\n\n" + lb : "") + (cfg.extra ? `\n\nGHI CHÚ THÊM CỦA QUẢN TRỊ VIÊN:\n${cfg.extra}` : "") + (mode === "plan" ? "\n\n" + PLAN_RULES : "")
     + `\n\n<app_data>\n${context || "(trống)"}\n</app_data>`;
 }
 function cleanMessages(list){
@@ -239,7 +255,7 @@ async function aiChatCore(request, deps){
   if(!deps.store && await S.rate("_all", nowMs, GLOBAL_DAILY) < 0) throw new HttpsError("resource-exhausted", "Trợ lý AI đang quá tải hôm nay. Thử lại vào ngày mai — app vẫn gợi ý được từ dữ liệu có sẵn.");
   const left = await S.rate(a.uid, nowMs, cfg.dailyLimit);
   if(left < 0) throw new HttpsError("resource-exhausted", `Bạn đã dùng hết ${cfg.dailyLimit} lượt AI hôm nay (hỏi AI, soạn giáo án, chụp món, đọc InBody… mỗi lần tính 1 lượt). Mai quay lại nhé — hôm nay app vẫn gợi ý được từ dữ liệu có sẵn.`);   // (client English tự hiện câu tiếng Anh tương ứng)
-  const sys = buildSystem(cfg, mode, str(d.context, CTX_MAX), d.lang === "en" ? "en" : "vi");
+  const sys = buildSystem(cfg, mode, str(d.context, CTX_MAX), replyLocale(d));
   const base = { base: cfg.baseUrl, key, fetch: deps.fetch, temperature: mode === "plan" ? Math.min(cfg.temperature, 0.4) : cfg.temperature,
     maxTokens: mode === "plan" ? cfg.planMaxTokens : cfg.maxTokens, json: mode === "plan", timeoutMs: mode === "plan" ? 60000 : 40000,
     messages: [{ role: "system", content: sys }].concat(messages) };
@@ -315,4 +331,4 @@ async function adminAiConfigCore(request, deps){
 
 exports.aiChat = onCall({ region: REGION, maxInstances: 10, timeoutSeconds: 180, memory: "256MiB", invoker: "public" }, request=> aiChatCore(request));
 exports.adminAiConfig = onCall({ region: REGION, maxInstances: 3, timeoutSeconds: 90, memory: "256MiB", invoker: "public" }, request=> adminAiConfigCore(request));
-exports._aiTest = { LANG_EN, aiChatCore, adminAiConfigCore, cleanBase, cleanModel, cleanConfig, cleanKey, cleanMessages, cleanPlan, parseJson, buildSystem, callChat, listModels, tailOf, SYSTEM, PLAN_RULES, DEFAULTS, CTX_MAX };
+exports._aiTest = { LANG_EN, langBlock, replyLocale, aiChatCore, adminAiConfigCore, cleanBase, cleanModel, cleanConfig, cleanKey, cleanMessages, cleanPlan, parseJson, buildSystem, callChat, listModels, tailOf, SYSTEM, PLAN_RULES, DEFAULTS, CTX_MAX };

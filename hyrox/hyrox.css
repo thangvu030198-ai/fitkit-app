@@ -6,7 +6,7 @@
 html[data-hx-on]{ --hx:var(--accent, var(--mint, #5EE6C7)); --hx-rgb:var(--accent-rgb, 94,230,199); }
 
 /* ---- Trang chủ: giữ Chào · cảnh báo sức khoẻ · Tuần · Buổi hôm nay · thẻ Hyrox · Buổi với PT · InBody; ẩn thẻ riêng của Fitness ---- */
-html[data-hx-on] #home-content > :not(.home-greet):not(.week-strip):not(.week-note):not(.home-hero):not(.hx-home):not(.ibh-card):not(.home-pt):not(.hs-home){ display:none !important; }
+html[data-hx-on] #home-content > :not(.home-greet):not(.week-strip):not(.week-note):not(.home-hero):not(.hx-home):not(.ibh-card):not(.home-pt):not(.hs-home):not(.fk-shared){ display:none !important; }   /* W1: .fk-shared = thẻ dùng chung Gym + Hyrox (lịch hôm nay, dinh dưỡng hôm nay — schedule.js) */
 html[data-hx-on] #home-content > .home-greet{ order:-3; }
 html[data-hx-on] #home-content > .hx-top{ order:-2; }
 html[data-hx-on] #home-content > .home-hero{ background-image:radial-gradient(120% 90% at 100% 0%, rgba(47,214,200,.42), transparent 62%), linear-gradient(150deg, #0E3640 0%, #071E27 55%, #05080B 100%) !important; }
@@ -382,3 +382,16 @@ html.fk-light .hxsu-day.on{ color:var(--on-accent); }
 /* P0-4: lịch tuần Hyrox thay dải tuần của Gym trên trang chủ Hyrox (một nguồn số x/y, không hiện 2 dải) */
 html[data-hx-on] #home-content > .week-strip, html[data-hx-on] #home-content > .week-note{ display:none !important; }
 @media (prefers-reduced-motion: reduce){ .hxb:active{ transform:none; } }
+
+/* ===== W1 (09/12/2026): "Dụng cụ của tôi" (hyrox-home.js openEquip) — 100 % token ===== */
+.hx-equip-row{ width:100%; margin:10px 0; text-align:left; font:inherit; color:var(--text); cursor:pointer; }
+.hx-equip-row .meta{ color:var(--text-muted); }
+.hx-eq-presets{ display:flex; flex-direction:column; gap:8px; }
+.hx-eqp{ width:100%; text-align:left; font:inherit; color:var(--text); cursor:pointer; }
+.hx-eqp.active{ border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.hx-eqp.active > .material-symbols-rounded{ color:var(--accent); }
+.hx-eq-chips{ flex-wrap:wrap; gap:6px; }
+.hx-eqc{ display:inline-flex; align-items:center; gap:4px; font:inherit; font-size:12.5px; cursor:pointer; color:var(--text-muted); }
+.hx-eqc .material-symbols-rounded{ font-size:16px; }
+.hx-eqc.active{ color:var(--text); border-color:var(--accent); }
+.hx-eqc.active .material-symbols-rounded{ color:var(--accent); }

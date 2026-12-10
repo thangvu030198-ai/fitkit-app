@@ -136,6 +136,29 @@ const EQUIP = [
   { id:"wallball", label:"Bóng tường + đích", icon:"sports_volleyball" },
   { id:"sandbag",  label:"Bao cát",           icon:"shopping_bag" }
 ];
+/* W1 (09/12/2026) — "Dụng cụ của tôi": dụng cụ NHỎ (ngoài 7 máy EQUIP). Lưu chung đối tượng với equip (false = không có; mặc định có). */
+const KIT = [
+  { id:"kettlebell", label:"Tạ ấm (KB)" },
+  { id:"dumbbell",   label:"Tạ đơn" },
+  { id:"barbell",    label:"Thanh đòn" },
+  { id:"plate",      label:"Đĩa tạ" },
+  { id:"band",       label:"Dây kháng lực" },
+  { id:"slamball",   label:"Bóng slam" },
+  { id:"cable",      label:"Máy cáp / puli" },
+  { id:"pullbar",    label:"Xà đơn" },
+  { id:"rope",       label:"Dây thừng" }
+];
+/* Hồ sơ dụng cụ sẵn — chọn 1 chạm rồi chỉnh từng món. has = danh sách CÓ (mọi id khác = không có). */
+const ALL_EQ = ["skierg", "rower", "sled", "air_bike", "treadmill", "wallball", "sandbag", "kettlebell", "dumbbell", "barbell", "plate", "band", "slamball", "cable", "pullbar", "rope"];
+const PRESETS = [
+  { id:"full",    label:"Phòng gym đủ máy",  sub:"Có đủ 8 trạm + máy cáp, tạ",        has: ALL_EQ },
+  { id:"gym",     label:"Phòng gym thường",  sub:"Máy chèo, máy chạy, xe đạp gió, tạ — không SkiErg / xe trượt", has:["rower", "treadmill", "air_bike", "kettlebell", "dumbbell", "barbell", "plate", "band", "slamball", "cable", "pullbar"] },
+  { id:"box",     label:"Box CrossFit",      sub:"SkiErg, chèo, xe đạp gió, wall ball, bao cát, xe trượt, tạ", has:["skierg", "rower", "air_bike", "wallball", "sandbag", "sled", "kettlebell", "dumbbell", "barbell", "plate", "band", "slamball", "pullbar", "rope"] },
+  { id:"home_db", label:"Ở nhà có tạ đơn",   sub:"Tạ đơn + dây kháng lực",            has:["dumbbell", "band"] },
+  { id:"none",    label:"Không dụng cụ",     sub:"Chỉ trọng lượng cơ thể + chạy",      has:[] }
+];
+function presetMap(id){ const p = PRESETS.find(x=> x.id === id); if(!p) return null; const o = {}; ALL_EQ.forEach(k=> o[k] = p.has.includes(k)); return o; }
+function presetOf(eq){ eq = eq || {}; const hit = PRESETS.find(p=> ALL_EQ.every(k=> (eq[k] !== false) === p.has.includes(k))); return hit ? hit.id : "custom"; }
 const ALTS = {
   skierg: { machine:"skierg", list:[
     { id:"hx-alt-slam",         conv:"1000 m SkiErg (~4–5 phút) ≈ 100 lần slam liên tục, hoặc 60 lần + 400 m chạy" },
@@ -354,6 +377,6 @@ function guideHTML(ex){
   return `<div class="ld-guide exg hx-guide">${sents.length > 1 ? `<div><h5>Tư thế chuẩn bị</h5><p>${escH(sents[0])}</p></div>` : ""}
     ${sents.length ? `<div><h5>Khi thực hiện</h5><p>${escH(sents.length > 1 ? sents.slice(1).join(" ") : sents[0])}</p></div>` : ""}${proSectionsHTML(ex)}</div>`;
 }
-G.FKHyroxEx = { CATS, LIST, GYM_REFS, ALTS, EQUIP, PRO, BREATH, alternativesFor, byName, proSectionsHTML, guideHTML, byId: id=> LIST.find(x=> x.id === id) || null,
+G.FKHyroxEx = { CATS, LIST, GYM_REFS, ALTS, EQUIP, KIT, PRESETS, ALL_EQ, presetMap, presetOf, PRO, BREATH, alternativesFor, byName, proSectionsHTML, guideHTML, byId: id=> LIST.find(x=> x.id === id) || null,
   M3D_ACTS, M3D_OF, M3D_SHARED, M3D_NOCLIP, NO3D, YT, YT_NOTE, YT_GYM, YT_EXDB, mediaBase, mediaGender, mediaOfAct, mediaFor, ytKey, ytIds, ytNote };
 })(typeof window !== "undefined" ? window : globalThis);

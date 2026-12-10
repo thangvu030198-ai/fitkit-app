@@ -46,7 +46,7 @@ function topHTML(){
 function midHTML(){
   const p = H().getProfile(), h = H().store();
   const U = G.FKHyroxP0UI;
-  return `${U ? U.missHTML() + U.weekHTML() : ""}<button type="button" class="btn btn-primary btn-block hx-sim" data-hx-act="race"><span class="material-symbols-rounded" aria-hidden="true">sports_score</span><span><b>Mô phỏng race</b><small>8 km + 8 trạm · ghi split từng chặng</small></span><span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></button>
+  return `${U ? U.missHTML() + U.weekHTML() : ""}${equipRowHTML()}<button type="button" class="btn btn-primary btn-block hx-sim" data-hx-act="race"><span class="material-symbols-rounded" aria-hidden="true">sports_score</span><span><b>Mô phỏng race</b><small>8 km + 8 trạm · ghi split từng chặng</small></span><span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></button>
     <section class="card hx-pb">
       <div class="card-title" style="justify-content:space-between;"><span style="display:flex;align-items:center;gap:8px;"><span class="material-symbols-rounded">emoji_events</span>Pace & PB từng trạm</span><a data-hx-act="lib" role="button" tabindex="0">Kho bài</a></div>
       <div class="hx-pace" data-hx-act="run" role="button" tabindex="0" aria-label="Pace chạy 1 km gần nhất">${H().icon("pace")}<div><small>Pace 1 km gần nhất</small><b>${p.runPaceSec ? esc(H().fmtSec(p.runPaceSec)) + " /km" : "Chưa có"}</b></div>
@@ -69,6 +69,9 @@ function onHomeClick(e){
   else if(k === "setup"){ if(G.FKHyroxP0UI) G.FKHyroxP0UI.openSetup(); }
   else if(k === "hanoi"){ H().setProfile({ raceDate: H().HANOI }); H().rerender(); try{ toast("Đã đặt ngày đua 06/03/2027 — sửa lại bất cứ lúc nào.", "event"); }catch(_){} }
   else if(k === "race") H().openRace(a);
+  else if(k === "equip") openEquip();
+  else if(k === "nutri"){ try{ goto("nutrition"); }catch(_){} }
+  else if(k === "sched"){ if(G.FKSched) G.FKSched.open(); }
   else if(k === "lib"){ lib.cat = "station"; goto("exlib"); }
   else if(k === "run"){ lib.cat = "run"; goto("exlib"); }
 }
@@ -100,6 +103,40 @@ function today(el){
   }catch(e){ try{ console.warn("[hyrox] buổi hôm nay", e); }catch(_){} }
 }
 
+/* ---- W1 (09/12/2026): "Dụng cụ của tôi" — hồ sơ dụng cụ sẵn (phòng gym đủ máy / thường / box / ở nhà có tạ đơn / không dụng cụ) + từng món.
+   Lưu FKHyrox.setProfile({ equipPreset | equip }) (theo phòng tập nếu dùng gyms.js). Buổi tập Hyrox TỰ đổi bài thiếu dụng cụ (FKHyroxSessions.adapt). ---- */
+function equipLabel(){ const E = G.FKHyroxEx; if(!E || !E.presetOf) return ""; const id = E.presetOf(H().equipMap ? H().equipMap() : H().getProfile().equip); const p = (E.PRESETS || []).find(x=> x.id === id); return p ? p.label : "Tự chọn"; }
+function equipRowHTML(){
+  if(!G.FKHyroxEx || !G.FKHyroxEx.PRESETS) return "";
+  const eq = H().equipMap ? H().equipMap() : H().getProfile().equip, miss = Object.keys(eq).filter(k=> eq[k] === false).length;
+  return `<button type="button" class="list-item hx-equip-row" data-hx-act="equip"><span class="material-symbols-rounded" aria-hidden="true">fitness_center</span>
+    <div class="info"><div class="name">Dụng cụ của tôi · ${esc(equipLabel())}</div><div class="meta">${miss ? `Thiếu ${miss} món — buổi tập tự đổi sang bài tương đương` : "Đủ dụng cụ — tập đúng bài gốc"}</div></div>
+    <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></button>`;
+}
+function openEquip(){
+  const E = G.FKHyroxEx, eq = H().equipMap ? H().equipMap() : H().getProfile().equip, cur = E.presetOf(eq);
+  const chip = (id, label)=>{ const on = eq[id] !== false; return `<button type="button" class="pill hx-eqc${on ? " active" : ""}" data-eq="${esc(id)}" aria-pressed="${on}"><span class="material-symbols-rounded" aria-hidden="true">${on ? "check" : "close"}</span>${esc(label)}</button>`; };
+  openSheet(`
+    <div class="sheet-header"><h3>Dụng cụ của tôi</h3><button class="icon-btn" onclick="closeSheet()" aria-label="Đóng"><span class="material-symbols-rounded">close</span></button></div>
+    <p class="small-note" style="margin:-4px 0 10px;">Buổi tập Hyrox tự đổi bài thiếu dụng cụ sang bài tương đương (giữ cấu trúc, thời lượng). Đổi riêng từng bài: nút <b>Đổi bài</b> ở màn giới thiệu buổi.${G.FKGyms && G.FKGyms.active && G.FKGyms.active() ? " Lưu theo phòng tập đang chọn." : ""}</p>
+    <div class="hx-eq-presets">${E.PRESETS.map(p=> `<button type="button" class="list-item hx-eqp${cur === p.id ? " active" : ""}" data-preset="${p.id}" aria-pressed="${cur === p.id}"><div class="info"><div class="name">${esc(p.label)}</div><div class="meta">${esc(p.sub)}</div></div>${cur === p.id ? `<span class="material-symbols-rounded" aria-hidden="true">check_circle</span>` : ""}</button>`).join("")}
+      ${cur === "custom" ? `<div class="list-item hx-eqp active"><div class="info"><div class="name">Tự chọn</div><div class="meta">Theo các món bạn đánh dấu bên dưới</div></div><span class="material-symbols-rounded" aria-hidden="true">check_circle</span></div>` : ""}</div>
+    <div class="card-title" style="font-size:13px;margin-top:12px;"><span class="material-symbols-rounded">sports_score</span>Máy trạm</div>
+    <div class="chip-row hx-eq-chips">${E.EQUIP.map(e=> chip(e.id, e.label)).join("")}</div>
+    <div class="card-title" style="font-size:13px;margin-top:12px;"><span class="material-symbols-rounded">fitness_center</span>Dụng cụ nhỏ</div>
+    <div class="chip-row hx-eq-chips">${E.KIT.map(e=> chip(e.id, e.label)).join("")}</div>
+    <p class="small-note" style="margin-top:10px;">Quy đổi bài thay thế là ước lượng theo thời gian làm việc + RPE 7–8 (không phải chuẩn thi đấu). PB trạm chỉ tính khi làm đúng trạm, đủ cự ly.</p>`);
+  const sc = D.getElementById("sheet-content");
+  if(sc && sc.addEventListener) sc.addEventListener("click", function onEq(e){
+    const t = e.target && e.target.closest ? e.target : null; if(!t) return;
+    const pb = t.closest("[data-preset]"), cb = t.closest("[data-eq]");
+    if(pb){ H().setProfile({ equipPreset: pb.dataset.preset }); }
+    else if(cb){ const m = H().equipMap(), o = {}; o[cb.dataset.eq] = m[cb.dataset.eq] === false; H().setProfile({ equip: o }); }
+    else return;
+    sc.removeEventListener("click", onEq); H().rerender(); openEquip();
+  });
+}
+
 /* ---- cài đặt Hyrox: hạng thi, ngày đua, thời gian mục tiêu + mục đồng hồ "Sắp ra mắt" ---- */
 function openSettings(){
   const p = H().getProfile();
@@ -114,6 +151,7 @@ function openSettings(){
     <div class="card-title" style="font-size:13px;margin-top:12px;"><span class="material-symbols-rounded">timer</span>Thời gian mục tiêu</div>
     <div class="hx-form-row"><input type="text" inputmode="numeric" id="hx-target" class="hx-input" value="${esc(H().fmtSec(p.targetSec, true))}" placeholder="1:30:00" aria-label="Thời gian mục tiêu, giờ:phút:giây"></div>
     <p class="small-note" style="margin-top:4px;">Tham khảo: Nam Open trung bình ~1:28, Nữ Open ~1:36; lần đầu về đích thường 1:30–2:00.</p>
+    <button type="button" class="list-item hx-equip-row" id="hx-equip-open" style="margin-top:12px;"><span class="material-symbols-rounded" aria-hidden="true">fitness_center</span><div class="info"><div class="name">Dụng cụ của tôi</div><div class="meta">${esc(equipLabel())}</div></div><span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></button>
     <button class="btn btn-primary btn-block" id="hx-save" style="margin-top:14px;">Lưu</button>
     ${G.FKHyroxP0UI ? `<button class="btn btn-outline btn-block" id="hx-resetup" style="margin-top:8px;"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span>Thiết lập lại (60 giây)</button>` : ""}
     <section class="card hx-soon" style="margin-top:16px;">${soonHTML()}</section>`);
@@ -121,6 +159,7 @@ function openSettings(){
   G.FKHyroxPlans.bindDivision(()=>{ H().rerender(); openSettings(); });
   if(g("hx-resetup") && g("hx-resetup").addEventListener) g("hx-resetup").addEventListener("click", ()=>{ if(G.FKHyroxP0UI) G.FKHyroxP0UI.openSetup(); });
   if(g("hx-date-hanoi")) g("hx-date-hanoi").addEventListener("click", ()=>{ g("hx-race-date").value = H().HANOI; });
+  if(g("hx-equip-open") && g("hx-equip-open").addEventListener) g("hx-equip-open").addEventListener("click", ()=> openEquip());
   if(g("hx-save")) g("hx-save").addEventListener("click", ()=>{
     const raw = String(g("hx-target").value || "").trim(), t = /^\d{1,2}:\d{2}$/.test(raw) ? H().parseTime(raw + ":00") : H().parseTime(raw);
     if(raw && !(t >= 2400 && t <= 21600)){ toast("Thời gian mục tiêu chưa đúng — nhập dạng giờ:phút:giây, ví dụ 1:30:00.", "error"); return; }
@@ -268,5 +307,5 @@ const lib = { cat:"all", q:"", _items:null,
   }
 };
 G.FKHyroxLib = lib;
-G.FKHyroxHome = { render, clear, records, openSettings, topHTML, midHTML, soonHTML, recordsHTML, SOON, altListHTML, altForHTML, detailHTML: id=>{ const x = lib.all().find(i=> i.key === "hx:" + id); return x ? lib.tabsHTML(x) : ""; } };
+G.FKHyroxHome = { render, clear, records, openSettings, openEquip, equipRowHTML, topHTML, midHTML, soonHTML, recordsHTML, SOON, altListHTML, altForHTML, detailHTML: id=>{ const x = lib.all().find(i=> i.key === "hx:" + id); return x ? lib.tabsHTML(x) : ""; } };
 })(typeof window !== "undefined" ? window : globalThis);

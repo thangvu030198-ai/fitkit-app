@@ -111,33 +111,174 @@ const SWAP = {
   wall_ball:     { to:"thruster", keepN:true, load:L(10, 7.5, 12.5, 10, { pair:true }) },
   sandbag_lunge: { to:"lunge", keepM:true, load:L(10, 7.5, 12.5, 10, { pair:true, note:"tạ đơn trên vai" }) }
 };
-function equipOf(o){ const E = (G.FKHyroxEx && G.FKHyroxEx.EQUIP) || []; const out = {}; E.forEach(e=> out[e.id] = !(o && o[e.id] === false)); return out; }
+/* W1 (09/12/2026) — "DỤNG CỤ CỦA TÔI": ngoài 7 máy (NEED, FKHyroxEx.EQUIP) còn dụng cụ nhỏ (KIT_NEED, FKHyroxEx.KIT: tạ ấm, tạ đơn, thanh đòn,
+   dây kháng lực, bóng slam, đĩa tạ, máy cáp, xà đơn, dây thừng). Mỗi phần tử "a|b" = cần MỘT trong các thứ.
+   CHAIN[khoá] = bài thay thế theo thứ tự ưu tiên (giống mẫu vận động → giống thời lượng → giống RPE 7–8; bài cuối luôn không cần dụng cụ).
+   Mỗi mục: { id?, to (khoá EX / trạm / "run") | improv (giữ động tác, đổi vật nặng), cách quy đổi: keepM · keepN (nMul) · keepSec · per (giây/lần)
+   · spm (giây/m) · mPer (m/lần) · cal (giây/cal), load?, note?, why = giải thích ngắn tương đương thế nào }. Mục ĐẦU của 8 khoá máy = SWAP cũ (T5). */
+const KIT_NEED = { kb_swing:["kettlebell|dumbbell"], thruster:["dumbbell|kettlebell"], goblet_squat:["kettlebell|dumbbell"], back_squat:["barbell"], deadlift:["barbell"],
+  slam_ball:["slamball"], dead_hang:["pullbar"], cable_pull:["cable"], lat_pulldown:["cable"], straight_arm_pulldown:["cable"], db_row:["dumbbell|kettlebell"],
+  plate_push:["plate"], rope_pull:["rope", "plate|kettlebell"], band_ski_pull:["band"], goblet_carry:["kettlebell|dumbbell"], farmers_carry:["kettlebell|dumbbell"] };
+const W_BW = "Không cần dụng cụ";
+const CHAIN = {
+  skierg: [
+    { to:"slam_ball", per:2.6, load:L(9, 6, 10, 8, { note:"bóng slam" }), why:"Cùng chuỗi vươn tay qua đầu → gập hông kéo xuống như SkiErg; số lần quy theo thời gian làm việc" },
+    { to:"band_ski_pull", per:1.9, why:"Sát kỹ thuật SkiErg nhất: 2 pha gập khuỷu → gập hông; số lần quy theo thời gian" },
+    { to:"row", keepM:true, why:"Máy tim mạch kéo cùng quãng — cùng nhóm lưng xô, cùng thời lượng (~4–5 phút/km)" },
+    { to:"bike", cal:4.2, why:"Máy tim mạch cùng thời gian, nhịp tim tương đương (không luyện kỹ thuật kéo)" },
+    { to:"burpee", per:4.0, why: W_BW + ": giữ thời gian + nhịp tim; không luyện được kỹ thuật kéo" } ],
+  row: [
+    { to:"db_row", per:4.0, load:L(17.5, 10, 22.5, 15, { pair:true }), why:"Cùng mẫu kéo về hông của chèo; số lần quy theo ~4–4,5 phút/km" },
+    { to:"kb_swing", per:2.2, load:L(24, 16, 32, 20), why:"Bật hông mạnh như pha đạp chân của chèo; giữ thời gian làm việc" },
+    { to:"skierg", keepM:true, why:"Máy tim mạch kéo cùng quãng — nhịp tim và thời lượng tương đương" },
+    { to:"bike", cal:4.2, why:"Máy tim mạch cùng thời gian, RPE 7–8" },
+    { to:"run", keepM:true, why: W_BW + ": chạy cùng quãng ở RPE 7–8 (1000 m chèo ≈ 1000 m chạy)" } ],
+  sled_push: [
+    { to:"plate_push", keepM:true, load:L(25, 20, 25, 20, { note:"đĩa trên khăn" }), why:"Cùng tư thế đẩy thấp, bước ngắn bằng nửa trước bàn chân; giữ nguyên quãng" },
+    { to:"treadmill_push", keepSec:true, why:"Đẩy máy chạy TẮT điện cùng thời gian — cùng tư thế và nhóm cơ như đẩy xe" },
+    { id:"hill", to:"run", keepSec:true, note:"chạy dốc / cầu thang nước rút", why: W_BW + ": chạy dốc nước rút cùng thời gian — cùng nhóm đùi trước, mông, bắp chân" } ],
+  sled_pull: [
+    { to:"rope_pull", keepM:true, load:L(30, 20, 40, 30, { note:"tạ buộc đầu dây" }), why:"Cùng động tác kéo dây tay đổi tay, ngả người lùi; giữ nguyên quãng" },
+    { to:"cable_pull", mPer:1.25, load:L(40, 30, 50, 40, { note:"cáp, đứng kéo" }), why:"Kéo cáp tay đổi tay ở tư thế ĐỨNG (≈ 10 lần cho 12,5 m)" },
+    { to:"db_row", per:2.3, load:L(22.5, 12.5, 27.5, 17.5, { pair:true }), why:"Cùng nhóm lưng + tay trước; số lần quy theo thời gian, RPE 8" },
+    { to:"burpee", per:4.0, why: W_BW + ": giữ thời gian + nhịp tim; tập kéo khi có dây / tạ" } ],
+  farmers_carry: [
+    { id:"carry_plate", improv:"plate", keepM:true, note:"xách 2 đĩa tạ (kẹp mép đĩa)", why:"Cùng động tác xách đi bộ — luyện nắm + thân; giữ nguyên quãng" },
+    { id:"carry_none", improv:"none", keepM:true, note:"xách 2 can nước / ba lô nặng", why: W_BW + " chuyên dụng: xách vật nặng trong nhà, cùng quãng" } ],
+  sandbag_lunge: [
+    { id:"lunge_db", to:"lunge", keepM:true, load:L(10, 7.5, 12.5, 10, { pair:true, note:"tạ đơn trên vai" }), why:"Cùng lunge bước đi, tạ đặt trên vai như bao cát; giữ nguyên quãng" },
+    { id:"lunge_bw", to:"lunge", keepM:true, note:"tay không (đeo ba lô nếu có)", why: W_BW + ": cùng quãng lunge, gối sau chạm sàn — nhẹ hơn, tăng nhịp" } ],
+  wall_ball: [
+    { to:"thruster", keepN:true, load:L(10, 7.5, 12.5, 10, { pair:true }), why:"Cùng squat → đẩy qua đầu; giữ nguyên số lần" },
+    { to:"slam_ball", keepN:true, nMul:0.8, load:L(9, 6, 10, 8, { note:"bóng slam" }), why:"Squat nhặt bóng + ném; 100 wall ball ≈ 80 slam" },
+    { to:"air_squat", keepN:true, why: W_BW + ": squat sâu cùng số lần — giữ khối lượng đùi; thêm bật nhảy nếu dễ" } ],
+  bike: [
+    { to:"run", spm:0.30, why:"Chạy cùng thời gian ở RPE 7–8 (≈ 1 cal ≈ 14 m)" },
+    { to:"row", keepSec:true, why:"Máy tim mạch cùng thời gian" },
+    { to:"burpee", per:4.0, why: W_BW + ": giữ thời gian + nhịp tim" } ],
+  treadmill_push: [
+    { to:"plate_push", spm:1.5, load:L(25, 20, 25, 20, { note:"đĩa trên khăn" }), why:"Cùng tư thế đẩy thấp; quãng quy theo thời gian (40 giây ≈ 25 m)" },
+    { id:"hill", to:"run", keepSec:true, note:"chạy dốc / cầu thang nước rút", why: W_BW + ": chạy dốc cùng thời gian — cùng nhóm cơ đẩy" } ],
+  kb_swing: [ { to:"broad_jump", per:3.0, why: W_BW + ": bật hông bùng nổ như swing; số lần quy theo thời gian" } ],
+  thruster: [ { to:"air_squat", keepN:true, nMul:1.5, why: W_BW + ": squat sâu, nhiều hơn 1,5 lần số lần để giữ khối lượng" } ],
+  goblet_squat: [ { to:"air_squat", keepN:true, nMul:1.5, why: W_BW + ": squat tay không, 1,5 lần số lần, xuống chậm 3 giây" } ],
+  back_squat: [
+    { to:"goblet_squat", keepN:true, load:L(24, 16, 32, 20), why:"Cùng squat có tải, nhẹ hơn — giữ số lần, tăng chậm pha hạ" },
+    { to:"air_squat", keepN:true, nMul:2, why: W_BW + ": gấp đôi số lần, xuống chậm 3 giây" } ],
+  deadlift: [
+    { to:"kb_swing", keepN:true, nMul:2, load:L(24, 16, 32, 20), why:"Cùng mẫu gập hông (hinge); gấp đôi số lần vì tải nhẹ hơn" },
+    { to:"broad_jump", keepN:true, why: W_BW + ": duỗi hông bùng nổ cùng số lần" } ],
+  slam_ball: [
+    { to:"band_ski_pull", per:1.9, why:"Cùng kéo từ trên cao xuống + gập hông; quy theo thời gian" },
+    { to:"burpee", per:4.0, why: W_BW + ": giữ thời gian + nhịp tim" } ],
+  dead_hang: [ { to:"plank", keepSec:true, why: W_BW + ": giữ thân cùng thời gian (không luyện được sức nắm)" } ],
+  cable_pull: [
+    { to:"rope_pull", keepSec:true, load:L(30, 20, 40, 30, { note:"tạ buộc đầu dây" }), why:"Cùng kéo tay đổi tay; quy theo thời gian" },
+    { to:"db_row", keepN:true, load:L(22.5, 12.5, 27.5, 17.5, { pair:true }), why:"Cùng nhóm lưng + tay trước; giữ số lần" },
+    { to:"burpee", per:4.0, why: W_BW + ": giữ thời gian + nhịp tim" } ],
+  lat_pulldown: [
+    { to:"band_ski_pull", per:1.9, why:"Kéo dây chun từ trên cao — cùng lưng xô; quy theo thời gian" },
+    { to:"db_row", keepN:true, load:L(17.5, 10, 22.5, 15, { pair:true }), why:"Cùng nhóm lưng; giữ số lần" },
+    { to:"burpee", per:4.0, why: W_BW + ": giữ thời gian + nhịp tim" } ],
+  straight_arm_pulldown: [
+    { to:"band_ski_pull", per:1.9, why:"Cùng kéo tay thẳng từ trên cao bằng lưng xô" },
+    { to:"slam_ball", per:2.6, load:L(9, 6, 10, 8, { note:"bóng slam" }), why:"Cùng kéo từ trên cao xuống" },
+    { to:"burpee", per:4.0, why: W_BW + ": giữ thời gian + nhịp tim" } ],
+  db_row: [
+    { to:"band_ski_pull", per:1.9, why:"Kéo dây chun — cùng lưng xô; quy theo thời gian" },
+    { to:"burpee", per:4.0, why: W_BW + ": giữ thời gian; tập kéo khi có tạ / dây" } ],
+  plate_push: [
+    { to:"treadmill_push", keepSec:true, why:"Đẩy máy chạy tắt điện cùng thời gian" },
+    { id:"hill", to:"run", keepSec:true, note:"chạy dốc / cầu thang nước rút", why: W_BW + ": chạy dốc cùng thời gian" } ],
+  rope_pull: [
+    { to:"cable_pull", mPer:1.25, load:L(40, 30, 50, 40, { note:"cáp, đứng kéo" }), why:"Kéo cáp tay đổi tay (≈ 10 lần cho 12,5 m)" },
+    { to:"db_row", per:2.3, load:L(22.5, 12.5, 27.5, 17.5, { pair:true }), why:"Cùng nhóm lưng + tay trước, RPE 8" },
+    { to:"burpee", per:4.0, why: W_BW + ": giữ thời gian + nhịp tim" } ],
+  band_ski_pull: [
+    { to:"slam_ball", per:2.6, load:L(9, 6, 10, 8, { note:"bóng slam" }), why:"Cùng vươn cao → gập hông kéo xuống" },
+    { to:"burpee", per:4.0, why: W_BW + ": giữ thời gian + nhịp tim" } ],
+  goblet_carry: [
+    { id:"carry_plate", improv:"plate", keepM:true, note:"ôm 1 đĩa tạ trước ngực", why:"Cùng động tác ôm vật nặng đi bộ; giữ nguyên quãng" },
+    { id:"carry_none", improv:"none", keepM:true, note:"ôm ba lô / can nước trước ngực", why: W_BW + " chuyên dụng: ôm vật nặng trong nhà, cùng quãng" } ],
+  lunge: [ { id:"lunge_bw", to:"lunge", keepM:true, keepN:true, noLoad:true, note:"tay không (đeo ba lô nếu có)", why: W_BW + ": cùng động tác, bỏ tạ — tăng nhịp" } ]
+};
+CHAIN.lunge.forEach(c=> c.when = b=> !!b.load);   // lunge tay không vốn không cần dụng cụ
+Object.keys(CHAIN).forEach(k=> CHAIN[k].forEach(c=>{ if(!c.id) c.id = c.to || c.improv; }));
+const KIT_IDS = ()=> ((G.FKHyroxEx && G.FKHyroxEx.KIT) || []).map(e=> e.id);
+function equipOf(o){ const E = (G.FKHyroxEx && G.FKHyroxEx.EQUIP) || []; const out = {}; E.forEach(e=> out[e.id] = !(o && o[e.id] === false)); KIT_IDS().forEach(k=> out[k] = !(o && o[k] === false)); return out; }
 const NONE = ()=>{ const o = {}; ((G.FKHyroxEx && G.FKHyroxEx.EQUIP) || []).forEach(e=> o[e.id] = false); return o; };
-/** thiết bị buổi x cần (id) */
+/** thiết bị (máy lớn) buổi x cần (id) — giữ nguyên nghĩa T5: CHỈ máy. Dụng cụ nhỏ: kitOf(x) */
 function needsOf(x){ const out = []; (x.parts || []).forEach(p=> (p.blocks || []).forEach(b=>{ const n = NEED[b.key]; if(n && out.indexOf(n) < 0) out.push(n); })); return out; }
+/** dụng cụ (máy + dụng cụ nhỏ) MỘT khối cần: ["skierg"] · ["kettlebell|dumbbell"] … */
+function blockNeeds(b){
+  if(!b || b.type === "rest" || b.improv) return [];
+  const out = []; if(NEED[b.key]) out.push(NEED[b.key]);
+  (KIT_NEED[b.key] || []).forEach(n=> out.push(n));
+  if(b.key === "lunge" && b.load) out.push("dumbbell|kettlebell|plate");
+  return out;
+}
+/** dụng cụ nhỏ buổi x cần ("a|b" giữ nguyên) */
+function kitOf(x){ const out = []; (x.parts || []).forEach(p=> (p.blocks || []).forEach(b=> blockNeeds(b).forEach(n=>{ if(!NEED[b.key] || n !== NEED[b.key]) if(out.indexOf(n) < 0) out.push(n); }))); return out; }
+const haveAll = (need, eq)=> (need || []).every(n=> String(n).split("|").some(k=> eq[k] !== false));
+const missingOf = (need, eq)=> (need || []).filter(n=> !String(n).split("|").some(k=> eq[k] !== false));
+const blockOk = (b, eq)=> haveAll(blockNeeds(b), eq);
+/** bài thay thế hợp lệ cho khối b (theo khoá gốc); mỗi mục kèm need[] + ok theo eq */
+function candsOf(b, eq){
+  const L0 = CHAIN[b.key] || []; eq = eq || {};
+  return L0.filter(c=> !c.when || c.when(b)).map(c=>{
+    const need = c.improv ? (c.improv === "plate" ? ["plate"] : []) : blockNeeds({ type:"exercise", key:c.to, load: c.noLoad ? null : c.load });
+    return { c, need, ok: haveAll(need, eq), miss: missingOf(need, eq) };
+  });
+}
 const r5 = v=> v > 20 ? Math.round(v / 5) * 5 : Math.max(5, Math.round(v));
-function swapBlock(b, eq){
-  const need = NEED[b.key]; if(!need || eq[need] !== false || b.type === "rest") return null;
-  const W = SWAP[b.key]; if(!W) return null;
-  const t = b.target || {}, sec = estB(b); let tgt;
-  if(t.sec || t.ladder) tgt = Object.assign({}, t);
-  else if(W.keepM && t.m) tgt = { m: t.m };
-  else if(W.keepN && t.reps) tgt = { reps: t.reps };
-  else if(W.spm) tgt = { m: Math.max(10, Math.round(sec / W.spm / 10) * 10) };
-  else if(W.per) tgt = { reps: r5(sec / W.per) };
-  else tgt = { sec: Math.round(sec) };
-  const from = exInfo(b.key), ft = tgtTxt(t), nb = W.to === "run" ? { type:"run", key:"run", target: tgt.m ? tgt : { m: Math.max(100, Math.round(sec / 0.33 / 10) * 10) } }
-    : { type:"exercise", key: W.to, target: tgt };
-  if(W.load && nb.type === "exercise") nb.load = W.load;
-  nb.note = "thay " + (from ? from.vi : b.key) + (ft ? " " + ft : ""); nb.swapFor = b.key;
+/** quy đổi mục tiêu khối b sang bài c — giữ THỜI LƯỢNG / KHỐI LƯỢNG tương đương (ước lượng) */
+function convTarget(b, c){
+  const t = b.target || {}, sec = estB(b);
+  if(t.sec || t.ladder) return Object.assign({}, t);
+  if(c.keepSec) return { sec: Math.max(10, Math.round(sec / 5) * 5) };
+  if(c.keepM && t.m) return { m: t.m };
+  if(c.keepN && t.reps) return { reps: Math.max(1, Math.round(t.reps * (c.nMul || 1))) };
+  if(c.mPer && t.m) return { reps: r5(t.m / c.mPer) };
+  if(c.cal) return { cal: Math.max(5, Math.round(sec / c.cal)) };
+  if(c.spm) return { m: Math.max(10, Math.round(sec / c.spm / 10) * 10) };
+  if(c.keepM && SPM[c.to]) return { m: Math.max(10, Math.round(sec / SPM[c.to] / 10) * 10) };
+  if(c.per) return { reps: r5(sec / c.per) };
+  if(c.keepN) return { reps: r5(sec / 2.5) };
+  return { sec: Math.max(10, Math.round(sec)) };
+}
+function convert(b, c, manual){
+  const t = b.target || {}, sec = estB(b), tgt = convTarget(b, c);
+  const from = exInfo(b.key), ft = tgtTxt(t);
+  let nb;
+  if(c.improv) nb = { type:"exercise", key:b.key, target:tgt, improv:c.improv };
+  else if(c.to === "run") nb = { type:"run", key:"run", target: tgt.m || tgt.sec ? tgt : { m: Math.max(100, Math.round(sec / 0.33 / 10) * 10) } };
+  else nb = { type:"exercise", key:c.to, target:tgt };
+  if(c.load && !c.noLoad && nb.type === "exercise" && !c.improv) nb.load = c.load;
+  nb.note = "thay " + (from ? from.vi : b.key) + (ft ? " " + ft : "") + (c.note ? " · " + c.note : "");
+  nb.swapFor = b.key; nb.swapId = c.id; nb.why = c.why || ""; if(manual) nb.manual = true;
   return nb;
 }
-/** bản sao buổi đã đổi khối cần máy (eq = {skierg:false,…}); swaps = [{part, i, from, to}] — cấu trúc phần / vòng / nghỉ giữ nguyên */
-function adapt(x, eq){
+/** T5 (giữ API): đổi 1 khối khi THIẾU dụng cụ → bài đầu tiên trong CHAIN có đủ dụng cụ (cuối chuỗi luôn không cần dụng cụ) */
+function swapBlock(b, eq){
+  if(!b || b.type === "rest" || blockOk(b, eq)) return null;
+  const L0 = candsOf(b, eq), hit = L0.find(z=> z.ok);
+  return hit ? convert(b, hit.c, false) : null;
+}
+/** bản sao buổi đã đổi khối thiếu dụng cụ (eq = {skierg:false, dumbbell:false…}); picks = { "phần:khối": id bài thay | "orig" } do người dùng
+    chọn tay ("Đổi bài") — thắng luật tự động. swaps = [{part, i, from, to, id, manual}] — cấu trúc phần / vòng / nghỉ giữ nguyên */
+function adapt(x, eq, picks){
   eq = equipOf(eq); const swaps = [];
-  const parts = (x.parts || []).map((p, pi)=> Object.assign({}, p, { blocks: (p.blocks || []).map((b, i)=>{ const nb = swapBlock(b, eq); if(!nb) return b; swaps.push({ part:pi, i, from:b.key, to:nb.key }); return nb; }) }));
+  const parts = (x.parts || []).map((p, pi)=> Object.assign({}, p, { blocks: (p.blocks || []).map((b, i)=>{
+    const pk = picks && typeof picks === "object" ? picks[pi + ":" + i] : null;
+    let nb = null;
+    if(pk === "orig") nb = null;
+    else if(pk){ const z = candsOf(b, eq).find(q=> q.c.id === pk); nb = z ? convert(b, z.c, true) : swapBlock(b, eq); }
+    else nb = swapBlock(b, eq);
+    if(!nb) return b; swaps.push({ part:pi, i, from:b.key, to:nb.key, id:nb.swapId, manual: !!nb.manual }); return nb; }) }));
   return { x: swaps.length ? Object.assign({}, x, { parts, adapted:true }) : x, swaps };
 }
+/** tên + mục tiêu của một bài thay thế (cho sheet "Đổi bài") */
+function candLabel(b, c){ const nb = convert(b, c, true); return { name: c.improv ? (exInfo(b.key) || {}).vi + " · " + c.note : blockName(nb), target: tgtTxt(nb.target || {}), block: nb }; }
 
 const W_RUN = ["5 phút chạy rất nhẹ", "Xoay hông – gối – cổ chân, 10 lần mỗi chiều", "3 × 20 m tăng tốc dần"];
 const W_ST  = ["5 phút chèo hoặc SkiErg nhẹ", "10 squat tay không + 10 hít đất + 10 swing nhẹ", "Làm thử 1 lượt nhẹ mỗi trạm sắp tập"];
@@ -638,6 +779,6 @@ function clearLib(){ try{ if(libEl && libEl.parentNode) libEl.parentNode.removeC
 
 /* icon nét (bộ icon app không có hình khối 3D) — 24×24 stroke như FK_LINE */
 const IC3D = '<svg class="hx-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.3v9.4L12 21.2 4 16.7V7.3z"/><path d="M4 7.3l8 4.6 8-4.6"/><path d="M12 11.9v9.3"/></svg>';
-G.FKHyroxSessions = { NEED, SWAP, equipOf, NONE, needsOf, swapBlock, adapt, IC3D, GROUPS, LIST, EX, SUBS, STATION_KEYS, LOADED, byId, exInfo, blockThumb, loadFor, tierKey, blockName, filler, validate, partLabel, stepsOf, roughSteps,
+G.FKHyroxSessions = { NEED, SWAP, KIT_NEED, CHAIN, blockNeeds, kitOf, candsOf, convert, candLabel, haveAll, missingOf, equipOf, NONE, needsOf, swapBlock, adapt, IC3D, GROUPS, LIST, EX, SUBS, STATION_KEYS, LOADED, byId, exInfo, blockThumb, loadFor, tierKey, blockName, filler, validate, partLabel, stepsOf, roughSteps,
   estimateSec, minutesOf, stripHTML, legendHTML, structChips, groupOf, planEx, cardHTML, sectionHTML, renderLib, clearLib, lib, videoRef, videoHTML, videoRefsOf };
 })(typeof window !== "undefined" ? window : globalThis);

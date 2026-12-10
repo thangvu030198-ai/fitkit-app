@@ -80,6 +80,8 @@ function stationSpec(key, division, gender){
   return { key, n:s.n, name:s.name, nameVi:s.nameVi, value:s.value, unit:s.unit, icon:s.icon, loadKg:kg, loadText };
 }
 const EQUIP_IDS = ["skierg", "rower", "sled", "air_bike", "treadmill", "wallball", "sandbag"];
+const KIT_IDS = ["kettlebell", "dumbbell", "barbell", "plate", "band", "slamball", "cable", "pullbar", "rope"];   // W1: = FKHyroxEx.KIT (core nạp trước exercises)
+const EQ_ALL = EQUIP_IDS.concat(KIT_IDS);
 function getProfile(){
   const h = isObj(state.hyrox) ? state.hyrox : {}, p = isObj(h.profile) ? h.profile : {};
   const division = DIVS.some(x=> x.id === p.division) ? p.division : "open";
@@ -92,10 +94,13 @@ function getProfile(){
   /* P0-5: nhiều phòng tập (gyms.js) → dụng cụ theo phòng đang chọn (state.hyrox.gymEquip[id]); chưa có thì dùng equip chung */
   const ge = gymEquipSrc(h), eqSrc = ge || (isObj(p.equip) ? p.equip : {});
   const equip = {}; EQUIP_IDS.forEach(k=>{ equip[k] = eqSrc[k] !== false; });
+  /* W1 (09/12): dụng cụ nhỏ (tạ ấm, tạ đơn…) — cùng đối tượng lưu với equip (false = không có) + hồ sơ dụng cụ đã chọn */
+  const kit = {}; KIT_IDS.forEach(k=>{ kit[k] = eqSrc[k] !== false; });
+  const equipPreset = typeof p.equipPreset === "string" && /^(full|gym|box|home_db|none|custom)$/.test(p.equipPreset) ? p.equipPreset : "";
   /* P0-5 (01/12): thiết lập 60 giây — giải đua, 5 km tự khai, số buổi/tuần, ngày rảnh */
   const days = ["T2","T3","T4","T5","T6","T7","CN"];
   const freeDays = Array.isArray(p.freeDays) ? days.filter(d=> p.freeDays.includes(d)) : [];
-  return { division, gender, targetSec, raceDate, stationPB, equip, runPaceSec: Math.round(num(h.runPaceSec, 0, 3600, 0)),
+  return { division, gender, targetSec, raceDate, stationPB, equip, kit, equipPreset, runPaceSec: Math.round(num(h.runPaceSec, 0, 3600, 0)),
     raceName: typeof p.raceName === "string" ? p.raceName.slice(0, 60) : "", fiveKSec: Math.round(num(p.fiveKSec, 0, 7200, 0)),
     daysPerWeek: Math.round(num(p.daysPerWeek, 0, 6, 0)), freeDays };
 }
@@ -108,9 +113,14 @@ function setProfile(patch){
   if(DIVS.some(x=> x.id === patch.division)) p.division = patch.division;
   if(GENDERS.some(x=> x.id === patch.gender)) p.gender = patch.gender;
   if(patch.targetSec != null){ const t = Math.round(Number(patch.targetSec)); if(t >= 2400 && t <= 6 * 3600) p.targetSec = t; else if(!patch.targetSec) delete p.targetSec; }
-  if(isObj(patch.equip)){ const e = isObj(p.equip) ? p.equip : {}; EQUIP_IDS.forEach(k=>{ if(typeof patch.equip[k] === "boolean"){ if(patch.equip[k]) delete e[k]; else e[k] = false; } }); if(Object.keys(e).length) p.equip = e; else delete p.equip;
+  /* W1: hồ sơ dụng cụ sẵn ("Phòng gym thường", "Ở nhà có tạ đơn"…) = đặt cả 16 món; chỉnh tay từng món sau đó → "custom" */
+  if(typeof patch.equipPreset === "string"){ const pm = G.FKHyroxEx && G.FKHyroxEx.presetMap ? G.FKHyroxEx.presetMap(patch.equipPreset) : null;
+    if(pm){ patch = Object.assign({}, patch, { equip: Object.assign({}, pm, isObj(patch.equip) ? patch.equip : {}) }); p.equipPreset = patch.equipPreset; } }
+  else if(isObj(patch.equip) || isObj(patch.kit)) p.equipPreset = "custom";
+  if(isObj(patch.kit)) patch = Object.assign({}, patch, { equip: Object.assign({}, isObj(patch.equip) ? patch.equip : {}, patch.kit) });
+  if(isObj(patch.equip)){ const e = isObj(p.equip) ? p.equip : {}; EQ_ALL.forEach(k=>{ if(typeof patch.equip[k] === "boolean"){ if(patch.equip[k]) delete e[k]; else e[k] = false; } }); if(Object.keys(e).length) p.equip = e; else delete p.equip;
     try{ const g = G.FKGyms && G.FKGyms.active && G.FKGyms.active(); if(g){ if(!isObj(h.gymEquip)) h.gymEquip = {}; const ge = isObj(h.gymEquip[g.id]) ? h.gymEquip[g.id] : {};
-      EQUIP_IDS.forEach(k=>{ if(typeof patch.equip[k] === "boolean"){ if(patch.equip[k]) delete ge[k]; else ge[k] = false; } }); h.gymEquip[g.id] = ge; } }catch(e){} }
+      EQ_ALL.forEach(k=>{ if(typeof patch.equip[k] === "boolean"){ if(patch.equip[k]) delete ge[k]; else ge[k] = false; } }); h.gymEquip[g.id] = ge; } }catch(e){} }
   if(patch.raceName != null) p.raceName = String(patch.raceName).replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 60);
   if(patch.fiveKSec != null){ const f = Math.round(Number(patch.fiveKSec)); if(f >= 780 && f <= 7200) p.fiveKSec = f; else delete p.fiveKSec; }
   if(patch.daysPerWeek != null){ const n = Math.round(Number(patch.daysPerWeek)); if(n >= 2 && n <= 6) p.daysPerWeek = n; else delete p.daysPerWeek; }
@@ -120,6 +130,19 @@ function setProfile(patch){
   try{ if(G.FKHyroxPlans) G.FKHyroxPlans.sync(); }catch(e){}
   save(); changed();
   return getProfile();
+}
+/* W1: bản đồ dụng cụ đầy đủ (máy + dụng cụ nhỏ) cho FKHyroxSessions.adapt */
+function equipMap(){ const p = getProfile(); return Object.assign({}, p.equip, p.kit); }
+/* W1: "Đổi bài" thủ công — state.hyrox.swapPicks[sessionId]["phần:khối"] = id bài thay (CHAIN) | "orig" (giữ bài gốc dù thiếu dụng cụ) */
+function swapPicks(sid){ const h = isObj(state.hyrox) ? state.hyrox : {}; const m = isObj(h.swapPicks) && isObj(h.swapPicks[sid]) ? h.swapPicks[sid] : {}; return Object.assign({}, m); }
+function setSwapPick(sid, key, id){
+  sid = String(sid || "").replace(/[^\w-]/g, "").slice(0, 40); key = String(key || ""); if(!sid || !/^\d{1,2}:\d{1,2}$/.test(key)) return false;
+  const h = store(); if(!isObj(h.swapPicks)) h.swapPicks = {};
+  const m = isObj(h.swapPicks[sid]) ? h.swapPicks[sid] : (h.swapPicks[sid] = {});
+  if(id == null || id === "") delete m[key]; else m[key] = String(id).replace(/[^\w-]/g, "").slice(0, 32);
+  if(!Object.keys(m).length) delete h.swapPicks[sid];
+  const ids = Object.keys(h.swapPicks); if(ids.length > 60) ids.slice(0, ids.length - 60).forEach(k=> delete h.swapPicks[k]);
+  save(); changed(); return true;
 }
 function save(){ try{ return typeof saveState === "function" ? saveState() : false; }catch(e){ return false; } }
 function changed(){ try{ D.dispatchEvent(new G.CustomEvent("fk:hyrox-changed")); }catch(e){} }
@@ -547,6 +570,6 @@ function holdGuard(o){
     stats(){ return { swallow, lockUntil, swallowed }; },
   };
 }
-const api = G.FKHyrox = { ready:true, holdGuard, TAP_LOCK_MS, STATIONS, TIERS, DIVS, GENDERS, HANOI, stationSpec, tierOf, divisionLabel, getProfile, setProfile, saveRaceResult, shareRace, raceShareText, saveWorkoutResult, shareWorkout, workoutShareText, loadWorkout, openWorkout, lastWorkoutSummary:null, predict, daysToRace,
+const api = G.FKHyrox = { ready:true, holdGuard, TAP_LOCK_MS, EQUIP_IDS, KIT_IDS, equipMap, swapPicks, setSwapPick, STATIONS, TIERS, DIVS, GENDERS, HANOI, stationSpec, tierOf, divisionLabel, getProfile, setProfile, saveRaceResult, shareRace, raceShareText, saveWorkoutResult, shareWorkout, workoutShareText, loadWorkout, openWorkout, lastWorkoutSummary:null, predict, daysToRace,
   fmtSec, parseTime, setTxt, icon, makeItem, exOf, timedItem, setRowHTML, bindSetRows, recordRows, aiContext, activate, deactivate, active, store, save, loadRace, openRace, rerender, lastRaceSummary:null, _esc: esc };
 })(typeof window !== "undefined" ? window : globalThis);
