@@ -200,9 +200,35 @@ const CHAIN = {
   goblet_carry: [
     { id:"carry_plate", improv:"plate", keepM:true, note:"ôm 1 đĩa tạ trước ngực", why:"Cùng động tác ôm vật nặng đi bộ; giữ nguyên quãng" },
     { id:"carry_none", improv:"none", keepM:true, note:"ôm ba lô / can nước trước ngực", why: W_BW + " chuyên dụng: ôm vật nặng trong nhà, cùng quãng" } ],
-  lunge: [ { id:"lunge_bw", to:"lunge", keepM:true, keepN:true, noLoad:true, note:"tay không (đeo ba lô nếu có)", why: W_BW + ": cùng động tác, bỏ tạ — tăng nhịp" } ]
+  lunge: [ { id:"lunge_bw", to:"lunge", keepM:true, keepN:true, noLoad:true, note:"tay không (đeo ba lô nếu có)", why: W_BW + ": cùng động tác, bỏ tạ — tăng nhịp" },
+    { to:"air_squat", per:2.0, why:"Đau gối khi bước / chỗ hẹp: squat tay không cùng thời gian — cùng nhóm đùi, mông" } ],
+  /* UI-D2 (12/12/2026): bài KHÔNG cần dụng cụ cũng có nút "Đổi bài" (đau cổ tay / gối, sân hẹp, muốn đổi nhịp) — chỉ đổi tay: luật tự động
+     (swapBlock) không đụng vì khối không thiếu dụng cụ. minSec = chỉ cho đổi khi khối dài ít nhất ngần ấy giây (đi bộ hồi phục giữa hiệp không đổi).
+     Chạy GIỮ NGUYÊN không có nút đổi: chạy là trục chính của Hyrox (≈ nửa thời gian thi); thay chạy khi trời nóng có ở "Thiếu máy? Bài thay thế" (SUBS.run). */
+  burpee_broad_jump: [
+    { to:"burpee", mPer:1.6, why:"Sân hẹp: burpee tại chỗ, 1 lần ≈ 1,6 m (80 m ≈ 50 lần) — giữ nhịp tim, bỏ pha bật xa" },
+    { to:"broad_jump", mPer:1.6, why:"Đau cổ tay / vai: bỏ pha nằm sấp, bật xa liên tục cùng số lần — giữ sức bật hông" } ],
+  burpee: [
+    { to:"mountain_climber", per:1.0, why:"Đau gối / sàn hẹp: cùng tư thế chống tay, giữ nhịp tim; số lần (2 chân = 1) quy theo thời gian" },
+    { to:"jumping_jack", per:1.0, why:"Đau cổ tay / vai: không chống tay, giữ nhịp tim cùng thời gian" },
+    { to:"air_squat", per:2.0, why:"Nhẹ hơn: squat sâu nhịp đều cùng thời gian — giữ khối lượng chân" } ],
+  air_squat: [
+    { to:"lunge", keepN:true, why:"Cùng nhóm đùi, mông — lunge tại chỗ, tổng số lần hai chân bằng số squat" },
+    { to:"jumping_jack", keepN:true, nMul:1.5, why:"Đau gối khi gập sâu: bật nhảy dang tay, 1,5 lần số lần — giữ nhịp tim" } ],
+  push_up: [
+    { to:"plank", keepSec:true, why:"Đau cổ tay / vai yếu: plank cẳng tay cùng thời gian — giữ thân và vai, không gập khuỷu" },
+    { to:"mountain_climber", per:1.0, why:"Cùng tư thế chống tay, thêm nhịp tim; số lần quy theo thời gian" } ],
+  plank: [
+    { to:"mountain_climber", keepSec:true, why:"Plank động: cùng tư thế chống tay, cùng thời gian — khó hơn, thêm nhịp tim" },
+    { to:"dead_hang", keepSec:true, why:"Đau cổ tay khi chống: treo xà cùng thời gian — vẫn siết thân, thêm sức nắm" } ],
+  jumping_jack: [
+    { to:"mountain_climber", keepN:true, why:"Không bật nhảy được (đau gối / ở chung cư): leo núi cùng số lần — giữ nhịp tim" },
+    { to:"air_squat", keepN:true, nMul:0.67, why:"Không bật nhảy: squat tay không, 2/3 số lần — nhẹ khớp hơn" } ],
+  walk: [
+    { to:"bike", keepSec:true, minSec:300, why:"Không có chỗ đi bộ: đạp xe gió rất nhẹ cùng thời gian (Zone 1–2, nói chuyện được)" },
+    { to:"row", keepSec:true, minSec:300, why:"Chèo rất nhẹ cùng thời gian, thở bằng mũi — hồi phục chủ động như đi bộ" } ]
 };
-CHAIN.lunge.forEach(c=> c.when = b=> !!b.load);   // lunge tay không vốn không cần dụng cụ
+CHAIN.lunge[0].when = b=> !!b.load;   // lunge tay không vốn không cần dụng cụ → bỏ tạ chỉ có nghĩa khi khối có tạ
 Object.keys(CHAIN).forEach(k=> CHAIN[k].forEach(c=>{ if(!c.id) c.id = c.to || c.improv; }));
 const KIT_IDS = ()=> ((G.FKHyroxEx && G.FKHyroxEx.KIT) || []).map(e=> e.id);
 function equipOf(o){ const E = (G.FKHyroxEx && G.FKHyroxEx.EQUIP) || []; const out = {}; E.forEach(e=> out[e.id] = !(o && o[e.id] === false)); KIT_IDS().forEach(k=> out[k] = !(o && o[k] === false)); return out; }
@@ -225,7 +251,7 @@ const blockOk = (b, eq)=> haveAll(blockNeeds(b), eq);
 /** bài thay thế hợp lệ cho khối b (theo khoá gốc); mỗi mục kèm need[] + ok theo eq */
 function candsOf(b, eq){
   const L0 = CHAIN[b.key] || []; eq = eq || {};
-  return L0.filter(c=> !c.when || c.when(b)).map(c=>{
+  return L0.filter(c=> (!c.when || c.when(b)) && (!c.minSec || estB(b) >= c.minSec)).map(c=>{
     const need = c.improv ? (c.improv === "plate" ? ["plate"] : []) : blockNeeds({ type:"exercise", key:c.to, load: c.noLoad ? null : c.load });
     return { c, need, ok: haveAll(need, eq), miss: missingOf(need, eq) };
   });
@@ -688,8 +714,23 @@ function stripHTML(x, o){
   const all = segs.reduce((a, g)=> a + g.w, 0) || 1;
   return `<div class="hxs-strip${o.big ? " is-big" : ""}" aria-hidden="true">${segs.map(g=> `<i class="hxs-seg is-${g.t}${g.amrap ? " is-amrap" : ""}" data-seg="${g.i}" style="flex-grow:${(g.w / all * 1000).toFixed(0)}"></i>`).join("")}</div>`;
 }
-function legendHTML(){ return `<div class="hxs-legend"><span><i class="is-run"></i>Chạy</span><span><i class="is-station"></i>Trạm</span><span><i class="is-exercise"></i>Bài bổ trợ</span><span><i class="is-rest"></i>Nghỉ</span></div>`; }
-function structChips(x){ const seen = []; x.parts.forEach(p=>{ const l = partLabel(p).replace(/ · nghỉ.*$/, ""); if(!seen.includes(l)) seen.push(l); }); return seen.slice(0, 3); }
+/* UI-D2 (12/12/2026): chú thích dải chặng THEO ĐÚNG loại khối có trong buổi (trước: luôn đủ 4 mục → "Chạy" hiện ở buổi không có khối chạy).
+   steps = các bước đã dựng (compile / roughSteps) của chính buổi đang xem; không truyền → đủ 4 mục (chú thích chung của Kho nhiều buổi). */
+const LEGEND = [["run", "Chạy"], ["station", "Trạm"], ["exercise", "Bài bổ trợ"], ["rest", "Nghỉ"]];
+function legendTypes(steps){ if(!Array.isArray(steps)) return LEGEND.map(z=> z[0]); const has = {}; steps.forEach(s=> has[segType(s)] = 1); return LEGEND.map(z=> z[0]).filter(t=> has[t]); }
+function legendHTML(steps){ const T = legendTypes(steps); return T.length ? `<div class="hxs-legend">${LEGEND.filter(z=> T.includes(z[0])).map(z=> `<span><i class="is-${z[0]}"></i>${z[1]}</span>`).join("")}</div>` : ""; }
+/* UI-D2: viên cấu trúc của thẻ buổi — các phần CÙNG kiểu nhưng khác số (phần 1 "2 vòng", phần 2 "3 vòng") gộp thành MỘT viên khoảng "2–3 vòng"
+   (trước: 2 viên "2 vòng" + "3 vòng" cạnh nhau, đọc như hai lựa chọn). Số vòng của từng phần vẫn ở viên của phần đó trong màn giới thiệu buổi. */
+function structChips(x){
+  const out = [], byKind = {};
+  (x.parts || []).forEach(p=>{
+    const k = p.kind, v = k === "rounds" || k === "interval" ? p.rounds : k === "emom" || k === "amrap" ? p.minutes : null;
+    if(v != null){ const g = byKind[k]; if(g){ g.min = Math.min(g.min, v); g.max = Math.max(g.max, v); } else out.push(byKind[k] = { kind:k, min:v, max:v }); return; }
+    const l = partLabel(p); if(!out.some(g=> g.label === l)) out.push({ label:l });
+  });
+  const r = g=> g.min === g.max ? String(g.min) : `${g.min}–${g.max}`;
+  return out.map(g=> g.label || (g.kind === "rounds" ? `${r(g)} vòng` : g.kind === "interval" ? `${r(g)} lần` : g.kind === "emom" ? `EMOM ${r(g)} phút` : `AMRAP ${r(g)} phút`)).slice(0, 3);
+}
 const groupOf = id=> GROUPS.find(g=> g.id === id) || GROUPS[0];
 /** thời lượng hiển thị (phút): ước lượng thật từ các bước + 10 phút khởi động/thả lỏng, làm tròn 5 */
 /* v115 (QA Q4d): MỘT hàm cho mọi nơi hiện "~phút" của buổi (thẻ ngày, lịch tuần, kho buổi, giới thiệu buổi, AI) — trước: giới thiệu buổi chỉ tính phần
@@ -780,5 +821,5 @@ function clearLib(){ try{ if(libEl && libEl.parentNode) libEl.parentNode.removeC
 /* icon nét (bộ icon app không có hình khối 3D) — 24×24 stroke như FK_LINE */
 const IC3D = '<svg class="hx-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.3v9.4L12 21.2 4 16.7V7.3z"/><path d="M4 7.3l8 4.6 8-4.6"/><path d="M12 11.9v9.3"/></svg>';
 G.FKHyroxSessions = { NEED, SWAP, KIT_NEED, CHAIN, blockNeeds, kitOf, candsOf, convert, candLabel, haveAll, missingOf, equipOf, NONE, needsOf, swapBlock, adapt, IC3D, GROUPS, LIST, EX, SUBS, STATION_KEYS, LOADED, byId, exInfo, blockThumb, loadFor, tierKey, blockName, filler, validate, partLabel, stepsOf, roughSteps,
-  estimateSec, minutesOf, stripHTML, legendHTML, structChips, groupOf, planEx, cardHTML, sectionHTML, renderLib, clearLib, lib, videoRef, videoHTML, videoRefsOf };
+  estimateSec, minutesOf, stripHTML, legendHTML, legendTypes, structChips, groupOf, planEx, cardHTML, sectionHTML, renderLib, clearLib, lib, videoRef, videoHTML, videoRefsOf };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -55,7 +55,7 @@ module.exports = {
       ["kb_swing", "wall_ball", "walk", "run"].forEach(a=> ["m", "f"].forEach(g=>{ ["", "_s"].forEach(s=> assert.ok(fs.existsSync(path.join(D, a + "_" + g + s + ".webp")), a + g + s)); assert.ok(fs.existsSync(path.join(D, a + "_" + g + ".mp4")), a + g + ".mp4"); }));
       ["burpee", "walk_alt"].forEach(a=> ["m", "f"].forEach(g=>{ assert.ok(fs.existsSync(path.join(D, a + "_" + g + ".webp"))); assert.ok(!fs.existsSync(path.join(D, a + "_" + g + ".mp4")), a + " không có clip riêng"); }));
       const sw = read("sw.js"), A = sw.slice(sw.indexOf("const ASSETS"), sw.indexOf("];", sw.indexOf("const ASSETS")));
-      assert.match(sw, /const CACHE = "fitkit-v11[1-9]";/);   /* R 07/12: v112 = phát hành Hyrox (kèm gói Gym M) */ assert.ok(!/ex3d-tapeasy/.test(A)); assert.match(sw, /MEDIA3D_RE = .*ex3d-tapeasy/);
+      assert.match(sw, /const CACHE = "fitkit-v1(1[1-9]|2[0-9])";/   /* UI-D2 12/12: v120 = v118 + sửa 3 lỗi chi tiết buổi Hyrox (live); v121 dành cho L2 */);   /* R 07/12: v112 = phát hành Hyrox (kèm gói Gym M) */ assert.ok(!/ex3d-tapeasy/.test(A)); assert.match(sw, /MEDIA3D_RE = .*ex3d-tapeasy/);
       assert.match(read("scripts/prepare-www.sh"), /www\/assets\/ex3d-tapeasy/);
       assert.match(read("style.css"), /\.vb-own\{/);
     });

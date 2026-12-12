@@ -203,7 +203,7 @@
       '<div class="stat-box"><div class="num">' + nWork + '</div><div class="cap">Khối làm việc</div></div>' +
       '<div class="stat-box"><div class="num hw-num-sm">' + esc(x.int) + '</div><div class="cap">Cường độ</div></div></div>' +
       '<section class="card hw-struct"><div class="hw-struct-h"><span class="hr-lbl">Cấu trúc buổi</span><span class="hw-struct-pills"><span class="pill">' + esc(x.level) + '</span>' + (x.test ? '<span class="pill hxs-pill-pb">Cập nhật PB</span>' : '') + '</span></div>' +
-      sx.stripHTML(steps, { big: true }) + sx.legendHTML() + parts +
+      sx.stripHTML(steps, { big: true }) + sx.legendHTML(steps) + parts +   /* UI-D2: chú thích theo loại khối CÓ trong buổi */
       (x.tips && x.tips.length ? '<div class="hw-tips"><span class="hr-lbl">Mẹo của huấn luyện viên</span>' + list(x.tips) + '</div>' : '') + '</section>' +
       '<details class="hx-details hw-det"><summary>Khởi động · ~8 phút</summary>' + list(x.warm) + '</details>' +
       '<details class="hx-details hw-det"><summary>Thả lỏng sau buổi</summary>' + list(x.cool) + '</details>' +

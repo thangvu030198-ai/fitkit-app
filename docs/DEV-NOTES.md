@@ -1,4 +1,4 @@
-# TapEasy — Ghi chú phát triển (cập nhật 10/12/2026 — **PHÁT HÀNH v118 = W1 + AI trả lời 13 ngôn ngữ (§6n)**; 09/12 — W1: dụng cụ của tôi + dinh dưỡng dùng chung + lịch tuần chung Gym/Hyrox (§6m); 08/12 — gói **v115 = sửa lỗi QA v114** chờ upload (`E:\khovideogym\clips\_hyrox_release\v115\PLAN.md`, §6k); v114 = đẩy xe đúng kỹ thuật (đã lên tapeasy.app); v112 = PHÁT HÀNH Hyrox (HYROX_LIVE = true + thư mục hyrox/, §1b))
+# TapEasy — Ghi chú phát triển (cập nhật 12/12/2026 — **PHÁT HÀNH v120 = v118 + sửa 3 lỗi chi tiết buổi Hyrox dùng chung app Flutter (§6o)**; 10/12 — **PHÁT HÀNH v118 = W1 + AI trả lời 13 ngôn ngữ (§6n)**; 09/12 — W1: dụng cụ của tôi + dinh dưỡng dùng chung + lịch tuần chung Gym/Hyrox (§6m); 08/12 — gói **v115 = sửa lỗi QA v114** chờ upload (`E:\khovideogym\clips\_hyrox_release\v115\PLAN.md`, §6k); v114 = đẩy xe đúng kỹ thuật (đã lên tapeasy.app); v112 = PHÁT HÀNH Hyrox (HYROX_LIVE = true + thư mục hyrox/, §1b))
 
 Đọc file này trước khi sửa app. Nó ghi lại các quyết định, lỗi đã sửa và "bẫy" dễ làm sai.
 
@@ -222,6 +222,14 @@
 - `vision.js`: `buildInbodyPrompt(profile, history, nowMs, loc)` — chỉ PHẦN 2 ("eval") đổi ngôn ngữ; PHẦN 1 (chép số) giữ nguyên. Kết quả thêm `result.eval_lang` khi có eval (client cũ bỏ qua). Web không gửi lang cho InBody → "vi" như cũ.
 - `deploy-bundle.yml` KHÔNG bỏ `functions/` → 3 file functions đi trong gói; nhưng giải nén KHÔNG tự deploy functions — phải chạy "Firebase — đẩy rules + Cloud Functions" với functions=true (cần secret `FIREBASE_SERVICE_ACCOUNT` + `OWNER_BOOTSTRAP_CODE`).
 - Test mới **176-ai-locale** (5 test: replyLocale, buildSystem vi/en/ja/zh-Hant, aiChat gửi khối JAPANESE, InBody German + eval_lang, lang.js thuần).
+
+## 6o. UI-D2 (12/12/2026) — v120 = v118 + sửa 3 lỗi màn chi tiết buổi Hyrox dùng chung với app Flutter (gói `E:\khovideogym\clips\_hyrox_release\v120\`)
+- **CACHE `fitkit-v120`** dựng trên cây v118 đang chạy (main), KHÔNG gồm pháp lý L2. Repo làm việc đặt **`fitkit-v121` = v120 + L2** (chưa phát hành) — phát hành L2 dùng **≥ v121**. Test 158/160/163 nới khoảng CACHE tới v129.
+- (a) **Viên "2 vòng" + "3 vòng" cùng lúc** (thẻ Kho buổi tập, thẻ "Buổi hôm nay"; app: chi tiết buổi): gốc = `structChips` gộp theo NHÃN — buổi nhiều phần cùng kiểu khác số (sk-intro-a/b, st-legs, st-post) ra 2–3 viên đọc như hai lựa chọn. Sửa: gộp theo KIỂU phần → một viên khoảng `"2–3 vòng"` (vòng / lần / EMOM / AMRAP); số của từng phần vẫn ở viên của phần đó trong màn giới thiệu buổi.
+- (b) **Burpee / Burpee bật xa không có nút "Đổi bài"**: gốc = `CHAIN` chỉ có khoá CẦN máy / dụng cụ (W1) → mọi bài không cần dụng cụ (burpee, burpee_broad_jump, air_squat, push_up, plank, jumping_jack, lunge tay không, walk) không có bài thay, `canSwap` ẩn nút. Sửa: thêm chuỗi cho các khoá đó (bài đích có hoạt ảnh 3D + lý do); khoá mới `minSec` (candsOf: chỉ đổi khi khối ≥ ngần ấy giây — đi bộ hồi phục 40 giây giữa hiệp không đổi, 25 phút thì đổi được sang xe đạp / chèo nhẹ); `CHAIN.lunge[0].when` (trước gắn `when` cho CẢ chuỗi lunge). **Chạy giữ không có nút** (trục chính; thay chạy khi trời nóng ở SUBS). Luật tự động (`swapBlock`) không đổi gì vì các khối này không thiếu dụng cụ. Bài thay luôn `type:"exercise"` → không cộng PB trạm.
+- (c) **Chú thích "Chạy" ở buổi không có khối chạy** (20 / 48 buổi): gốc = `legendHTML()` luôn in đủ 4 mục. Sửa: `legendHTML(steps)` / `legendTypes(steps)` theo loại khối có trong buổi; không truyền steps (Kho nhiều buổi) → đủ 4 mục. Rà cùng gốc: chú thích dải tuần P0 ("Đã tập / Đã lên lịch / Chưa tập") là bảng ký hiệu trạng thái — giữ.
+- App Flutter dùng CHUNG dữ liệu: `tools/export_hyrox.js` xuất lại `CHAIN` (kèm `minSec`, `whenLoad` chỉ ở mục lunge đầu) + golden `tools/gen_golden_p2.js` chạy hàm web MỚI; Dart `structChips` / `candsOf` (minSec) / `HxLegend(steps)` khớp.
+- Test mới **177-hyrox-ui-d2-logic** (4 test).
 
 ## 7. Việc còn treo
 

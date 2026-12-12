@@ -68,7 +68,7 @@ module.exports = {
     });
 
     t.test("VE-05: SW v113 + docs ghi rõ hành vi (mở video → tự tạm dừng, đóng → tiếp tục)", ()=>{
-      assert.match(read("sw.js"), /const CACHE = "fitkit-v11[3-9]";/);   // X (07/12): v114 · W2 10/12: v118 = W1 + AI 13 ngôn ngữ (live); v119 dành cho L2
+      assert.match(read("sw.js"), /const CACHE = "fitkit-v1(1[3-9]|2[0-9])";/   /* UI-D2 12/12: v120 = v118 + sửa 3 lỗi chi tiết buổi Hyrox (live); v121 dành cho L2 */);   // X (07/12): v114 · W2 10/12: v118 = W1 + AI 13 ngôn ngữ (live); v119 dành cho L2
       const d = read("docs/HYROX-INTEGRATION.md"); assert.match(d, /§14|## 14/); assert.match(d, /tự tạm dừng/i);
       assert.match(read("docs/DEV-NOTES.md"), /v113/);
     });
