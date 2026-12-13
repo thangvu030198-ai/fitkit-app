@@ -273,7 +273,88 @@ function normalizeState(s){
       day[m].forEach(it=>{ ["kcal","protein","carbs","fat","grams"].forEach(k=>{ if(it[k] != null && typeof it[k] !== "number") it[k] = fkCleanNum(it[k], 0, 100000, 0); else if(typeof it[k] === "number" && !Number.isFinite(it[k])) it[k] = 0; }); });   // R3-CORE-07
     });
   });
+  fkApplyDeletedSessions(s);   // DEL1 (13/12/2026): buổi đã xoá (bia mộ deletedSessions) không "sống lại" sau đồng bộ / khôi phục
   return s;
+}
+/* ===== DEL1 (13/12/2026, web v122) — XOÁ BUỔI TẬP AN TOÀN VỚI ĐỒNG BỘ (docs app Flutter: docs/21-journal-delete.md) =====
+   App Flutter cho vuốt xoá buổi trong Nhật ký. Gộp đồng bộ (cloud.js syncMerge) HỢP các ngày / mục theo id của 2 bên → buổi đã xoá
+   ở máy này có thể quay lại từ bản cũ của máy khác. Vì vậy xoá = gỡ dữ liệu + ghi "bia mộ" vào khoá MỚI tuỳ chọn:
+     state.deletedSessions = { "<id mục trainingPro.log>": { at, d, sid?, wl?, fd?, r? } }
+       at = lúc xoá (ms) · d = ngày buổi · sid = mã buổi (để gỡ phần của buổi trong setHist / cardioLog)
+       wl = finishedAt của workoutLog[d] đã gỡ cùng buổi · fd = 1 nếu đã gỡ d khỏi finishedDates · r = lúc khôi phục (r ≥ at → buổi sống)
+   Hàm dưới chạy mỗi lần chuẩn hoá state (mở app, nhận bản cloud, khôi phục) — gỡ lại những gì CHẮC CHẮN thuộc buổi đã xoá; chạy nhiều
+   lần không đổi kết quả; không có khoá deletedSessions → không làm gì (dữ liệu cũ y nguyên). Bản web cũ (≤ v121) bỏ qua khoá này: tệ nhất
+   buổi hiện lại trên web cũ, không mất dữ liệu nào khác; app / web mới gỡ lại ở lần đồng bộ sau. Viết độc lập (chỉ khai báo function —
+   normalizeState chạy lúc nạp app.js, trước các const tiện ích phía dưới). PHẢI khớp lib/data/state/session_tombstones.dart (golden DEL1). */
+function fkTombHidden(t){ return !!t && typeof t === "object" && !Array.isArray(t) && !(typeof t.r === "number" && typeof t.at === "number" && t.r >= t.at); }
+function fkApplyDeletedSessions(s){
+  const isObj = v=> !!v && typeof v === "object" && !Array.isArray(v);
+  if(!isObj(s) || !isObj(s.deletedSessions)) return false;
+  const D = s.deletedSessions, hid = Object.keys(D).filter(id=> fkTombHidden(D[id]));
+  if(!hid.length) return false;
+  const H = new Set(hid); let ch = false;
+  const gone = e=> isObj(e) && e.id != null && H.has(String(e.id));
+  const tp = isObj(s.trainingPro) ? s.trainingPro : null;
+  if(tp && Array.isArray(tp.log) && tp.log.some(gone)){ tp.log = tp.log.filter(e=> !gone(e)); ch = true; }
+  if(Array.isArray(s.sessions) && s.sessions.some(gone)){ s.sessions = s.sessions.filter(e=> !gone(e)); ch = true; }
+  /* setHist / cardioLog: chỉ gỡ phần có ĐÚNG mã buổi (sid duy nhất mỗi buổi) — không đoán theo ngày */
+  const bySid = {};
+  hid.forEach(id=>{ const t = D[id]; if(typeof t.d === "string" && typeof t.sid === "string" && t.sid && t.sid !== "_") (bySid[t.d] = bySid[t.d] || []).push(t.sid); });
+  const n0 = v=>{ const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
+  const e1 = (kg, reps)=>{ kg = Number(kg) || 0; reps = Math.min(12, Number(reps) || 0); if(!(kg > 0) || !(reps > 0) || !Number.isFinite(kg)) return 0; return reps === 1 ? kg : kg * (1 + reps / 30); };
+  const se1 = x=> !isObj(x) ? 0 : (isObj(x.L) && isObj(x.R) ? Math.max(e1(x.L.kg, x.L.reps), e1(x.R.kg, x.R.reps)) : e1(x.kg, x.reps));
+  const svol = x=>{ if(!isObj(x)) return 0; if(isObj(x.R)){ const L = isObj(x.L) ? x.L : x, kl = n0(L.kg); return kl * n0(L.reps) + (n0(x.R.kg) || kl) * n0(x.R.reps); } return n0(x.kg) * n0(x.reps); };
+  const cnum = v=>{ if(v === "" || v == null) return null; const n = typeof v === "number" ? v : parseFloat(String(v).replace(",", ".").replace(/[^\d.]/g, "")); return Number.isFinite(n) && n >= 0 ? n : null; };
+  const rnd = (n, d)=>{ const p = Math.pow(10, d); return Math.round(n * p) / p; };
+  const rebuild = (x, ks, cardio)=>{
+    const parts = {}; ks.forEach(k=>{ parts[k] = Array.isArray(x.parts[k]) ? x.parts[k] : []; });
+    const all = ks.flatMap(k=> parts[k]);
+    if(cardio){
+      x.sets = all; let min = 0, km = 0;
+      all.forEach(q=>{ if(!isObj(q)) return; const v = cnum(q.speed) || 0, m = cnum(q.min) || 0; min += m; km += v > 0 && m > 0 ? v * m / 60 : 0; });
+      x.min = rnd(min, 1); x.km = rnd(km, 2);
+    } else {
+      x.e1rm = Math.round(Math.max(0, ...all.map(se1)) * 10) / 10;
+      x.top = Math.max(0, ...all.map(q=> (isObj(q) && q.kg) || 0));
+      x.vol = Math.round(all.reduce((a, q)=> a + svol(q), 0));
+      x.sets = all;
+      if(x.mode != null){ const ms = ks.map(k=> parts[k].some(q=> isObj(q) && q.L && q.R) ? "uni" : "both"); x.mode = ms.every(m=> m === ms[0]) ? ms[0] : "mixed"; }
+    }
+    if(ks.length > 1) x.parts = parts;
+    else { delete x.parts; if(ks[0] !== "_") x.sid = ks[0]; else delete x.sid; }
+  };
+  if(Object.keys(bySid).length) ["setHist", "cardioLog"].forEach(store=>{
+    const S = s[store]; if(!isObj(S)) return;
+    Object.keys(S).forEach(k=>{
+      const h = S[k]; if(!isObj(h) || !Array.isArray(h.list)) return;
+      let touched = false;
+      const out = [];
+      h.list.forEach(x=>{
+        const sids = isObj(x) && typeof x.date === "string" ? bySid[x.date] : null;
+        if(!sids){ out.push(x); return; }
+        if(isObj(x.parts)){
+          const all = Object.keys(x.parts), ks = all.filter(p=> !sids.includes(p));
+          if(ks.length === all.length){ out.push(x); return; }
+          touched = true;
+          if(ks.length){ rebuild(x, ks, store === "cardioLog"); out.push(x); }
+          return;
+        }
+        if(typeof x.sid === "string" && sids.includes(x.sid)){ touched = true; return; }
+        out.push(x);
+      });
+      if(touched){ h.list = out; ch = true; }
+    });
+  });
+  /* workoutLog[d] / finishedDates: chỉ khi bia mộ ghi rõ đã gỡ (wl = đúng finishedAt, fd = 1) và ngày đó không còn buổi nào */
+  const live = d=> (tp && Array.isArray(tp.log) && tp.log.some(e=> isObj(e) && e.date === d)) || (Array.isArray(s.sessions) && s.sessions.some(e=> isObj(e) && e.date === d));
+  hid.forEach(id=>{
+    const t = D[id], d = t.d; if(typeof d !== "string") return;
+    const W = isObj(s.workoutLog) ? s.workoutLog : null;
+    if(typeof t.wl === "number" && W && isObj(W[d]) && W[d].finishedAt === t.wl && !live(d)){ delete W[d]; ch = true; }
+    const act = W && isObj(W[d]) && (W[d].finishedAt || (Array.isArray(W[d].completedExerciseIds) && W[d].completedExerciseIds.length));
+    if(t.fd === 1 && Array.isArray(s.finishedDates) && s.finishedDates.includes(d) && !act && !live(d)){ s.finishedDates = s.finishedDates.filter(x=> x !== d); ch = true; }
+  });
+  return ch;
 }
 /* R3-CORE-09: _firedKeys (chống bắn trùng thông báo) trước đây không bao giờ dọn → lớn dần mãi. Chỉ giữ khoá của hôm nay. */
 function fkPruneFired(s){

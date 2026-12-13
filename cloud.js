@@ -1219,7 +1219,20 @@ const cloud = (() => {
       if(Array.isArray(a) && Array.isArray(b)) A[k] = mergeArr(k, a, b);
     });
     if(local.onboarded || remote.onboarded) A.onboarded = true;
+    /* DEL1 (v122): bia mộ buổi đã xoá — gộp THEO TỪNG id, bản có mốc mới hơn (max(at, r)) thắng, bất kể bên nào làm gốc
+       (xoá / khôi phục ở máy A không bị bản cũ của máy B đè). app.js normalizeState → fkApplyDeletedSessions gỡ lại buổi. */
+    if(isObj(local.deletedSessions) || isObj(remote.deletedSessions)) A.deletedSessions = mergeTombs(remoteNewer ? remote.deletedSessions : local.deletedSessions, remoteNewer ? local.deletedSessions : remote.deletedSessions);
     return A;
+  }
+  function mergeTombs(base, other){
+    const stamp = t=> Math.max(Number(t.at) || 0, Number(t.r) || 0);
+    const out = isObj(base) ? clone(base) : {};
+    if(isObj(other)) Object.keys(other).forEach(id=>{
+      const x = out[id], y = other[id];
+      if(!isObj(y)) return;
+      if(!isObj(x) || stamp(y) > stamp(x)) out[id] = clone(y);
+    });
+    return out;
   }
   const demoStateStore = {
     _all(){ try{ const o = JSON.parse(localStorage.getItem(DEMO_STATE) || "{}"); return isObj(o) ? o : {}; }catch(e){ return {}; } },

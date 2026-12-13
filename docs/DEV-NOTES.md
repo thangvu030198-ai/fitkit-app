@@ -231,6 +231,17 @@
 - App Flutter dùng CHUNG dữ liệu: `tools/export_hyrox.js` xuất lại `CHAIN` (kèm `minSec`, `whenLoad` chỉ ở mục lunge đầu) + golden `tools/gen_golden_p2.js` chạy hàm web MỚI; Dart `structChips` / `candsOf` (minSec) / `HxLegend(steps)` khớp.
 - Test mới **177-hyrox-ui-d2-logic** (4 test).
 
+## 6p. DEL1 (13/12/2026) — v122 = v120 + hiểu "bia mộ" buổi tập đã xoá từ app Flutter (gói `E:\khovideogym\clips\_hyrox_release\v122\`)
+- App Flutter cho vuốt xoá buổi trong Nhật ký. `syncMerge` (cloud.js) HỢP ngày / mục theo id của 2 bên → buổi đã xoá có thể "sống lại" từ bản cũ.
+  Khoá MỚI tuỳ chọn `state.deletedSessions = { "<id trainingPro.log>": { at, d, sid?, wl?, fd?, r? } }` (r ≥ at = đã khôi phục).
+- `app.js` `fkApplyDeletedSessions(s)` — gọi cuối `normalizeState` (nạp app, nhận bản cloud, khôi phục): gỡ log / `sessions` theo id, phần của
+  buổi trong `setHist` / `cardioLog` theo `sid` (tính lại 1RM / tạ / khối lượng / kiểu tập / phút / km như `recordExerciseResult` / `FKCardio.record`),
+  `workoutLog[d]` chỉ khi `finishedAt === wl`, `finishedDates` chỉ khi `fd === 1` — và chỉ khi ngày đó không còn buổi nào. Chạy lại không đổi gì;
+  không có khoá → không làm gì. Viết bằng function độc lập (normalizeState chạy lúc nạp app.js, trước các `const` tiện ích).
+- `cloud.js` `syncMerge` → `mergeTombs`: gộp bia mộ THEO TỪNG id, mốc `max(at, r)` mới hơn thắng bất kể bên gốc.
+- Bẫy: KHÔNG xoá khoá bia mộ khi khôi phục (máy khác còn bản cũ → union mang lại) — đặt `r`. App Flutter dùng golden từ chính hàm web
+  (`tools/gen_golden_del1.js` + `tests/lib/del1-fixture.js`). Web CHƯA có nút xoá buổi (chỉ hiểu bia mộ). Test 178.
+
 ## 7. Việc còn treo
 
 - iOS Live Activity / Dynamic Island: chờ tài khoản Apple Developer.
