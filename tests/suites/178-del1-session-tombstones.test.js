@@ -104,9 +104,9 @@ module.exports = {
       assert.equal(R.ev(`state.trainingPro.log.some(function(e){ return e.id === "tpC"; })`), false);
       assert.equal(R.ev(`!!(state.deletedSessions && state.deletedSessions.tpC) && state.zLa.giu === "khoá lạ phải còn"`), true, "bia mộ + khoá lạ giữ qua loadState");
     });
-    t.test("DEL1-07: sw.js v122 (= v120 + DEL1, không gồm L2)", ()=>{
+    t.test("DEL1-07: sw.js ≥ v122 (= v120 + DEL1, không gồm L2; v123 = FIX-MAC10)", ()=>{
       const sw = read("sw.js");
-      assert.match(sw, /const CACHE = "fitkit-v122";/);
+      assert.match(sw, /const CACHE = "fitkit-v12[2-9]";/);
     });
   },
 };

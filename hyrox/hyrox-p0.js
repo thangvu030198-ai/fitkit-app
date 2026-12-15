@@ -199,9 +199,11 @@ function doneMap(plan, mon, days){
   const out = {}, h = H().store(), end = addDays(mon, 6), used = {};
   const inWeek = d=> typeof d === "string" && d >= mon && d <= end;
   const keyOfDate = d=> DK[daysBetween(mon, d)];
-  /* 1) buổi tập 3D: khớp theo id buổi (tập bù ngày khác vẫn tính đúng ngày của buổi đó) */
+  /* 1) buổi tập 3D: khớp theo id buổi (tập bù ngày khác vẫn tính đúng ngày của buổi đó).
+     v123 (FIX-MAC10): buổi dở (partial — "Kết thúc sớm", gồm AMRAP lưu sớm) KHÔNG tính đã tập — cùng luật với lịch tuần chung
+     (schedule.js autoDoneCount: !x.partial). Trước đây AMRAP 20 lưu sau 12 giây đánh xong buổi khác của giáo án trong ngày. */
   (Array.isArray(state.sessions) ? state.sessions : []).forEach(s=>{
-    if(!s || s.sport !== "hyrox" || !inWeek(s.date)) return;
+    if(!s || s.sport !== "hyrox" || s.partial || !inWeek(s.date)) return;
     let k = null;
     if(s.kind === "hyrox-workout" && s.sessionId){ k = DK.find(z=> !out[z] && days[z] && days[z].sid === s.sessionId) || null; }
     if(!k && s.kind === "hyrox-race"){ k = DK.find(z=> !out[z] && days[z] && (days[z].type === "sim" || days[z].type === "race") && days[z].date <= s.date) || null; }

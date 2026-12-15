@@ -242,6 +242,13 @@
 - Bẫy: KHÔNG xoá khoá bia mộ khi khôi phục (máy khác còn bản cũ → union mang lại) — đặt `r`. App Flutter dùng golden từ chính hàm web
   (`tools/gen_golden_del1.js` + `tests/lib/del1-fixture.js`). Web CHƯA có nút xoá buổi (chỉ hiểu bia mộ). Test 178.
 
+## 6q. FIX-MAC10 (15/12/2026) — v123 = v122 + thẻ "Lịch tuần" giáo án Hyrox không tính buổi dở (gói `E:\khovideogym\clips\_hyrox_release\v123\`)
+- Lỗi (Mac MAC10, app Flutter port y nguyên web): `hyrox-p0.js` `doneMap` khớp buổi đã lưu với ngày giáo án theo id buổi → thi thử → NGÀY, nhưng KHÔNG
+  loại buổi dở (`partial` — "Kết thúc sớm", gồm AMRAP lưu sớm) → AMRAP 20 lưu sau 12 giây đánh ✓ buổi T3 khác của giáo án; lịch tuần chung
+  (`schedule.js` `autoDoneCount`) thì đã loại `partial` → hai nơi lệch ("Lịch tuần 1/3" vs "Hyrox 0/…").
+- Sửa: `doneMap` bỏ qua `s.partial` (MỘT luật cho mọi chỗ "x/y"). Buổi tập ĐỦ khác buổi giáo án trong ngày vẫn tính cho ngày đó (thay thế) như trước.
+- Kịch bản chung web + app: `tests/lib/fixm10-fixture.js` (app sinh golden: `tools/gen_golden_fixm10.js`). Test 179. Không đổi định dạng dữ liệu.
+
 ## 7. Việc còn treo
 
 - iOS Live Activity / Dynamic Island: chờ tài khoản Apple Developer.
