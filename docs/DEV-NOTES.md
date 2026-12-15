@@ -249,6 +249,16 @@
 - Sửa: `doneMap` bỏ qua `s.partial` (MỘT luật cho mọi chỗ "x/y"). Buổi tập ĐỦ khác buổi giáo án trong ngày vẫn tính cho ngày đó (thay thế) như trước.
 - Kịch bản chung web + app: `tests/lib/fixm10-fixture.js` (app sinh golden: `tools/gen_golden_fixm10.js`). Test 179. Không đổi định dạng dữ liệu.
 
+## 6r. FIX-MAC11 (15/12/2026) — v124 = v123 + huy hiệu / XP chỉ tính buổi hợp lệ (gói `E:\khovideogym\clips\_hyrox_release\v124\`)
+- Lỗi (Mac MAC11 ở app Flutter, web cũng vậy — test 180 trên cây v123: 6/6 fail): `hyrox-core.js` lưu buổi DỞ (`partial` — "Kết thúc sớm",
+  gồm AMRAP lưu sớm) vẫn thêm ngày vào `finishedDates` + nhật ký buổi `completed > 0`; `achievements.js` `buildCtx` đếm cả hai → huy hiệu
+  "Bước chân đầu tiên" (+50 XP) bật sau buổi AMRAP 37 s.
+- Sửa (chỉ lớp ĐẾM, dữ liệu ghi giữ nguyên): `isCountedSession(x)` (không `partial`, tiêu đề không có hậu tố " (kết thúc sớm)"),
+  `isCountedLog(e, byId)` (mục nhật ký buổi cùng id với buổi dở / tiêu đề "(kết thúc sớm)" → bỏ), `partialOnlyDates(st)` (ngày trong
+  `finishedDates` chỉ có buổi dở → bỏ; bằng chứng khác cùng ngày — Gym đủ bài, buổi 20 phút, nhật ký tính được — vẫn cộng như trước).
+  MỘT luật với `hyrox-p0.js` `doneMap` + `schedule.js` `autoDoneCount` (v123) và app Flutter `counted_session.dart`.
+- Kịch bản chung web + app: `tests/lib/fixm11-fixture.js` (app sinh golden: `tools/gen_golden_fixm11.js`). Test 180; test 179 nhận `fitkit-v12[3-9]`.
+
 ## 7. Việc còn treo
 
 - iOS Live Activity / Dynamic Island: chờ tài khoản Apple Developer.

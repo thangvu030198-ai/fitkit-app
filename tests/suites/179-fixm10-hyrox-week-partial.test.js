@@ -41,9 +41,9 @@ module.exports = {
       assert.equal(R["race-early"].doneN, 0);
       assert.deepEqual(R["race-early"].list.filter(d=> d.done).map(d=> d.k), []);
     });
-    t.test("FM10-06: mã nguồn — doneMap bỏ buổi partial; sw.js v123", ()=>{
+    t.test("FM10-06: mã nguồn — doneMap bỏ buổi partial; sw.js ≥ v123", ()=>{
       assert.match(read("hyrox/hyrox-p0.js"), /s\.sport !== "hyrox" \|\| s\.partial \|\| !inWeek\(s\.date\)/);
-      assert.match(read("sw.js"), /const CACHE = "fitkit-v123";/);
+      assert.match(read("sw.js"), /const CACHE = "fitkit-v12[3-9]";/);
     });
   },
 };

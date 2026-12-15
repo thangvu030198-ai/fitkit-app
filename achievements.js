@@ -46,6 +46,29 @@ function liftOf(key, name){
 }
 
 /* ---------------------------------------------------------------------
+   v124 (FIX-MAC11): MỘT luật "buổi đã lưu có TÍNH là đã tập không" — giống hyrox-p0.js doneMap (v123) + schedule.js autoDoneCount và
+   app Flutter (lib/features/workout/domain/counted_session.dart). Buổi "kết thúc sớm" (partial — Hyrox lưu giữa chừng, gồm AMRAP lưu
+   sớm; tiêu đề có hậu tố " (kết thúc sớm)") KHÔNG tính. Trước đây hyrox-core.js lưu buổi dở vẫn thêm ngày vào finishedDates + nhật ký
+   buổi completed > 0 → huy hiệu "Bước chân đầu tiên" (+50 XP) bật sau AMRAP 37 s. Không đổi dữ liệu ghi — chỉ lớp ĐẾM bỏ qua buổi dở.
+   --------------------------------------------------------------------- */
+const EARLY = " (kết thúc sớm)";
+const isCountedSession = x=> !!x && typeof x === "object" && !x.partial && !String(x.title == null ? "" : x.title).endsWith(EARLY);
+function sessionsById(st){ const m = {}; (Array.isArray(st.sessions) ? st.sessions : []).forEach(x=>{ if(x && typeof x === "object" && x.id) m[String(x.id)] = x; }); return m; }
+function isCountedLog(e, byId){
+  if(!e || typeof e !== "object") return false;
+  const s = (byId || {})[String(e.id == null ? "" : e.id)] || (byId || {})[String(e.sid == null ? "" : e.sid)];
+  if(s && !isCountedSession(s)) return false;
+  return !String(e.title == null ? "" : e.title).endsWith(EARLY);
+}
+/* ngày trong finishedDates chỉ do buổi dở mà có (có buổi state.sessions KHÔNG tính, không có buổi nào tính) */
+function partialOnlyDates(st){
+  const bad = new Set(), good = new Set();
+  (Array.isArray(st.sessions) ? st.sessions : []).forEach(x=>{ if(!x || typeof x !== "object" || typeof x.date !== "string" || !x.date) return; (isCountedSession(x) ? good : bad).add(x.date); });
+  good.forEach(d=> bad.delete(d));
+  return bad;
+}
+
+/* ---------------------------------------------------------------------
    1. NGỮ CẢNH: chuỗi ngày (series) tính từ toàn bộ dữ liệu
    --------------------------------------------------------------------- */
 function buildCtx(st, now){
@@ -56,7 +79,8 @@ function buildCtx(st, now){
 
   /* Buổi tập = ngày hoàn thành đủ giáo án (finishedDates) ∪ ngày bấm "kết thúc buổi" có ≥1 bài ∪ buổi 20 phút */
   const sess = new Map();
-  (Array.isArray(st.finishedDates) ? st.finishedDates : []).forEach(d=>{ if(isDs(d) && d<=today) sess.set(d, {}); });
+  const early = partialOnlyDates(st), byId = sessionsById(st);   // v124: ngày chỉ có buổi "kết thúc sớm" không tính
+  (Array.isArray(st.finishedDates) ? st.finishedDates : []).forEach(d=>{ if(isDs(d) && d<=today && !early.has(d)) sess.set(d, {}); });
   Object.keys(WL).forEach(d=>{
     const l = WL[d]; if(!isDs(d) || d>today || !l || typeof l!=="object") return;
     const n = Array.isArray(l.completedExerciseIds) ? l.completedExerciseIds.length : 0;
@@ -70,6 +94,7 @@ function buildCtx(st, now){
   const TPL = obj(st.trainingPro), tpCnt = {}, tpVol = {};
   (Array.isArray(TPL.log) ? TPL.log : []).forEach(e=>{
     if(!e || !isDs(e.date) || e.date > today || !(Number(e.completed) > 0)) return;
+    if(!isCountedLog(e, byId)) return;   // v124: buổi dở không tính buổi / khối lượng
     tpCnt[e.date] = (tpCnt[e.date]||0) + 1;
     const v = Number(e.volume); if(v > 0 && isFinite(v)) tpVol[e.date] = (tpVol[e.date]||0) + v;
     if(!sess.has(e.date)) sess.set(e.date, {});
@@ -676,7 +701,7 @@ const returnLoad = gap=> gap >= 21 ? 0.8 : gap >= 7 ? 0.9 : 1;
 const FKAch = G.FKAch = {
   version: "1.0", BADGES, CATS, TIERS, XP_RULES, STRENGTH,
   buildCtx, evaluate, nearest, prWall, weeklySummary, weekStats, comebackInfo, quickPlan, returnLoad, lighterKg, quickSafety,
-  levelFor, xpForLevel, badgeSVG, liftOf, glyphFor,
+  levelFor, xpForLevel, badgeSVG, liftOf, glyphFor, isCountedSession, isCountedLog, partialOnlyDates,
   _d: { ds, addD, diffD, mondayOf, dayKeyOf },
 };
 
