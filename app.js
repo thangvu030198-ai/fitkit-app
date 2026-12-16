@@ -640,6 +640,13 @@ function fkFinDates(){
   const sp = fkSportNow();
   return fin.filter(d=> fkDateSports(d).includes(sp));
 }
+/* v125 (FIX-MAC12): ngày tập TÍNH được của bộ môn đang chọn — fkFinDates() bỏ ngày chỉ có buổi "kết thúc sớm" (FKAch.countedFinDates,
+   cùng luật Thành tích). Dùng cho chuỗi ngày (calcStreak), "Tuần này / Tổng buổi" (renderStreak), dải tuần Trang chủ. */
+function fkCountedFinDates(){
+  const fin = fkFinDates();
+  try{ if(window.FKAch && typeof FKAch.countedFinDates === "function") return FKAch.countedFinDates(state, fin); }catch(e){}
+  return fin;
+}
 function fkLogInSport(e){ return !!e && ((e.sport === "hyrox" || (!e.sport && state.plans && state.plans[e.planId] && state.plans[e.planId].sport === "hyrox") ? "hyrox" : "gym") === fkSportNow()); }
 /* R3-CORE-05: giới hạn đầu vào giáo án (gõ tay / nhập từ PT, cộng đồng, sao lưu). Số hiệp 1–20 (gõ 100000 từng làm màn buổi tập
    dựng 100.000 hàng → treo máy), nghỉ 0–900 giây, thời lượng 0–600 phút, chuỗi số lần ≤ 24 ký tự, tên ≤ 60 ký tự. */
@@ -1766,7 +1773,7 @@ function calcStreak(){
   // Ngày nghỉ theo lịch tập (không có bài tập nào) không được tính là "gãy chuỗi" —
   // chỉ những ngày có lịch tập nhưng bị bỏ lỡ mới làm ngắt streak. Ngày đã tập bù ở ngày khác cũng không ngắt chuỗi.
   const plan = getActivePlan();
-  const fin = fkFinDates();
+  const fin = fkCountedFinDates();   // v125: buổi kết thúc sớm không nối chuỗi (như Thành tích)
   const covered = fkCoveredDates();
   const isRestDay = (d)=>{
     const day = plan && plan.days ? plan.days[todayDayKey(d)] : null;
@@ -1786,8 +1793,9 @@ function calcStreak(){
 
 function renderStreak(){
   const streak = calcStreak();
-  const total = fkFinDates().length;
-  const thisWeek = fkFinDates().filter(d=>{
+  const fin = fkCountedFinDates();   // v125
+  const total = fin.length;
+  const thisWeek = fin.filter(d=>{
     const diff = (new Date(todayStr())-new Date(d))/86400000;
     return diff>=0 && diff<7;
   }).length;

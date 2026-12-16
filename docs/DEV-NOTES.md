@@ -259,6 +259,19 @@
   MỘT luật với `hyrox-p0.js` `doneMap` + `schedule.js` `autoDoneCount` (v123) và app Flutter `counted_session.dart`.
 - Kịch bản chung web + app: `tests/lib/fixm11-fixture.js` (app sinh golden: `tools/gen_golden_fixm11.js`). Test 180; test 179 nhận `fitkit-v12[3-9]`.
 
+## 6s. FIX-MAC12 (16/12/2026) — v125 = v124 + chuỗi ngày chỉ tính buổi hợp lệ (gói `E:\khovideogym\clips\_hyrox_release\v125\`)
+- Lỗi (Mac MAC12 ở app Flutter, web cũng vậy — test 181 trên cây v124 fail): chỉ có buổi AMRAP "kết thúc sớm" 0:57 mà Trang chủ hiện chuỗi
+  "1 ngày" trong khi Thành tích (v124) ghi chuỗi 0 — `calcStreak` / `renderStreak` (app.js), dải tuần Trang chủ (pt.js), lời khuyên
+  (coach-tips.js) đếm thẳng `finishedDates`; Tổng kết tháng / khối lượng tuần (training-pro.js) đếm cả buổi dở trong nhật ký.
+- Sửa (chỉ lớp ĐẾM, dữ liệu ghi giữ nguyên): `FKAch.countedFinDates(st, fin)` = `finishedDates` bỏ `partialOnlyDates` trừ ngày có Gym đã kết
+  thúc ≥ 1 bài (cùng bằng chứng `buildCtx`); `FKAch.countedLogs(st, log)` = nhật ký chỉ buổi `isCountedLog`. app.js `fkCountedFinDates()`
+  (theo bộ môn như `fkFinDates`) cho calcStreak / renderStreak / Trang chủ; training-pro.js `monthStats` / `weekVolume` qua `countedLog`.
+  App Flutter: `counted_session.dart` `countedFinDates` / `countedLogs` (golden `tools/gen_golden_fixm12.js` → `web_golden_fixm12.json`).
+- Thời gian buổi tập (đối chiếu cho app): web tính `dur` = giờ thật từ `_tp.startedAt` (không trừ lúc "Đã tạm dừng" khi rời màn tập, không
+  có Live Activity). App Flutter từ FIX-MAC12 trừ mọi lần NGƯỜI DÙNG tạm dừng (rời màn tập, Apple Watch); vào nền / khoá máy không phải
+  dừng (như web). Định dạng `dur` (giây) không đổi — web không đổi ở v125.
+- Test 181 (`tests/lib/fixm12-fixture.js` dùng lại kịch bản `fixm11-fixture.js`); test 180 nhận `fitkit-v12[4-9]` (giữ).
+
 ## 7. Việc còn treo
 
 - iOS Live Activity / Dynamic Island: chờ tài khoản Apple Developer.

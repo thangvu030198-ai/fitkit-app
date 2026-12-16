@@ -353,7 +353,7 @@ function weekRange(offset, now){
 function weekVolume(from, to){
   const acc = {}; MG.forEach(g=> acc[g] = 0);
   const seen = new Set(); let sessions = 0, durSec = 0, tonnage = 0;
-  store().log.forEach(e=>{
+  countedLog(store().log).forEach(e=>{   // v125 (FIX-MAC12): buổi kết thúc sớm không tính buổi / khối lượng tuần
     if(!e || e.date < from || e.date > to) return;
     sessions++; durSec += num(e.dur); tonnage += num(e.volume);
     (e.exercises||[]).forEach(x=>{
@@ -1422,8 +1422,13 @@ async function openShareCard(sum, onBack){
 const MONTHS_VI = ["Tháng 1","Tháng 2","Tháng 3","Tháng 4","Tháng 5","Tháng 6","Tháng 7","Tháng 8","Tháng 9","Tháng 10","Tháng 11","Tháng 12"];
 function ymOf(ds){ return String(ds||"").slice(0, 7); }
 function ymShift(ym, n){ const a = ym.split("-").map(Number); const d = new Date(a[0], a[1]-1+n, 1); return `${d.getFullYear()}-${p2(d.getMonth()+1)}`; }
+/* v125 (FIX-MAC12): chỉ buổi TÍNH được (FKAch.countedLogs — buổi Hyrox "kết thúc sớm" không tính buổi / chuỗi ngày / khối lượng). */
+function countedLog(log){
+  try{ if(window.FKAch && typeof FKAch.countedLogs === "function") return FKAch.countedLogs(state, log || []); }catch(e){}
+  return log || [];
+}
 function monthStats(log, ym){
-  const L = (log||[]).filter(e=> e && ymOf(e.date) === ym);
+  const L = countedLog(log).filter(e=> e && ymOf(e.date) === ym);
   const a = ym.split("-").map(Number), daysIn = new Date(a[0], a[1], 0).getDate();
   let volume = 0, dur = 0, prs = 0, sets = 0;
   const days = new Set(), mg = {};

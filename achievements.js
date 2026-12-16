@@ -67,6 +67,27 @@ function partialOnlyDates(st){
   good.forEach(d=> bad.delete(d));
   return bad;
 }
+/* v125 (FIX-MAC12): ngày tập dùng tính CHUỖI NGÀY / số buổi theo ngày ở MỌI nơi (Trang chủ, Tập luyện "Liên tiếp · Tuần này · Tổng buổi",
+   lời khuyên coach-tips, hồ sơ chia sẻ PT) — cùng luật với Thành tích: finishedDates ([fin], mặc định của state) bỏ ngày CHỈ có buổi
+   "kết thúc sớm" (partialOnlyDates), trừ khi cùng ngày có buổi Gym đã kết thúc với ≥ 1 bài (workoutLog[d] — bằng chứng buildCtx cũng tính).
+   Trước đây calcStreak đếm thẳng finishedDates → AMRAP 0:57 kết thúc sớm thành "1 ngày" trong khi Thành tích ghi chuỗi 0 (mac12 C).
+   App Flutter: counted_session.dart countedFinDates (golden web_golden_fixm12). Chỉ lớp ĐẾM — dữ liệu ghi giữ nguyên. */
+function countedFinDates(st, fin){
+  st = obj(st);
+  const src = Array.isArray(fin) ? fin : (Array.isArray(st.finishedDates) ? st.finishedDates : []);
+  const early = partialOnlyDates(st);
+  if(!early.size) return src.filter(d=> typeof d === "string");
+  const WL = obj(st.workoutLog);
+  const gym = d=>{ const l = WL[d]; return !!(l && typeof l === "object" && l.finishedAt && Array.isArray(l.completedExerciseIds) && l.completedExerciseIds.length); };
+  return src.filter(d=> typeof d === "string" && (!early.has(d) || gym(d)));
+}
+/* v125: nhật ký buổi (trainingPro.log) chỉ gồm buổi TÍNH được — Tổng kết tháng / khối lượng tuần (training-pro.js monthStats / weekVolume). */
+function countedLogs(st, log){
+  st = obj(st);
+  const L = Array.isArray(log) ? log : (Array.isArray(obj(st.trainingPro).log) ? st.trainingPro.log : []);
+  const byId = sessionsById(st);
+  return L.filter(e=> isCountedLog(e, byId));
+}
 
 /* ---------------------------------------------------------------------
    1. NGỮ CẢNH: chuỗi ngày (series) tính từ toàn bộ dữ liệu
@@ -701,7 +722,7 @@ const returnLoad = gap=> gap >= 21 ? 0.8 : gap >= 7 ? 0.9 : 1;
 const FKAch = G.FKAch = {
   version: "1.0", BADGES, CATS, TIERS, XP_RULES, STRENGTH,
   buildCtx, evaluate, nearest, prWall, weeklySummary, weekStats, comebackInfo, quickPlan, returnLoad, lighterKg, quickSafety,
-  levelFor, xpForLevel, badgeSVG, liftOf, glyphFor, isCountedSession, isCountedLog, partialOnlyDates,
+  levelFor, xpForLevel, badgeSVG, liftOf, glyphFor, isCountedSession, isCountedLog, partialOnlyDates, countedFinDates, countedLogs,
   _d: { ds, addD, diffD, mondayOf, dayKeyOf },
 };
 

@@ -70,7 +70,8 @@ function build(date){
   }catch(e){}
   /* số ngày tập liền tính tới hôm nay */
   try{
-    const F = new Set(st.finishedDates || []); let n = 0; const d = new Date(); d.setHours(12, 0, 0, 0);
+    // v125 (FIX-MAC12): buổi kết thúc sớm không nối chuỗi (FKAch.countedFinDates — cùng luật Thành tích)
+    const F = new Set(G.FKAch && typeof G.FKAch.countedFinDates === "function" ? G.FKAch.countedFinDates(st) : (st.finishedDates || [])); let n = 0; const d = new Date(); d.setHours(12, 0, 0, 0);
     if(!F.has(ds(d))) d.setDate(d.getDate() - 1);
     while(F.has(ds(d)) && n < 30){ n++; d.setDate(d.getDate() - 1); }
     out.streak = n;
