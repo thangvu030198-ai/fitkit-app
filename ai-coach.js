@@ -176,7 +176,7 @@ function profile(){
   const st = ST() || {}, p = st.profile || {}, it = (st.aiCoach && st.aiCoach.intake) || {};
   const w = num(it.weight || p.weight, 30, 250, 0), h = num(it.height || p.height, 120, 230, 0);
   let sleepAvg = 0; try{ const L = Object.keys(st.sleepLog || {}).sort().slice(-7).map(d=> Number(st.sleepLog[d].hours) || 0).filter(Boolean); if(L.length) sleepAvg = Math.round(L.reduce((a, b)=> a + b, 0) / L.length * 10) / 10; }catch(e){}
-  let wk = 0; try{ const since = Date.now() - 7 * 86400000; wk = (st.finishedDates || []).filter(d=> Date.parse(d) >= since).length; }catch(e){}
+  let wk = 0; try{ const since = Date.now() - 7 * 86400000; wk = (window.FKAch && typeof FKAch.countedFinDates === "function" ? FKAch.countedFinDates(st) : (st.finishedDates || [])).filter(d=> Date.parse(d) >= since).length; }catch(e){}
   return { gender: p.gender === "female" ? "nữ" : "nam", female: p.gender === "female", age: num(p.age, 10, 100, 0), w, h, goal: it.goal || p.goal || "",
     kcal: Math.round(num(p.goalKcal, 0, 6000, 0)), pro: Math.round(num(p.protein, 0, 400, 0)), carb: Math.round(num(p.carbs, 0, 900, 0)), fat: Math.round(num(p.fat, 0, 300, 0)),
     tdee: Math.round(num(p.tdee, 0, 6000, 0)), sleepGoal: num(p.sleepGoalHours, 4, 12, 8), sleepAvg, wk };

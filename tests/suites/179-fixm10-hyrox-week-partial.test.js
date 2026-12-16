@@ -42,7 +42,8 @@ module.exports = {
       assert.deepEqual(R["race-early"].list.filter(d=> d.done).map(d=> d.k), []);
     });
     t.test("FM10-06: mã nguồn — doneMap bỏ buổi partial; sw.js ≥ v123", ()=>{
-      assert.match(read("hyrox/hyrox-p0.js"), /s\.sport !== "hyrox" \|\| s\.partial \|\| !inWeek\(s\.date\)/);
+      /* v126 (FIX-MAC13): buổi dở tính khi đạt ≥ 70% — doneMap qua hxCounted (FKAch.isCountedSession), không còn đọc thẳng s.partial */
+      assert.match(read("hyrox/hyrox-p0.js"), /s\.sport !== "hyrox" \|\| (s\.partial \|\| !inWeek\(s\.date\)|!inWeek\(s\.date\) \|\| !hxCounted\(s\))/);
       assert.match(read("sw.js"), /const CACHE = "fitkit-v12[3-9]";/);
     });
   },

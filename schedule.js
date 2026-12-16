@@ -208,12 +208,21 @@ function info(e){
 }
 
 /* ---------------- đã tập ---------------- */
+/* v126 (FIX-MAC13, luật 70%): buổi Gym / Hyrox tập dở chỉ tính "đã tập" khi đạt ≥ 70% — MỘT luật FKAch.gymEntryCounted / isCountedSession
+   (cùng Thành tích, chuỗi ngày; app Flutter schedule_logic.dart autoDoneCount). Trước: Gym chỉ cần finishedAt (1/6 bài vẫn ✓), Hyrox !partial. */
+function gymOk(s, ds, l){
+  try{ if(G.FKAch && typeof G.FKAch.gymEntryCounted === "function"){
+    if(typeof G.FKAch.rule70From === "function" && ds < G.FKAch.rule70From()) return true;   // buổi trước ngày đổi luật: như cũ (chỉ cần finishedAt)
+    return G.FKAch.gymEntryCounted(s, ds, l); } }catch(e){}
+  return !!(l && l.finishedAt);
+}
+function hxOk(x){ try{ if(G.FKAch && typeof G.FKAch.isCountedSession === "function") return G.FKAch.isCountedSession(x); }catch(e){} return !x.partial; }
 function autoDoneCount(ds){
   const s = st(), n = { gym:0, hyrox:0 }; if(!s) return n;
   const L = s.workoutLog && s.workoutLog[ds];
-  const add = l=>{ if(l && l.finishedAt) n[l.sport === "hyrox" ? "hyrox" : "gym"]++; };
+  const add = l=>{ if(l && l.finishedAt && gymOk(s, ds, l)) n[l.sport === "hyrox" ? "hyrox" : "gym"]++; };
   if(isObj(L)){ add(L); (Array.isArray(L.earlier) ? L.earlier : []).forEach(add); }
-  (Array.isArray(s.sessions) ? s.sessions : []).forEach(x=>{ if(x && x.date === ds && x.sport === "hyrox" && !x.partial) n.hyrox++; });
+  (Array.isArray(s.sessions) ? s.sessions : []).forEach(x=>{ if(x && x.date === ds && x.sport === "hyrox" && hxOk(x)) n.hyrox++; });
   return n;
 }
 /** [{slot, e, info, done:"tick"|"auto"|""}] cho một NGÀY (YYYY-MM-DD) */

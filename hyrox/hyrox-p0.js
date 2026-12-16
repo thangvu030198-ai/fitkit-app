@@ -194,6 +194,9 @@ function blocksOf(x){
     if(p.kind === "ladder") return a + B * ((p.rungs || [1]).length);
     return a + B * (p.kind === "ft" ? 1 : (p.rounds || 1)); }, 0);
 }
+/* v126 (FIX-MAC13): MỘT luật 70% với Thành tích / chuỗi ngày / lịch tuần chung (achievements.js) — app Flutter hx_p0.dart _doneMap */
+function hxCounted(s){ try{ if(G.FKAch && typeof G.FKAch.isCountedSession === "function") return G.FKAch.isCountedSession(s); }catch(e){} return !s.partial; }
+function gymCounted(d, l){ try{ if(G.FKAch && typeof G.FKAch.gymEntryCounted === "function"){ if(typeof G.FKAch.rule70From === "function" && d < G.FKAch.rule70From()) return true; return G.FKAch.gymEntryCounted(state, d, l); } }catch(e){} return true; }
 /** buổi đã tập trong tuần (mon…mon+6): map dayKey → nguồn ("auto" | "manual") */
 function doneMap(plan, mon, days){
   const out = {}, h = H().store(), end = addDays(mon, 6), used = {};
@@ -203,7 +206,7 @@ function doneMap(plan, mon, days){
      v123 (FIX-MAC10): buổi dở (partial — "Kết thúc sớm", gồm AMRAP lưu sớm) KHÔNG tính đã tập — cùng luật với lịch tuần chung
      (schedule.js autoDoneCount: !x.partial). Trước đây AMRAP 20 lưu sau 12 giây đánh xong buổi khác của giáo án trong ngày. */
   (Array.isArray(state.sessions) ? state.sessions : []).forEach(s=>{
-    if(!s || s.sport !== "hyrox" || s.partial || !inWeek(s.date)) return;
+    if(!s || s.sport !== "hyrox" || !inWeek(s.date) || !hxCounted(s)) return;   // v126: buổi dở tính khi đạt ≥ 70% (FKAch.isCountedSession)
     let k = null;
     if(s.kind === "hyrox-workout" && s.sessionId){ k = DK.find(z=> !out[z] && days[z] && days[z].sid === s.sessionId) || null; }
     if(!k && s.kind === "hyrox-race"){ k = DK.find(z=> !out[z] && days[z] && (days[z].type === "sim" || days[z].type === "race") && days[z].date <= s.date) || null; }
@@ -212,7 +215,7 @@ function doneMap(plan, mon, days){
   });
   /* 2) buổi chạy qua màn tập Gym (ngày tự soạn): nhật ký ngày có sport hyrox + dayKey */
   const WL = state.workoutLog || {};
-  Object.keys(WL).forEach(d=>{ const l = WL[d]; if(!inWeek(d) || !l || l.sport !== "hyrox" || !l.finishedAt) return; const k = DK.includes(l.dayKey) ? l.dayKey : keyOfDate(d); if(k && !out[k]) out[k] = "auto"; });
+  Object.keys(WL).forEach(d=>{ const l = WL[d]; if(!inWeek(d) || !l || l.sport !== "hyrox" || !l.finishedAt || !gymCounted(d, l)) return; const k = DK.includes(l.dayKey) ? l.dayKey : keyOfDate(d); if(k && !out[k]) out[k] = "auto"; });
   /* 3) tick tay (có xác nhận + hoàn tác): h.done[YYYY-MM-DD của ngày] = 1 (đã tập) | 0 (bỏ tick) */
   const M = isObj(h.done) ? h.done : {};
   DK.forEach(k=>{ const d = days[k] && days[k].date; if(d && M[d] === 1) out[k] = "manual"; else if(d && M[d] === 0) delete out[k]; });

@@ -46,40 +46,118 @@ function liftOf(key, name){
 }
 
 /* ---------------------------------------------------------------------
-   v124 (FIX-MAC11): MỘT luật "buổi đã lưu có TÍNH là đã tập không" — giống hyrox-p0.js doneMap (v123) + schedule.js autoDoneCount và
-   app Flutter (lib/features/workout/domain/counted_session.dart). Buổi "kết thúc sớm" (partial — Hyrox lưu giữa chừng, gồm AMRAP lưu
-   sớm; tiêu đề có hậu tố " (kết thúc sớm)") KHÔNG tính. Trước đây hyrox-core.js lưu buổi dở vẫn thêm ngày vào finishedDates + nhật ký
-   buổi completed > 0 → huy hiệu "Bước chân đầu tiên" (+50 XP) bật sau AMRAP 37 s. Không đổi dữ liệu ghi — chỉ lớp ĐẾM bỏ qua buổi dở.
+   v126 (FIX-MAC13): LUẬT 70% — MỘT luật "buổi đã lưu có TÍNH là đã tập không" cho MỌI nơi đếm (chuỗi ngày, số buổi tuần / tháng, XP,
+   huy hiệu, lịch tuần chung schedule.js, lịch tuần giáo án Hyrox hyrox-p0.js, lời khuyên, Tổng kết tháng, chia sẻ PT / bạn bè).
+   Giống hệt app Flutter lib/features/workout/domain/counted_session.dart (golden web_golden_fixm13). Chủ app quyết 16/12/2026.
+   · Buổi tập xong trọn → tính. Buổi tập DỞ (Gym kết thúc khi chưa xong mọi bài; Hyrox "kết thúc sớm" — partial / hậu tố " (kết thúc sớm)")
+     → tính khi đạt ÍT NHẤT 70%, so bằng số nguyên done·10 ≥ total·7 (6 bài cần 5, 5 cần 4, 4 cần 3, 10 cần 7). Dưới 70% chỉ lưu Nhật ký.
+   · Cách đo: Gym = số bài đã xong / tổng số bài của buổi (nhật ký buổi completed / total — ghi lúc lưu; thiếu thì so ngày của giáo án theo
+     dayKey). Hyrox buổi tập (hyrox-workout) = bước TẬP đã xong / workout.workSteps (không tính bước nghỉ); bước đang làm dở (cut) đo bằng
+     thời gian tính là xong khi đã tập ≥ 70% thời lượng (bước "sec" theo target.sec; AMRAP theo thời lượng trong kho HX_AMRAP_SEC — tra
+     theo sessionId, không tra được thì chưa xong); bước đo bằng mét / lần đang dở = chưa xong. Mô phỏng race = race.legsDone / 16 (≥ 12).
+   · Buổi Hyrox dở vẫn giữ partial + hậu tố "(kết thúc sớm)", KHÔNG tính kỷ lục buổi / PB tổng — chỉ lớp ĐẾM đổi. Không đổi dữ liệu ghi.
+   · Người dùng cũ (docs app 23-rule-70.md): buổi Gym TRƯỚC ngày đổi luật (RULE70_FROM) giữ cách tính cũ (≥ 1 bài) → không ai bị trừ XP /
+     chuỗi vì đổi luật; buổi cũ 70–99% (Hyrox kết thúc sớm, Gym chưa đủ bài) được cộng bù. Huy hiệu đã nhận không bao giờ thu hồi (earned).
+     Ngày đổi luật = ngày phát hành v126 (17/12/2026, chủ app duyệt) → buổi tập trên v125 trong lúc chờ phát hành không bị tính lại.
    --------------------------------------------------------------------- */
 const EARLY = " (kết thúc sớm)";
-const isCountedSession = x=> !!x && typeof x === "object" && !x.partial && !String(x.title == null ? "" : x.title).endsWith(EARLY);
+const RULE70_FROM = "2026-12-17";   // = ngày phát hành web v126 (giờ VN) — chủ app duyệt 17/12/2026; = app kRule70From
+const rule70From = ()=> typeof G.FK_RULE70_FROM === "string" ? G.FK_RULE70_FROM : RULE70_FROM;   // G.FK_RULE70_FROM: chỉ để kiểm thử / mô phỏng
+/* thời lượng AMRAP (giây) của buổi trong kho hyrox-sessions.js (kho nạp lười → bảng tĩnh; test 182 kiểm khớp kho) */
+const HX_AMRAP_SEC = { "en-amrap-20": 1200, "en-amrap-bw": 720, "nm-amrap": 960 };
+const meets70 = (done, total)=>{ const d = Math.round(Number(done)), t = Math.round(Number(total)); return isFinite(d) && isFinite(t) && t > 0 && d * 10 >= t * 7; };
+/** số bài / bước tối thiểu để đạt 70% */
+const need70 = total=>{ const t = Math.round(Number(total)); return isFinite(t) && t > 0 ? Math.ceil(t * 7 / 10) : 0; };
+/** tiến độ buổi tập Hyrox 3D: { done, total } (bước tập đã xong / workSteps) */
+function hxWorkProgress(w){
+  w = obj(w);
+  const total = Math.max(0, Math.round(Number(w.workSteps)) || 0), sid = String(w.sessionId == null ? "" : w.sessionId);
+  let done = 0;
+  (Array.isArray(w.splits) ? w.splits : []).forEach(x=>{
+    if(!x || typeof x !== "object" || x.type === "rest") return;
+    if(!x.cut){ done++; return; }
+    const tg = obj(x.target), dur = x.amrapRounds != null ? (Number(HX_AMRAP_SEC[sid]) || 0) : (Number(tg.sec) > 0 ? Number(tg.sec) : 0);
+    if(dur > 0 && Number(x.sec) * 10 >= dur * 7) done++;
+  });
+  return { done: total > 0 ? Math.min(done, total) : done, total };
+}
+/** tiến độ buổi trong state.sessions: { done, total } | null (không đo được) */
+function sessionProgress(x){
+  if(!x || typeof x !== "object") return null;
+  if(x.kind === "hyrox-race"){ const r = obj(x.race); return { done: Math.max(0, Math.round(Number(r.legsDone)) || 0), total: 16 }; }
+  if(x.kind === "hyrox-workout") return hxWorkProgress(x.workout);
+  return null;
+}
+const isEarly = x=> !!x.partial || String(x.title == null ? "" : x.title).endsWith(EARLY);
+const isCountedSession = x=>{
+  if(!x || typeof x !== "object") return false;
+  if(!isEarly(x)) return true;
+  const p = sessionProgress(x); return !!p && meets70(p.done, p.total);
+};
 function sessionsById(st){ const m = {}; (Array.isArray(st.sessions) ? st.sessions : []).forEach(x=>{ if(x && typeof x === "object" && x.id) m[String(x.id)] = x; }); return m; }
+/* mục nhật ký buổi của buổi Hyrox / chạy (có bản ghi trong state.sessions) — khác buổi qua màn tập Gym */
+const isSessLog = e=> /^hyrox-/.test(String(e.kind || "")) || e.sport === "run" || e.kind === "run";
+/** mục nhật ký buổi qua màn tập Gym: completed / total (ghi lúc lưu) ≥ 70%; buổi trước RULE70_FROM giữ cách cũ (≥ 1 bài) */
+const gymLogCounted = e=> !!e && typeof e === "object" && (!(Number(e.total) > 0) || (isDs(e.date) && e.date < rule70From()) || meets70(e.completed, e.total));
 function isCountedLog(e, byId){
   if(!e || typeof e !== "object") return false;
   const s = (byId || {})[String(e.id == null ? "" : e.id)] || (byId || {})[String(e.sid == null ? "" : e.sid)];
-  if(s && !isCountedSession(s)) return false;
-  return !String(e.title == null ? "" : e.title).endsWith(EARLY);
+  if(s) return isCountedSession(s);
+  if(String(e.title == null ? "" : e.title).endsWith(EARLY)) return meets70(e.completed, e.total);   // buổi Hyrox dở đã rời state.sessions (giữ 200)
+  if(isSessLog(e)) return true;
+  return gymLogCounted(e);
 }
-/* ngày trong finishedDates chỉ do buổi dở mà có (có buổi state.sessions KHÔNG tính, không có buổi nào tính) */
+/** buổi Gym của workoutLog (mục chính hoặc một mục `earlier`) ở ngày d có TÍNH không */
+function gymEntryCounted(st, d, l){
+  st = obj(st);
+  if(!l || typeof l !== "object" || !l.finishedAt) return false;
+  const ids = Array.isArray(l.completedExerciseIds) ? l.completedExerciseIds : [];
+  if(!ids.length) return !!(l.byPT || l.ptSession) && (Array.isArray(st.finishedDates) ? st.finishedDates : []).includes(d);   // buổi PT giao: xét lúc ghi
+  if(isDs(d) && d < rule70From()) return true;   // buổi trước ngày đổi luật: như cũ
+  const L = Array.isArray(obj(st.trainingPro).log) ? st.trainingPro.log : [];
+  const logs = L.filter(e=> e && typeof e === "object" && e.date === d && !isSessLog(e) && Number(e.total) > 0 && (!l.dayKey || !e.dayKey || e.dayKey === l.dayKey));
+  if(logs.some(e=> meets70(e.completed, e.total))) return true;
+  const day = obj(obj(obj(obj(st.plans)[st.activePlanId]).days)[l.dayKey]);
+  const items = (Array.isArray(day.items) ? day.items : []).filter(it=> it && it.uid != null);
+  const hit = items.filter(it=> ids.includes(it.uid)).length;
+  if(hit > 0) return meets70(hit, items.length);   // giáo án hiện tại đúng là buổi đã tập (có bài trùng)
+  return !logs.length;                             // không có thước đo nào (dữ liệu rất cũ) → như cũ
+}
+/** ngày d có buổi Gym (mục chính hoặc earlier) được tính */
+function gymDayCounted(st, d){
+  const l = obj(obj(st).workoutLog)[d];
+  if(!l || typeof l !== "object") return false;
+  return [l].concat(Array.isArray(l.earlier) ? l.earlier : []).some(x=> gymEntryCounted(st, d, x));
+}
+/** ngày Gym đạt luật nhưng chưa có trong finishedDates (buổi 70–99% lưu trước v126 — finishedDates khi đó đòi đủ mọi bài) */
+function gymCountedDates(st){
+  st = obj(st);
+  return Object.keys(obj(st.workoutLog)).filter(d=> isDs(d) && gymDayCounted(st, d)).sort();
+}
+/** finishedDates ∪ gymCountedDates (sắp xếp, không trùng) — nguồn ngày tập trước khi lọc buổi dở */
+function withGymDates(st, fin){
+  st = obj(st);
+  const src = (Array.isArray(fin) ? fin : (Array.isArray(st.finishedDates) ? st.finishedDates : [])).filter(d=> typeof d === "string");
+  const add = gymCountedDates(st).filter(d=> !src.includes(d));
+  return add.length ? Array.from(new Set(src.concat(add))).sort() : src.slice();
+}
+/* ngày trong finishedDates chỉ do buổi dở KHÔNG đạt mà có (có buổi state.sessions không tính, không có buổi nào tính) */
 function partialOnlyDates(st){
   const bad = new Set(), good = new Set();
   (Array.isArray(st.sessions) ? st.sessions : []).forEach(x=>{ if(!x || typeof x !== "object" || typeof x.date !== "string" || !x.date) return; (isCountedSession(x) ? good : bad).add(x.date); });
   good.forEach(d=> bad.delete(d));
   return bad;
 }
-/* v125 (FIX-MAC12): ngày tập dùng tính CHUỖI NGÀY / số buổi theo ngày ở MỌI nơi (Trang chủ, Tập luyện "Liên tiếp · Tuần này · Tổng buổi",
-   lời khuyên coach-tips, hồ sơ chia sẻ PT) — cùng luật với Thành tích: finishedDates ([fin], mặc định của state) bỏ ngày CHỈ có buổi
-   "kết thúc sớm" (partialOnlyDates), trừ khi cùng ngày có buổi Gym đã kết thúc với ≥ 1 bài (workoutLog[d] — bằng chứng buildCtx cũng tính).
-   Trước đây calcStreak đếm thẳng finishedDates → AMRAP 0:57 kết thúc sớm thành "1 ngày" trong khi Thành tích ghi chuỗi 0 (mac12 C).
-   App Flutter: counted_session.dart countedFinDates (golden web_golden_fixm12). Chỉ lớp ĐẾM — dữ liệu ghi giữ nguyên. */
+/* v125 (FIX-MAC12) → v126: ngày tập dùng tính CHUỖI NGÀY / số buổi theo ngày ở MỌI nơi (Trang chủ, Tập luyện "Liên tiếp · Tuần này ·
+   Tổng buổi", lời khuyên coach-tips, hồ sơ chia sẻ PT) — cùng luật với Thành tích. [fin] (mặc định: finishedDates ∪ ngày Gym đạt 70%)
+   bỏ ngày CHỈ có buổi dở không đạt (partialOnlyDates), trừ khi cùng ngày có buổi Gym đạt luật (gymDayCounted).
+   App Flutter: counted_session.dart countedFinDates. Chỉ lớp ĐẾM — dữ liệu ghi giữ nguyên. */
 function countedFinDates(st, fin){
   st = obj(st);
-  const src = Array.isArray(fin) ? fin : (Array.isArray(st.finishedDates) ? st.finishedDates : []);
+  const src = Array.isArray(fin) ? fin.filter(d=> typeof d === "string") : withGymDates(st);
   const early = partialOnlyDates(st);
-  if(!early.size) return src.filter(d=> typeof d === "string");
-  const WL = obj(st.workoutLog);
-  const gym = d=>{ const l = WL[d]; return !!(l && typeof l === "object" && l.finishedAt && Array.isArray(l.completedExerciseIds) && l.completedExerciseIds.length); };
-  return src.filter(d=> typeof d === "string" && (!early.has(d) || gym(d)));
+  if(!early.size) return src;
+  return src.filter(d=> !early.has(d) || gymDayCounted(st, d));
 }
 /* v125: nhật ký buổi (trainingPro.log) chỉ gồm buổi TÍNH được — Tổng kết tháng / khối lượng tuần (training-pro.js monthStats / weekVolume). */
 function countedLogs(st, log){
@@ -100,22 +178,22 @@ function buildCtx(st, now){
 
   /* Buổi tập = ngày hoàn thành đủ giáo án (finishedDates) ∪ ngày bấm "kết thúc buổi" có ≥1 bài ∪ buổi 20 phút */
   const sess = new Map();
-  const early = partialOnlyDates(st), byId = sessionsById(st);   // v124: ngày chỉ có buổi "kết thúc sớm" không tính
+  const early = partialOnlyDates(st), byId = sessionsById(st);   // v124 → v126: ngày chỉ có buổi dở KHÔNG đạt 70% không tính
   (Array.isArray(st.finishedDates) ? st.finishedDates : []).forEach(d=>{ if(isDs(d) && d<=today && !early.has(d)) sess.set(d, {}); });
   Object.keys(WL).forEach(d=>{
     const l = WL[d]; if(!isDs(d) || d>today || !l || typeof l!=="object") return;
-    const n = Array.isArray(l.completedExerciseIds) ? l.completedExerciseIds.length : 0;
-    if(l.finishedAt && n && !sess.has(d)) sess.set(d, {});
+    if(l.finishedAt && !sess.has(d) && gymDayCounted(st, d)) sess.set(d, {});   // v126: buổi Gym đạt luật 70% (trước: ≥ 1 bài)
     if(l.finishedAt && sess.has(d)){ const h = new Date(Number(l.finishedAt)).getHours(); if(isFinite(h)) sess.get(d).hour = h; }
   });
-  (Array.isArray(A.quick) ? A.quick : []).forEach(d=>{ if(isDs(d) && d<=today && !sess.has(d)) sess.set(d, {}); });
+  /* buổi 20 phút: cùng luật 70% (buổi ghi workoutLog + nhật ký như buổi Gym); trước RULE70_FROM như cũ */
+  (Array.isArray(A.quick) ? A.quick : []).forEach(d=>{ if(isDs(d) && d<=today && !sess.has(d) && (d < rule70From() || gymDayCounted(st, d))) sess.set(d, {}); });
 
   /* QT-06: nhật ký buổi tập (training-pro) là nguồn đếm số buổi & khối lượng từng buổi →
      2 buổi/ngày được đếm 2, khối lượng không bị mất khi lịch sử bài (setHist) ghi đè cùng ngày. */
   const TPL = obj(st.trainingPro), tpCnt = {}, tpVol = {};
   (Array.isArray(TPL.log) ? TPL.log : []).forEach(e=>{
     if(!e || !isDs(e.date) || e.date > today || !(Number(e.completed) > 0)) return;
-    if(!isCountedLog(e, byId)) return;   // v124: buổi dở không tính buổi / khối lượng
+    if(!isCountedLog(e, byId)) return;   // v124 → v126: buổi dở dưới 70% không tính buổi / khối lượng
     tpCnt[e.date] = (tpCnt[e.date]||0) + 1;
     const v = Number(e.volume); if(v > 0 && isFinite(v)) tpVol[e.date] = (tpVol[e.date]||0) + v;
     if(!sess.has(e.date)) sess.set(e.date, {});
@@ -723,6 +801,7 @@ const FKAch = G.FKAch = {
   version: "1.0", BADGES, CATS, TIERS, XP_RULES, STRENGTH,
   buildCtx, evaluate, nearest, prWall, weeklySummary, weekStats, comebackInfo, quickPlan, returnLoad, lighterKg, quickSafety,
   levelFor, xpForLevel, badgeSVG, liftOf, glyphFor, isCountedSession, isCountedLog, partialOnlyDates, countedFinDates, countedLogs,
+  meets70, need70, sessionProgress, hxWorkProgress, gymEntryCounted, gymDayCounted, gymCountedDates, withGymDates, gymLogCounted, RULE70_FROM, rule70From, HX_AMRAP_SEC,
   _d: { ds, addD, diffD, mondayOf, dayKeyOf },
 };
 

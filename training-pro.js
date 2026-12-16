@@ -162,8 +162,9 @@ function cycleAdherence(planId){
   const perWeek = requiredDays(plan).length;
   const end = addDaysStr(c.startDate, num(c.weeks)*7 - 1);
   const dates = new Set();
-  (state.finishedDates||[]).forEach(d=>{ if(d >= c.startDate && d <= end) dates.add(d); });
-  store().log.forEach(e=>{ if(e.date >= c.startDate && e.date <= end && e.planId === planId) dates.add(e.date); });
+  /* v126 (FIX-MAC13): chỉ buổi tính được (luật 70% — FKAch.countedFinDates / countedLog) */
+  (window.FKAch && typeof FKAch.countedFinDates === "function" ? FKAch.countedFinDates(state) : (state.finishedDates||[])).forEach(d=>{ if(d >= c.startDate && d <= end) dates.add(d); });
+  countedLog(store().log).forEach(e=>{ if(e.date >= c.startDate && e.date <= end && e.planId === planId) dates.add(e.date); });
   const planned = perWeek * num(c.weeks);
   return { done: dates.size, planned, pct: planned ? Math.round(dates.size/planned*100) : 0 };
 }

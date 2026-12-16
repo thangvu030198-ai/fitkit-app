@@ -272,6 +272,25 @@
   dừng (như web). Định dạng `dur` (giây) không đổi — web không đổi ở v125.
 - Test 181 (`tests/lib/fixm12-fixture.js` dùng lại kịch bản `fixm11-fixture.js`); test 180 nhận `fitkit-v12[4-9]` (giữ).
 
+## 6t. FIX-MAC13 (17/12/2026) — v126 = v125 + LUẬT 70% (gói `E:\khovideogym\clips\_hyrox_release\v126\` — chủ app DUYỆT 17/12/2026, phát hành 17/12/2026)
+- Chủ app quyết (MAC13 A): buổi Gym / Hyrox tập DỞ đạt ÍT NHẤT 70% mới tính chuỗi ngày, số buổi tuần / tháng, XP, huy hiệu, lịch tuần; dưới
+  70% chỉ lưu Nhật ký. Trước v126: Thành tích tính Gym từ 1 bài (`buildCtx` workoutLog ≥ 1 bài), Trang chủ đòi 6/6 (`updateFinishedDates`),
+  lịch tuần chỉ cần `finishedAt`, Hyrox kết thúc sớm không bao giờ tính.
+- MỘT luật trong achievements.js: `meets70` (`done·10 ≥ total·7`), `need70`, `sessionProgress` (race `legsDone/16`; buổi tập 3D bước tập
+  xong / `workSteps`, bước dở theo giây / AMRAP ≥ 70% thời lượng — `HX_AMRAP_SEC` tra theo `sessionId`), `isCountedSession`, `isCountedLog`
+  (Gym: nhật ký `completed/total`), `gymEntryCounted` / `gymDayCounted` / `gymCountedDates` / `withGymDates`, `countedFinDates`, `countedLogs`.
+  Nơi gọi: buildCtx, app.js `updateFinishedDates` (70%, không gỡ ngày còn buổi Hyrox tính được) + `fkCountedFinDates` + hạng hồ sơ,
+  schedule.js `autoDoneCount`, hyrox-p0.js `doneMap`, pt-connect.js (buổi PT giao ghi finishedDates khi ≥ 70%; chuyên cần), cloud-social.js,
+  training-pro.js `cycleAdherence`, ai-coach.js.
+- Người dùng cũ: buổi Gym TRƯỚC `RULE70_FROM` ("2026-12-17" = ngày phát hành v126, chủ app duyệt — thay 16/12 để buổi tập trên v125
+  lúc chờ phát hành không bị tính lại) giữ cách cũ (≥ 1 bài) → không ai bị trừ XP / chuỗi vì đổi luật; buổi cũ 70–99%
+  được cộng bù (im lặng — huy hiệu mang ngày cũ). Huy hiệu đã nhận không thu hồi. `G.FK_RULE70_FROM` chỉ để test / mô phỏng.
+  Phân tích + số liệu: app Flutter `docs/23-rule-70.md` (`tools/sim_rule70.js`).
+- Không đổi định dạng dữ liệu, không đổi functions / rules. App Flutter: `counted_session.dart` (golden `web_golden_fixm13.json`).
+- Lịch tuần (schedule.js `autoDoneCount`, hyrox-p0.js `doneMap`): ngày trước `RULE70_FROM` giữ cách cũ (chỉ cần `finishedAt`) → lịch tuần cũ
+  không mất dấu ✓; từ ngày đó theo `gymEntryCounted` / `isCountedSession`.
+- Test 182 (`tests/lib/fixm13-fixture.js`, 17 kịch bản lưu thật — `gym-1216-1of6`: Gym 1/6 ngày 16/12 vẫn tính, mốc = ngày phát hành). Test 179 (FM10-06 nhận `hxCounted`) cập nhật theo luật mới.
+
 ## 7. Việc còn treo
 
 - iOS Live Activity / Dynamic Island: chờ tài khoản Apple Developer.

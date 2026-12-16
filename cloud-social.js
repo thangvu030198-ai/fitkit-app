@@ -188,7 +188,7 @@ function buildTrainingSummary(st, opts){
       if(tag && tag.cid && tag.cid !== opts.forCid){ foreign.add(d); delete workouts[d]; }
     });
   }
-  const finished = (st.finishedDates || []).filter(d=> isDate(d) && d >= from120 && !foreign.has(d)).sort();
+  const finished = (window.FKAch && typeof window.FKAch.countedFinDates === "function" ? window.FKAch.countedFinDates(st) : (st.finishedDates || [])).filter(d=> isDate(d) && d >= from120 && !foreign.has(d)).sort();   // v126: buổi tính được (luật 70%)
   finished.forEach(d=>{ if(d >= from60 && !workouts[d]) workouts[d] = { d, t:"", n:0, tot:0, vol:0, dur:0, by:"self" }; });
   const wl = Object.values(workouts).sort((a,b)=> a.d.localeCompare(b.d)).slice(-60)
     .map(w=>{ const o = { d:w.d, n:w.n, by:w.by }; if(w.t) o.t = String(w.t).slice(0,60); if(w.tot) o.tot = w.tot; if(w.vol) o.vol = Math.round(w.vol); if(w.dur) o.dur = w.dur; return o; });

@@ -643,7 +643,11 @@ function fkFinDates(){
 /* v125 (FIX-MAC12): ngày tập TÍNH được của bộ môn đang chọn — fkFinDates() bỏ ngày chỉ có buổi "kết thúc sớm" (FKAch.countedFinDates,
    cùng luật Thành tích). Dùng cho chuỗi ngày (calcStreak), "Tuần này / Tổng buổi" (renderStreak), dải tuần Trang chủ. */
 function fkCountedFinDates(){
-  const fin = fkFinDates();
+  /* v126 (FIX-MAC13): nguồn = finishedDates ∪ ngày Gym đạt luật 70% (FKAch.withGymDates — buổi 70–99% lưu trước v126 chưa vào finishedDates),
+     lọc theo bộ môn như fkFinDates, rồi bỏ ngày chỉ có buổi dở không đạt (FKAch.countedFinDates). */
+  let fin = Array.isArray(state.finishedDates) ? state.finishedDates : [];
+  try{ if(window.FKAch && typeof FKAch.withGymDates === "function") fin = FKAch.withGymDates(state, fin); }catch(e){}
+  if(state.hyrox){ const sp = fkSportNow(); fin = fin.filter(d=> fkDateSports(d).includes(sp)); }
   try{ if(window.FKAch && typeof FKAch.countedFinDates === "function") return FKAch.countedFinDates(state, fin); }catch(e){}
   return fin;
 }
@@ -1756,10 +1760,15 @@ function updateFinishedDates(dateKey){
   const day = plan && plan.days ? plan.days[dk] : null;
   const dayItems = day && Array.isArray(day.items) ? day.items : [];
   const ids = log && Array.isArray(log.completedExerciseIds) ? log.completedExerciseIds : [];
-  const fullyDone = !!log && dayItems.length>0 && dayItems.every(it=> ids.includes(it.uid));
+  /* v126 (FIX-MAC13, luật 70%): ngày vào finishedDates khi buổi đạt ÍT NHẤT 70% số bài của ngày (trước: đủ MỌI bài) — FKAch.meets70,
+     cùng app Flutter session_engine.dart. Không gỡ ngày còn buổi Hyrox / chạy tính được (trước: Gym 1/6 sau buổi Hyrox trọn gỡ mất ngày). */
+  const done = dayItems.filter(it=> ids.includes(it.uid)).length;
+  const m70 = window.FKAch && typeof FKAch.meets70 === "function" ? FKAch.meets70 : (a, b)=> b > 0 && a * 10 >= b * 7;
+  const fullyDone = !!log && dayItems.length>0 && m70(done, dayItems.length);
+  const other = (Array.isArray(state.sessions) ? state.sessions : []).some(x=> x && x.date === dateKey && (window.FKAch && typeof FKAch.isCountedSession === "function" ? FKAch.isCountedSession(x) : !x.partial));
   const has = state.finishedDates.includes(dateKey);
   if(fullyDone && !has) state.finishedDates.push(dateKey);
-  if(!fullyDone && has) state.finishedDates = state.finishedDates.filter(d=>d!==dateKey);
+  if(!fullyDone && has && !other) state.finishedDates = state.finishedDates.filter(d=>d!==dateKey);
   saveState();
 }
 /* Ngày có lịch tập đã được "tập bù" ở ngày khác (QT-04) → không tính là bỏ lỡ (chuỗi, dải tuần) */
@@ -4343,7 +4352,7 @@ function renderProfileScreen(){
   const p = state.profile;
   $("#profile-avatar").src = safeUrl(p.avatarData) || IMG.avatar;
   $("#profile-name").textContent = (p.name || "Vận Động Viên").toUpperCase();
-  const total = state.finishedDates.length;
+  const total = (typeof fkCountedFinDates === "function" && window.FKAch && typeof FKAch.countedFinDates === "function" ? FKAch.countedFinDates(state) : state.finishedDates).length;   // v126: buổi tính được
   const level = Math.floor(total/5)+1;
   const tierNames = ["Đồng","Bạc","Vàng","Bạch Kim","Kim Cương","Huyền Thoại"];
   const tier = tierNames[Math.min(tierNames.length-1, Math.floor(level/3))];

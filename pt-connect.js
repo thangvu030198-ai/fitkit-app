@@ -282,7 +282,7 @@ function progressModel(c, role){
   }
   exs = exs.filter(e=> e.pts.length).sort((a,b)=> (b.pts[b.pts.length-1].date).localeCompare(a.pts[a.pts.length-1].date)).slice(0, 8);
   // Chuyên cần 8 tuần: buổi với PT (done) + buổi tự tập (từ nhật ký đồng bộ), chấm cam = vắng/huỷ
-  const finished = new Set(me ? (state.finishedDates || []) : ((sync && sync.finished) || []));
+  const finished = new Set(me ? (window.FKAch && typeof FKAch.countedFinDates === "function" ? FKAch.countedFinDates(state) : (state.finishedDates || [])) : ((sync && sync.finished) || []));   // v126: buổi tính được (luật 70%)
   const ptDates = new Set(ss.filter(s=> s.status === "done").map(s=> s.date));
   const mon = d=>{ const x = L.dparse(d); x.setDate(x.getDate() - ((x.getDay()+6)%7)); return L.dstr(x); };
   const m0 = mon(tday());
@@ -775,7 +775,9 @@ async function finishPTSession(s, tpBefore){
   state.workoutLog = state.workoutLog || {};
   const w = state.workoutLog[td] = state.workoutLog[td] || { dayKey: s.dayKey, completedExerciseIds: [], finishedAt: Date.now() };
   w.ptSession = { cid: P.cid, sid: P.sid, title: P.title };
-  if(!state.finishedDates.includes(td)) state.finishedDates.push(td);
+  /* v126 (FIX-MAC13, luật 70%): buổi PT giao vào finishedDates khi xong ≥ 70% số bài (trước: ≥ 1 bài) — vẫn lưu nhật ký / gửi PT */
+  const m70 = window.FKAch && typeof FKAch.meets70 === "function" ? FKAch.meets70 : (a, b)=> b > 0 && a * 10 >= b * 7;
+  if(m70(s.completed.length, s.items.length) && !state.finishedDates.includes(td)) state.finishedDates.push(td);
   try{ const tl = state.trainingPro && state.trainingPro.log; const e = tl && tl[tl.length-1]; if(e && e.date === td && (!tpBefore || tl.length > tpBefore)){ e.title = P.title; e.planName = "Buổi PT giao"; e.ptSid = P.sid; } }catch(e){}
   save();
   try{
