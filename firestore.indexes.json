@@ -15,7 +15,8 @@
       ]
     },
     {"collectionGroup": "machineSubmissions", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}, {"fieldPath": "createdAt", "order": "DESCENDING"}]},
-    {"collectionGroup": "machineSubmissions", "queryScope": "COLLECTION", "fields": [{"fieldPath": "machineKey", "order": "ASCENDING"}, {"fieldPath": "status", "order": "ASCENDING"}]}
+    {"collectionGroup": "machineSubmissions", "queryScope": "COLLECTION", "fields": [{"fieldPath": "machineKey", "order": "ASCENDING"}, {"fieldPath": "status", "order": "ASCENDING"}]},
+    {"collectionGroup": "reports", "queryScope": "COLLECTION", "fields": [{"fieldPath": "status", "order": "ASCENDING"}, {"fieldPath": "createdAt", "order": "DESCENDING"}]}
   ],
   "fieldOverrides": [
     {

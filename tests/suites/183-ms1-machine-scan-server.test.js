@@ -45,6 +45,10 @@ module.exports = {
       const sig = ix.map(i=> i.fields.map(f=> f.fieldPath + ":" + (f.order || f.arrayConfig)).join(",")).sort();
       assert.deepEqual(sig, ["machineKey:ASCENDING,status:ASCENDING", "status:ASCENDING,createdAt:DESCENDING"]);
     });
+    t.test("MS1-05b: chỉ mục reports (status + createdAt↓) cho hàng đợi kiểm duyệt của app (callable moderationList)", ()=>{
+      const ix = JSON.parse(read("firestore.indexes.json")).indexes.filter(i=> i.collectionGroup === "reports" && i.queryScope === "COLLECTION");
+      assert.deepEqual(ix.map(i=> i.fields.map(f=> f.fieldPath + ":" + f.order).join(",")), ["status:ASCENDING,createdAt:DESCENDING"]);
+    });
     t.test("MS1-06: xoá tài khoản — bước h3 dọn machine_rate + machineSubmissions; có trong CLEANUP_PLAN; chạy SAU khi bulkWriter đóng thì ghi trực tiếp", ()=>{
       const src = read("functions/index.js");
       const h3 = src.slice(src.indexOf("// h3) MS1"), src.indexOf("// i) Storage"));
