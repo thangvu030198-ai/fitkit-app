@@ -120,6 +120,7 @@ const CLEANUP_PLAN = [
   { what: "Yêu cầu buổi thử / câu hỏi Tìm PT", col: "requests", by: "uid", action: "delete" },
   { what: "Ticket hỗ trợ, báo cáo vi phạm mình gửi", col: "support_tickets,reports", by: "uid / by", action: "delete" },
   { what: "Quyền đánh giá, liên kết SĐT PT ↔ học viên, voucher cá nhân (đổi điểm / hoàn thành thử thách), lượt dùng, giữ chỗ mã", col: "reviewRights,ptLinks,vouchers,voucherUses,voucherHolds,voucherGrants", by: "uid / lid / owner", action: "delete" },
+  { what: "Quét máy tập: máy đã lưu (users/{uid}/machines — xoá cùng hồ sơ), bộ đếm lượt quét, uid + ghi chú trong bản gửi kho chung (bản đang chờ chỉ mình gửi → xoá)", col: "machine_rate,machineSubmissions", by: "uid / submitterUids", action: "delete / anonymize" },
   { what: "Người khác chặn mình (bản ghi trỏ tới uid đã xoá)", col: "blocks/*/list", by: "uid", action: "delete" },
   { what: "Đơn hàng & quà đã gửi: giữ mã đơn / số tiền / mặt hàng (nghĩa vụ kế toán – thuế, 10 năm) nhưng XOÁ tên, SĐT, địa chỉ, ghi chú", col: "orders,gifts", by: "uid", action: "anonymize" },
   { what: "Bản sao lưu dữ liệu tập luyện – dinh dưỡng (appState), nhật ký đồng ý (consents), mã OTP email đang chờ", col: "users/{uid}/appState,users/{uid}/consents,email_otps,otp_rate", by: "doc id = uid / băm email", action: "delete" },
@@ -138,8 +139,24 @@ function anonymizeOrder(o){
   return Object.assign(out, { uid: null, anonymized: true, anonymizedAt: Date.now() });
 }
 
+/* MS1: gỡ một người khỏi bản gửi máy tập (machineSubmissions). Trả null = xoá cả tài liệu (bản ĐANG CHỜ mà chỉ có người này gửi);
+   ngược lại trả patch: bỏ uid + ghi chú của họ khỏi submitters / submitterUids; nếu họ là người gửi đầu thì chuyển sang người kế
+   (hoặc để trống khi bài đã duyệt / từ chối — nội dung máy tập không phải dữ liệu cá nhân, giữ cho kho chung). */
+function machineSubmissionCleanup(d, uid){
+  const list = (Array.isArray(d.submitters) ? d.submitters : []).filter(x=> x && typeof x === "object" && x.uid !== uid);
+  if(!list.length && d.status === "pending") return null;
+  const patch = { submitters: list, submitterUids: list.map(x=> String(x.uid)), count: list.length, updatedAt: Date.now() };
+  if(d.uid === uid){
+    const next = list[0] || null;
+    patch.uid = next ? String(next.uid) : "";
+    patch.userMachineId = next ? String(next.userMachineId || "") : "";
+    patch.note = next ? String(next.note || "") : "";
+  }
+  return patch;
+}
+
 async function cleanupUserData(db, uid, email, emailVerified){
-  const out = { ownedClients: 0, joinCodes: 0, unlinked: 0, notes: 0, userDocs: 0, routines: 0, ugc: 0, anonymized: 0, files: 0 };
+  const out = { ownedClients: 0, joinCodes: 0, unlinked: 0, notes: 0, userDocs: 0, routines: 0, ugc: 0, anonymized: 0, files: 0, machines: 0 };
   const writer = db.bulkWriter();
   writer.onWriteError(err=>{ if(err.failedAttempts < 3) return true; logger.warn("Dọn dữ liệu: bỏ qua 1 bản ghi", { path: err.documentRef && err.documentRef.path, message: err.message }); return false; });
   const del = ref=>{ writer.delete(ref); out.ugc++; };
@@ -237,6 +254,20 @@ async function cleanupUserData(db, uid, email, emailVerified){
     if(email) await db.collection("email_otps").doc(require("crypto").createHash("sha256").update(String(email).trim().toLowerCase()).digest("hex")).delete();
     await db.collection("otp_rate").doc("export_" + uid).delete();
   }catch(e){ logger.warn("Dọn OTP / bộ đếm thất bại (bỏ qua)", { message: e.message }); }
+  // h3) MS1 (25/12/2026) — Quét máy tập (app Flutter, functions:machines). users/{uid}/machines đã xoá ở bước h (recursiveDelete).
+  //     Còn lại: bộ đếm machine_rate/{uid}_{ngày} và uid + ghi chú của người này trong hàng đợi duyệt machineSubmissions.
+  //     (bulkWriter đã đóng ở trên → ghi trực tiếp; số tài liệu nhỏ.)
+  try{
+    for(const d of await safeQ(db.collection("machine_rate").where("uid", "==", uid))){ await d.ref.delete(); out.machines++; }
+    const subs = new Map();
+    for(const d of await safeQ(db.collection("machineSubmissions").where("submitterUids", "array-contains", uid))) subs.set(d.id, d);
+    for(const d of await safeQ(db.collection("machineSubmissions").where("uid", "==", uid))) subs.set(d.id, d);   // bản cũ thiếu submitterUids
+    for(const d of subs.values()){
+      const patch = machineSubmissionCleanup(d.data() || {}, uid);
+      if(patch === null) await d.ref.delete(); else await d.ref.set(patch, { merge: true });
+      out.machines++;
+    }
+  }catch(e){ logger.warn("Dọn dữ liệu quét máy thất bại (bỏ qua)", { message: e.message }); }
   // i) Storage: ảnh / clip Khoảnh khắc media/moments/{evId}/{uid}/…
   try{
     const bucket = admin.storage().bucket();
@@ -303,4 +334,4 @@ exports.cleanupDeletedUser = functionsV1
     if(isApple) logger.info("Tài khoản Apple: token phải được thu hồi bởi revokeAppleToken trước khi xoá (Admin SDK không giữ token Apple).", { uid: user.uid });
   });
 
-exports._test = { cleanupUserData, USER_DOC_COLLECTIONS, USER_DOC_EXTRA, CLEANUP_PLAN, deletionBlocker, anonymizeOrder, handleOwnerDeleted, DELETE_RECENT_SEC };
+exports._test = { machineSubmissionCleanup, cleanupUserData, USER_DOC_COLLECTIONS, USER_DOC_EXTRA, CLEANUP_PLAN, deletionBlocker, anonymizeOrder, handleOwnerDeleted, DELETE_RECENT_SEC };

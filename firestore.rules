@@ -177,7 +177,7 @@ service cloud.firestore {
     }
     match /reports/{id} {
       allow create: if signedIn() && notBanned() && request.resource.data.by == me() && request.resource.data.status == 'open'
-        && request.resource.data.type in ['routine', 'review', 'pt', 'listing', 'user', 'comment', 'kb', 'post']
+        && request.resource.data.type in ['routine', 'review', 'pt', 'listing', 'user', 'comment', 'kb', 'post', 'machine']   // MS1 25/12/2026: + báo sai máy tập (app Flutter)
         && request.resource.data.reason is string && request.resource.data.reason.size() <= 300;
       allow read: if hasPerm('reports.view');
       allow update: if hasPerm('reports.resolve') && onlyKeys(['status', 'resolution', 'resolvedBy', 'resolvedAt'])
@@ -280,6 +280,52 @@ service cloud.firestore {
     // R3 — OTP email (functions/account.js): băm mã + bộ đếm giới hạn tần suất. CHỈ Cloud Functions (Admin SDK) đọc/ghi.
     match /email_otps/{id} { allow read, write: if false; }
     match /otp_rate/{id} { allow read, write: if false; }
+    // ===== MS1 (25/12/2026) — Quét máy tập bằng AI (app Flutter, codebase functions:machines). Nguồn: repo tapeasy-flutter tools/admin/firestore.rules.machines =====
+    // "Bài của tôi" — chỉ chủ tài khoản đọc / ghi. `share` (trạng thái gửi kho chung) do Function ghi:
+    // app chỉ được tạo với share none / không có share, và khi sửa phải giữ nguyên share (hoặc rút về none).
+    // ⇒ app ghi bằng update / set(merge) — đừng set() đè cả tài liệu (sẽ làm mất share → bị từ chối).
+    match /users/{uid}/machines/{id} {
+      function isOwner() { return request.auth != null && request.auth.uid == uid; }
+      function okMachine(d) {
+        return d.keys().size() <= 24
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+          && d.machineKey is string && d.machineKey.size() <= 80
+          && (!('brand' in d) || (d.brand is string && d.brand.size() <= 60))
+          && (!('type' in d) || (d.type is string && d.type.size() <= 30))
+          && (!('locale' in d) || (d.locale is string && d.locale.size() <= 10))
+          && (!('muscles' in d) || (d.muscles is list && d.muscles.size() <= 10))
+          && (!('guide' in d) || d.guide is map)
+          && (!('videos' in d) || (d.videos is list && d.videos.size() <= 5))
+          && (!('confidence' in d) || d.confidence is number)
+          && (!('source' in d) || d.source in ['ai', 'catalog', 'approved'])
+          && (!('photoPath' in d) || (d.photoPath is string && d.photoPath.size() <= 200))
+          && (!('createdAt' in d) || d.createdAt is number)
+          && (!('updatedAt' in d) || d.updatedAt is number);
+      }
+      function shareNone(d) { return !('share' in d) || (d.share is map && d.share.get('status', 'none') == 'none'); }
+      allow read, delete: if isOwner();
+      allow create: if isOwner() && okMachine(request.resource.data) && shareNone(request.resource.data);
+      allow update: if isOwner() && okMachine(request.resource.data)
+        && (request.resource.data.get('share', null) == resource.data.get('share', null) || shareNone(request.resource.data));
+    }
+
+    // Kho máy (cache AI + bản đã duyệt): người đã đăng nhập đọc; chỉ Function (Admin SDK) ghi.
+    match /machineCatalog/{key} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Hàng đợi duyệt: KHÔNG ai đọc / ghi từ app — admin đọc qua callable listMachineSubmissions (Admin SDK kiểm claim admin).
+    // Không mở cho người gửi: tài liệu gộp nhiều người (submitters[] = uid + userMachineId + ghi chú của NGƯỜI KHÁC) —
+    // rules không giấu được từng trường. Người gửi xem trạng thái qua users/{uid}/machines/{id}.share.
+    // (25/12/2026: bỏ điều kiện token.admin — rules web dùng RBAC hasPerm, test 08 cấm isAdmin()/token.admin; app không đọc trực tiếp.)
+    match /machineSubmissions/{id} { allow read, write: if false; }
+
+    // Bộ đếm lượt / chi tiêu / công tắc của tính năng: không ai đọc / ghi từ app (Function dùng Admin SDK).
+    match /machine_rate/{id} { allow read, write: if false; }
+    match /machine_spend/{day} { allow read, write: if false; }
+    match /config/machineScan { allow read, write: if false; }
+    // ===== hết MS1 =====
     match /vision_rate/{id} { allow read, write: if false; }   // bộ đếm lượt chụp ảnh tính calo / ngày (functions/vision.js)
     /* Trợ lý AI (functions/aicoach.js): cấu hình, KHOÁ API nhà cung cấp, bộ đếm lượt, thống kê — chỉ Cloud Functions (Admin SDK) đọc/ghi.
        Bảng quản trị đọc/sửa qua callable adminAiConfig (quyền settings.view / settings.edit); khoá không bao giờ trả về client. */
