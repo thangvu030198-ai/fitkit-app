@@ -19,6 +19,12 @@ module.exports = {
       assert.ok(/match \/machineCatalog\/\{key\} \{\s*allow read: if request\.auth != null;\s*allow write: if false;/.test(rules));
       for(const m of ["match /machineSubmissions/{id} { allow read, write: if false; }", "match /machine_rate/{id} { allow read, write: if false; }", "match /machine_spend/{day} { allow read, write: if false; }", "match /config/machineScan { allow read, write: if false; }"]) assert.ok(rules.includes(m), m);
     });
+    t.test("CR1-01: phòng lớp nhóm — class_rooms, class_room_reports, config/classRoom khoá hẳn với máy khách", ()=>{
+      for(const m of ["match /class_rooms/{id}", "match /class_room_reports/{id}", "match /config/classRoom"]){
+        assert.ok(rules.includes(m + " { allow read, write: if false; }"), m);
+        assert.equal(rules.split(m + " ").length, 2, m + " phải khai báo đúng 1 lần");
+      }
+    });
     t.test("MS1-02: máy của tôi — tạo phải share none; sửa phải giữ nguyên share hoặc rút về none (không tự ghi approved)", ()=>{
       const blk = rules.slice(rules.indexOf("match /users/{uid}/machines/{id} {"), rules.indexOf("match /machineCatalog/{key}"));
       assert.ok(/allow read, delete: if isOwner\(\);/.test(blk));

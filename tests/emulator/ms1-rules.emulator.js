@@ -56,6 +56,17 @@ const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, addDoc, 
   await T("config/machineScan: không đọc được", assertFails(getDoc(doc(A, "config/machineScan"))));
   await T("config/machineScan: không ghi được (kể cả claim admin)", assertFails(setDoc(doc(ADM, "config/machineScan"), { enabled: false })));
   await T("ai_secret vẫn khoá", assertFails(getDoc(doc(ADM, "ai_secret/main"))));
+  // CR1 — phòng lớp nhóm: chủ phòng / thành viên / admin cũng không đọc ghi trực tiếp
+  await env.withSecurityRulesDisabled(async ctx=>{ const db = ctx.firestore();
+    await setDoc(doc(db, "class_rooms/123456"), { hostUid: "userA", uids: ["userA"], passHash: "x" });
+    await setDoc(doc(db, "class_room_reports/r1"), { by: "userA" });
+    await setDoc(doc(db, "config/classRoom"), { enabled: true }); });
+  await T("CR1: chủ phòng KHÔNG đọc trực tiếp class_rooms", assertFails(getDoc(doc(A, "class_rooms/123456"))));
+  await T("CR1: KHÔNG truy vấn được class_rooms theo uid của mình", assertFails(getDocs(query(collection(A, "class_rooms"), where("uids", "array-contains", "userA")))));
+  await T("CR1: KHÔNG ghi được class_rooms", assertFails(updateDoc(doc(A, "class_rooms/123456"), { closed: true })));
+  await T("CR1: class_room_reports khoá hẳn", assertFails(getDoc(doc(A, "class_room_reports/r1"))));
+  await T("CR1: không tạo được class_room_reports", assertFails(addDoc(collection(A, "class_room_reports"), { by: "userA" })));
+  await T("CR1: config/classRoom không đọc / ghi được (kể cả claim admin)", assertFails(setDoc(doc(ADM, "config/classRoom"), { enabled: false })));
   // báo sai
   await T("báo sai máy tập: reports type 'machine' tạo được", assertSucceeds(addDoc(collection(A, "reports"), { by: "userA", status: "open", type: "machine", refId: "generic-leg-press", parentId: "", reason: "Hướng dẫn sai", createdAt: 1 })));
   await T("reports type lạ vẫn bị chặn", assertFails(addDoc(collection(A, "reports"), { by: "userA", status: "open", type: "whatever", refId: "x", reason: "r" })));
