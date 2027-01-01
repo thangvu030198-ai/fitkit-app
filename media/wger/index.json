@@ -490,6 +490,20 @@
   "modified": "Nén lại 540p H.264, bỏ tiếng"
  },
  {
+  "ex": 379,
+  "name": "Leverage Machine Chest Press",
+  "category": "Chest",
+  "file": "379.mp4",
+  "thumb": "379.jpg",
+  "duration": 0,
+  "author": "gustavo5",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://wger.de/exercise/379/view-base/",
+  "srcUuid": "8de493cd-9bed-4791-8260-1a11485452a0",
+  "modified": "Nén lại 540p H.264, bỏ tiếng"
+ },
+ {
   "ex": 380,
   "name": "Leverage Machine Iso Row",
   "category": "Back",
